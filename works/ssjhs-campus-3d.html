@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="description" content="臺南市立新市國民中學 3D 互動校園導覽圖（溫馨動物森友會風格）— 對照 115 學年度教室配置與校區平面配置，支援樓層切換、分類篩選與處室導覽。">
+<meta name="description" content="臺南市立新市國民中學 3D 互動校園導覽圖（溫馨動物森友會風格）— 對照 115 學年度教室配置與校區平面配置，支援分類下拉選單定位教室與處室。">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='10' fill='%233fa36c'/><text x='16' y='21' text-anchor='middle' font-size='14' font-weight='bold' fill='white' font-family='sans-serif'>新市</text></svg>">
 <title>臺南市立新市國民中學｜3D 互動校園導覽圖</title>
 <style>
@@ -160,6 +160,7 @@
   }
 
   .cat-bar {
+    touch-action: pan-x;
     display: flex;
     align-items: center;
     gap: 5px;
@@ -210,89 +211,30 @@
     box-shadow: 0 0 0 2px rgba(255, 253, 245, 0.85);
   }
 
-  /* Quick Search Box */
-  .search-wrap {
+  /* Category Dropdown */
+  .group-wrap {
     position: relative;
-    flex: 0 1 240px;
-    min-width: 210px;
     max-width: 100%;
+    min-width: 0;
   }
-
-  .search-input {
-    width: 100%;
-    height: 40px;
-    border-radius: 99px;
-    border: 2px solid var(--line);
-    background: var(--glass);
-    padding: 0 34px 0 34px;
-    font: inherit;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--ink);
-    box-shadow: var(--shadow-sm);
-    outline: none;
-    transition: border-color 0.16s ease, background 0.16s ease;
-  }
-  .search-input::-webkit-search-cancel-button {
-    -webkit-appearance: none;
-    appearance: none;
-  }
-  .search-input:focus {
-    border-color: #3fa36c;
-    background: #fffdf8;
-  }
-  .search-input::placeholder { color: #9a856f; font-weight: 600; }
-
-  .search-icon {
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 15px;
-    height: 15px;
-    color: var(--muted);
-    pointer-events: none;
-  }
-
-  .search-clear {
-    position: absolute;
-    right: 9px;
-    top: 50%;
-    transform: translateY(-50%);
-    border: 0;
-    background: #f2e4c9;
-    color: var(--navy-deep);
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    font-size: 12px;
-    line-height: 1;
-    cursor: pointer;
-    display: none;
-    align-items: center;
-    justify-content: center;
-  }
-  .search-clear.show { display: flex; }
-
-  .search-results {
+  .group-menu {
     position: absolute;
     top: calc(100% + 6px);
-    left: 0;
     right: 0;
-    min-width: 240px;
-    max-height: 300px;
+    width: 240px;
+    max-width: 100%;
+    max-height: min(320px, 50dvh);
     overflow-y: auto;
+    touch-action: pan-y;
     background: var(--glass-solid);
     border: 2px solid var(--line);
     border-radius: 18px;
     box-shadow: var(--shadow);
     padding: 6px;
-    display: none;
     z-index: 60;
   }
-  .search-results.open { display: block; }
-
-  .search-item {
+  .group-menu[hidden] { display: none; }
+  .group-item {
     width: 100%;
     border: 0;
     background: transparent;
@@ -305,22 +247,14 @@
     justify-content: space-between;
     gap: 8px;
     font: inherit;
-    color: var(--ink);
-  }
-  .search-item:hover { background: #f8f0de; }
-  .search-item strong {
     font-size: 13px;
     font-weight: 800;
+    color: var(--ink);
   }
-  .search-item span {
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--muted);
-    background: #f3ead6;
-    padding: 2px 8px;
-    border-radius: 99px;
-    flex: none;
-  }
+  .group-item:hover { background: #f8f0de; }
+  .group-item.active { background: #f48938; color: #fffdf5; }
+  .group-item small { font-size: 11px; font-weight: 700; opacity: 0.7; flex: none; }
+  .group-item.group-clear { color: var(--muted); border-top: 2px dashed var(--line); border-radius: 0; }
 
   /* ===== Bottom-Left Floor Switcher & Compass ===== */
   .hud-bottom-left {
@@ -334,38 +268,6 @@
     gap: 8px;
     pointer-events: none;
     transition: opacity 0.2s ease, transform 0.2s ease;
-  }
-
-  .floor-dock {
-    pointer-events: auto;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    background: var(--glass);
-    border: 2px solid var(--line);
-    border-radius: 20px;
-    padding: 5px;
-    box-shadow: var(--shadow-sm);
-  }
-
-  .floor-btn {
-    border: 0;
-    background: transparent;
-    color: var(--ink);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 800;
-    padding: 8px 14px;
-    border-radius: 14px;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: all 0.16s ease;
-  }
-  .floor-btn:hover { background: #f6eedc; }
-  .floor-btn.active {
-    background: #f48938;
-    color: #fffdf5;
-    box-shadow: 0 2px 0 #c9681e;
   }
 
   .utility-row {
@@ -394,12 +296,6 @@
   }
   .util-btn:hover { background: #fffdf8; }
   .util-btn:active { transform: translateY(1px); }
-  .util-btn.spedu-highlight {
-    border-color: #f3c182;
-    background: #fff4df;
-    color: #b45309;
-  }
-
   .compass-pill {
     pointer-events: auto;
     display: inline-flex;
@@ -623,23 +519,12 @@
     background: #f3ead6;
     color: var(--navy-deep);
   }
-  .campus-label.is-spedu {
-    background: #fff4df;
-    border: 2px solid #f48938;
-    color: #9a4000;
-    box-shadow: 0 3px 0 rgba(217, 119, 6, 0.25);
-  }
-  .campus-label.is-spedu-green {
-    background: #ecf9f0;
-    border: 2px solid #3fa36c;
-    color: #165b37;
-    box-shadow: 0 3px 0 rgba(45, 134, 89, 0.25);
-  }
   .campus-label.is-selected {
-    background: #2f6f52;
+    background: #f48938;
     border-color: #fffdf5;
     color: #fffdf5;
-    box-shadow: 0 3px 0 rgba(35, 84, 62, 0.35);
+    box-shadow: 0 3px 0 rgba(180, 83, 9, 0.4);
+    margin-top: -24px;
   }
   .campus-label.is-selected .lbl-fl {
     background: rgba(255, 253, 245, 0.24);
@@ -697,18 +582,12 @@
       min-width: 0;
     }
     .cat-bar {
+      flex-wrap: wrap;
+      justify-content: center;
+      border-radius: 18px;
       width: 100%;
       min-width: 0;
       padding: 4px;
-    }
-    .search-wrap {
-      flex: none;
-      width: 100%;
-      min-width: 0;
-    }
-    .search-input {
-      height: 35px;
-      font-size: 12px;
     }
     .cat-btn {
       font-size: 12px;
@@ -726,14 +605,6 @@
       pointer-events: none;
       transform: translate(-50%, 14px);
     }
-    .floor-dock {
-      padding: 4px;
-      border-radius: 14px;
-    }
-    .floor-btn {
-      font-size: 12px;
-      padding: 7px 11px;
-    }
     .utility-row {
       justify-content: center;
     }
@@ -746,7 +617,7 @@
       right: 0;
       bottom: 0;
       width: 100%;
-      max-height: 44dvh;
+      max-height: 31dvh;
       border-radius: 22px 22px 0 0;
       border-bottom: 0;
       transform: translateY(105%);
@@ -765,7 +636,6 @@
   /* Large Classroom TV (>= 1500px) */
   @media (min-width: 1500px) {
     .cat-btn { font-size: 15px; padding: 8px 16px; }
-    .floor-btn { font-size: 15px; padding: 10px 17px; }
     .info-card { width: 390px; top: 82px; }
     .info-title { font-size: 24px; }
     .info-desc { font-size: 15px; }
@@ -802,19 +672,17 @@
   </div>
 
   <div class="top-controls">
-    <nav class="cat-bar" id="cat-bar" aria-label="空間分類篩選">
-      <button class="cat-btn active" data-cat="all">全部</button>
-      <button class="cat-btn" data-cat="admin"><span class="cat-dot" style="background:var(--cat-admin)"></span>行政處室</button>
-      <button class="cat-btn" data-cat="general"><span class="cat-dot" style="background:var(--cat-general)"></span>一般教室</button>
-      <button class="cat-btn" data-cat="special"><span class="cat-dot" style="background:var(--cat-special)"></span>專科與異想教室</button>
-      <button class="cat-btn" data-cat="outdoor"><span class="cat-dot" style="background:var(--cat-outdoor)"></span>運動與花園</button>
-    </nav>
-
-    <div class="search-wrap">
-      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-      <input id="search-input" class="search-input" type="text" inputmode="search" placeholder="搜尋教室／處室（如 204）" autocomplete="off">
-      <button id="search-clear" class="search-clear" type="button" aria-label="清除搜尋">×</button>
-      <div id="search-results" class="search-results" role="listbox"></div>
+    <div class="group-wrap">
+      <nav class="cat-bar" id="cat-bar" aria-label="教室位置">
+        <button class="cat-btn active" data-group="all" type="button">全部</button>
+        <button class="cat-btn" data-group="admin" type="button" aria-haspopup="true"><span class="cat-dot" style="background:var(--cat-admin)"></span>行政 ▾</button>
+        <button class="cat-btn" data-group="g1" type="button" aria-haspopup="true"><span class="cat-dot" style="background:var(--cat-general)"></span>國一 ▾</button>
+        <button class="cat-btn" data-group="g2" type="button" aria-haspopup="true"><span class="cat-dot" style="background:var(--cat-general)"></span>國二 ▾</button>
+        <button class="cat-btn" data-group="g3" type="button" aria-haspopup="true"><span class="cat-dot" style="background:var(--cat-general)"></span>國三 ▾</button>
+        <button class="cat-btn" data-group="special" type="button" aria-haspopup="true"><span class="cat-dot" style="background:var(--cat-special)"></span>專科 ▾</button>
+        <button class="cat-btn" data-group="other" type="button" aria-haspopup="true"><span class="cat-dot" style="background:var(--cat-outdoor)"></span>其它 ▾</button>
+      </nav>
+      <div id="group-menu" class="group-menu" hidden></div>
     </div>
   </div>
 </header>
@@ -823,17 +691,10 @@
 <div class="hud-bottom-left">
   <div class="utility-row">
     <button id="btn-reset" class="util-btn" type="button">↺ 重置視角</button>
-    <button id="btn-spedu" class="util-btn spedu-highlight" type="button">★ 飛往異想教室 3F</button>
     <div class="compass-pill" title="操場為北側，民族路校門為南側">
       <span class="compass-n">N</span>
       <span>北↑操場 ｜ 南↓民族路校門</span>
     </div>
-  </div>
-  <div class="floor-dock" id="floor-dock" role="group" aria-label="樓層切換">
-    <button class="floor-btn active" data-floor="all" type="button">全校總覽</button>
-    <button class="floor-btn" data-floor="1" type="button">1F</button>
-    <button class="floor-btn" data-floor="2" type="button">2F</button>
-    <button class="floor-btn" data-floor="3" type="button">3F</button>
   </div>
 </div>
 
@@ -881,7 +742,7 @@ function getFloorY(floorNum) {
 const CAT_META = {
   admin:   { label: '行政處室',     color: '#3b82f6', badgeClass: 'badge-cat-admin' },
   general: { label: '一般教室',     color: '#14b8a6', badgeClass: 'badge-cat-general' },
-  special: { label: '專科與異想教室', color: '#f48938', badgeClass: 'badge-cat-special' },
+  special: { label: '專科教室', color: '#f48938', badgeClass: 'badge-cat-special' },
   outdoor: { label: '運動與花園',   color: '#3fa36c', badgeClass: 'badge-cat-outdoor' }
 };
 
@@ -892,10 +753,6 @@ const PALETTE = {
   corridorWood:  0xe0b079,
   roofStone:     0xe6b182,
   roofRidge:     0xdda16e,
-  roofOrange:    0xf48938,
-  roofGreen:     0x3fa36c,
-  wallOrangeTint:0xfff1dc,
-  wallGreenTint: 0xeaf8ee,
   grass:         0x95dd78,
   grassInfield:  0x7cd164,
   trackRed:      0xe3735e,
@@ -1307,15 +1164,6 @@ addSpace({
   desc: '八年級 207 班教室，位於西北棟 3F 東側。',
   route: '西北棟 3F 經過美術多功能教室即達。'
 });
-addSpace({
-  id: 'reserve-room', name: '預備教室', en: 'Reserve Classroom',
-  building: '美洲花園北側', floor: 1, category: 'general',
-  x1: -25.0, x2: -16.5, z1: -7.0, z2: -3.2,
-  priority: 44,
-  desc: '位於美洲花園北側之單層預備機動教室，供分組教學或備用調度。',
-  route: '美洲花園北端草坪旁獨立小屋。'
-});
-
 // --- E. 中軸勤毅樓（3F N-S Building, X:-10.5..-1.5, Z:-17.0..21.5） ---
 // 1F Homeroom Teachers' Office spans Z: 10.5..21.5
 addSpace({
@@ -1406,32 +1254,32 @@ addSpace({
   id: 'spedu-c', name: '異想教室 C', en: 'Enchanted Learning Classroom C',
   building: '勤毅樓', floor: 3, category: 'special',
   x1: -10.5, x2: -1.5, z1: 16.0, z2: 21.5,
-  priority: 95, spedu: 'orange',
-  desc: 'Sinny Spedu Labs 特教核心教室（C 室，84.55 m²）：以暖橘屋頂標誌突顯，配備 75 吋觸控大螢幕與互動學習站，專注個別化教學與生活實作。',
+  priority: 95,
+  desc: 'Sinny Spedu Labs 特教核心教室（C 室，84.55 m²）：配備 75 吋觸控大螢幕與互動學習站，專注個別化教學與生活實作。',
   route: '從中廊（川堂）旁樓梯或勤毅樓無障礙電梯上 3F，最南端第一間即為異想教室 C。'
 });
 addSpace({
   id: 'spedu-m', name: '異想教室 M', en: 'Enchanted Learning Classroom M',
   building: '勤毅樓', floor: 3, category: 'special',
   x1: -10.5, x2: -1.5, z1: 13.25, z2: 16.0,
-  priority: 93, spedu: 'green',
-  desc: 'Sinny Spedu Labs 特教分組空間（M 室，44 m²）：以森林綠屋頂突顯，主打小組合作學習、英語與生活情境對話演練。',
+  priority: 93,
+  desc: 'Sinny Spedu Labs 特教分組空間（M 室，44 m²）：主打小組合作學習、英語與生活情境對話演練。',
   route: '勤毅樓 3F 由南往北緊接在異想教室 C 北側。'
 });
 addSpace({
   id: 'spedu-l', name: '異想教室 L', en: 'Enchanted Learning Classroom L',
   building: '勤毅樓', floor: 3, category: 'special',
   x1: -10.5, x2: -1.5, z1: 10.5, z2: 13.25,
-  priority: 93, spedu: 'green',
-  desc: 'Sinny Spedu Labs 特教分組空間（L 室，40.55 m²）：森林綠屋頂系列，支援個別化評量、閱讀策略與心評晤談。',
+  priority: 93,
+  desc: 'Sinny Spedu Labs 特教分組空間（L 室，40.55 m²）：支援個別化評量、閱讀策略與心評晤談。',
   route: '勤毅樓 3F 緊鄰異想教室 M 北側。'
 });
 addSpace({
   id: 'spedu-e', name: '異想教室 E', en: 'Enchanted Learning Classroom E',
   building: '勤毅樓', floor: 3, category: 'special',
   x1: -10.5, x2: -1.5, z1: 4.8, z2: 10.5,
-  priority: 94, spedu: 'orange',
-  desc: 'Sinny Spedu Labs 數位互動教室（E 室）：暖橘屋頂系列，結合 E-City 實境互動教材、觸控大電視與多元適性課程。',
+  priority: 94,
+  desc: 'Sinny Spedu Labs 數位互動教室（E 室）：結合 E-City 實境互動教材、觸控大電視與多元適性課程。',
   route: '勤毅樓 3F 中段，位於異想教室 L 北側相鄰。'
 });
 addSpace({
@@ -1878,8 +1726,6 @@ const edgeLineMat = new THREE.LineBasicMaterial({
   transparent: true,
   opacity: 0.28
 });
-const speduEdgeOrangeMat = new THREE.LineBasicMaterial({ color: 0xb45309, transparent: true, opacity: 0.72 });
-const speduEdgeGreenMat = new THREE.LineBasicMaterial({ color: 0x166534, transparent: true, opacity: 0.72 });
 
 function addEdges(mesh, mat = edgeLineMat) {
   const edges = new THREE.EdgesGeometry(mesh.geometry, 18);
@@ -2343,12 +2189,6 @@ const floorGroups = {
 };
 Object.values(floorGroups).forEach((g) => worldGroup.add(g));
 
-const roofCapsByTopFloor = {
-  1: [],
-  2: [],
-  3: [],
-  4: []
-};
 
 const roomMeshes = [];       // Raycastable space meshes
 const spaceMeshMap = new Map(); // space.id -> mesh
@@ -2360,6 +2200,30 @@ const selectionOutline = new THREE.LineSegments(
 );
 selectionOutline.visible = false;
 scene.add(selectionOutline);
+
+// Glowing location dots (drawn on top so lower-floor rooms can be located)
+const dotCanvas = document.createElement('canvas');
+dotCanvas.width = dotCanvas.height = 64;
+const dotCtx = dotCanvas.getContext('2d');
+const dotGrad = dotCtx.createRadialGradient(32, 32, 0, 32, 32, 32);
+[[0, '#ffffff'], [0.2, '#fff6a8'], [0.36, '#ff8a1f'], [0.6, 'rgba(255,138,31,0.45)'], [1, 'rgba(255,138,31,0)']]
+  .forEach(([at, color]) => dotGrad.addColorStop(at, color));
+dotCtx.fillStyle = dotGrad;
+dotCtx.fillRect(0, 0, 64, 64);
+const dotTexture = new THREE.CanvasTexture(dotCanvas);
+dotTexture.colorSpace = THREE.SRGBColorSpace;
+const dotMaterial = new THREE.SpriteMaterial({
+  map: dotTexture, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false, fog: false
+});
+const DOT_SIZE = 0.05;
+const dotGroup = new THREE.Group();
+scene.add(dotGroup);
+
+function getDotPos(sp) {
+  const isOutdoor = sp.category === 'outdoor' || sp.id === 'guard-house';
+  const y = sp.id === 'auditorium' ? 10.0 : isOutdoor ? 1.6 : getFloorY(sp.floor) + FLOOR_H / 2;
+  return new THREE.Vector3(sp.cx, y, sp.cz);
+}
 
 // Build solid multi-floor architectural cores (stairs, restrooms, corridors)
 function addBuildingCore(x1, x2, z1, z2, maxFloor, hex = PALETTE.wallCore) {
@@ -2411,7 +2275,6 @@ function addBuildingRoof(x1, x2, z1, z2, topFloor) {
   const rw = Math.max(1.0, w - 1.8), rd = Math.max(1.0, d - 1.8);
   roofGroup.add(makeBox(rw, 0.28, rd, PALETTE.roofRidge, cx, y + ROOF_H, cz, true));
   worldGroup.add(roofGroup);
-  roofCapsByTopFloor[topFloor].push(roofGroup);
   return roofGroup;
 }
 
@@ -2464,14 +2327,10 @@ addBuildingCore(-46, -38, -17.0, -9.5, 3);
 addCorridor(-46, -16, -9.5, -8.2, 3, 'S');
 addBuildingRoof(-46, -16, -17.0, -8.2, 3);
 
-// 4. 勤毅樓 (3F) — split roof around 異想教室 C/M/E/L so custom pitched orange/green roofs shine!
+// 4. 勤毅樓 (3F)
 addBuildingCore(-10.5, -1.5, -10.2, -6.8, 3); // Elevator & north stairs
 addCorridor(-12.0, -10.5, -17.0, 21.5, 3, 'W');
-addBuildingRoof(-12.0, -1.5, -17.0, 4.8, 3); // North section roof (art3, calligraphy, scout)
-// 勤毅樓 corridor south roof strip (west of 異想教室 C/M/L/E, inset slightly to avoid touching pitched caps)
-const qySouthStrip = makeBox(1.4, ROOF_H, 16.5, PALETTE.roofStone, -11.35, getFloorY(3) + FLOOR_H + 0.04, 13.25, true);
-worldGroup.add(qySouthStrip);
-roofCapsByTopFloor[3].push(qySouthStrip);
+addBuildingRoof(-12.0, -1.5, -17.0, 21.5, 3);
 
 // 5. 中北專任棟 (3F)
 addBuildingCore(13.5, 16.5, -17.0, -9.5, 3);
@@ -2501,7 +2360,7 @@ addBuildingRoof(63.0, 77.0, -3.5, 5.1, 2);
 
 // Build clickable architectural meshes for every space in SPACES
 SPACES.forEach((sp) => {
-  const isOutdoor = sp.category === 'outdoor' || sp.id === 'guard-house' || sp.id === 'reserve-room';
+  const isOutdoor = sp.category === 'outdoor' || sp.id === 'guard-house';
   const yBase = isOutdoor ? 0.05 : getFloorY(sp.floor);
 
   if (sp.id === 'main-hallway') {
@@ -2516,7 +2375,7 @@ SPACES.forEach((sp) => {
     return;
   }
 
-  if (isOutdoor && sp.id !== 'guard-house' && sp.id !== 'reserve-room' && sp.id !== 'auditorium') {
+  if (isOutdoor && sp.id !== 'guard-house' && sp.id !== 'auditorium') {
     // Invisible pickable bounding box over outdoor parks/courts/track/pool/gates
     const h = sp.height || 2.2;
     const hitGeo = new THREE.BoxGeometry(sp.w, h, sp.d);
@@ -2530,41 +2389,17 @@ SPACES.forEach((sp) => {
   }
 
   // Solid architectural volume for enclosed rooms & standalone pavilions
-  let fillHex = PALETTE.wallCream;
-  let edgeM = edgeLineMat;
-  if (sp.spedu === 'orange') {
-    fillHex = PALETTE.wallOrangeTint;
-    edgeM = speduEdgeOrangeMat;
-  } else if (sp.spedu === 'green') {
-    fillHex = PALETTE.wallGreenTint;
-    edgeM = speduEdgeGreenMat;
-  }
+  const fillHex = PALETTE.wallCream;
 
   const h = isOutdoor ? (sp.height || 2.7) : FLOOR_H;
   const geo = new THREE.BoxGeometry(sp.w - 0.08, h, sp.d - 0.08);
   const mat = new THREE.MeshLambertMaterial({ color: fillHex, transparent: false, opacity: 1 });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.set(sp.cx, yBase + h / 2, sp.cz);
-  addEdges(mesh, edgeM);
+  addEdges(mesh);
 
-  // If 異想教室 C/M/E/L, add top trim rim + signature pitched maquette roof cap (cleanly separated along Z)
-  if (sp.spedu) {
-    const roofHex = sp.spedu === 'orange' ? PALETTE.roofOrange : PALETTE.roofGreen;
-    // Permanent top colored band visible even in 3F open-top mode!
-    const rim = makeBox(sp.w - 0.04, 0.24, sp.d - 0.04, roofHex, 0, h / 2 - 0.24, 0, false);
-    mesh.add(rim);
-
-    // Pitched/bevelled architectural roof cap (shown in overview, hidden in 3F open-top mode)
-    const capGroup = new THREE.Group();
-    const baseCap = makeBox(sp.w + 0.16, 0.34, Math.max(1.8, sp.d - 0.16), roofHex, sp.cx, yBase + h + 0.04, sp.cz, true, edgeM);
-    const topCap = makeBox(sp.w - 1.5, 0.56, Math.max(1.1, sp.d - 0.9), roofHex, sp.cx, yBase + h + 0.38, sp.cz, true, edgeM);
-    capGroup.add(baseCap, topCap);
-    worldGroup.add(capGroup);
-    roofCapsByTopFloor[3].push(capGroup);
-  }
-
-  // If standalone 1F pavilion (guard-house, reserve-room), add cozy cottage roof cap
-  if (sp.id === 'guard-house' || sp.id === 'reserve-room') {
+  // If standalone 1F pavilion (guard-house), add cozy cottage roof cap
+  if (sp.id === 'guard-house') {
     const cap = makeBox(sp.w + 0.35, 0.26, sp.d + 0.35, PALETTE.roofStone, sp.cx, yBase + h, sp.cz, true);
     const ridge = makeBox(sp.w - 0.8, 0.26, sp.d - 0.8, PALETTE.roofRidge, sp.cx, yBase + h + 0.26, sp.cz, true);
     worldGroup.add(cap, ridge);
@@ -2597,8 +2432,6 @@ function createLabelItem(opts) {
   const el = document.createElement('button');
   el.type = 'button';
   el.className = 'campus-label';
-  if (opts.spedu === 'orange') el.classList.add('is-spedu');
-  if (opts.spedu === 'green') el.classList.add('is-spedu-green');
 
   const dot = document.createElement('span');
   dot.className = 'lbl-dot';
@@ -2619,7 +2452,7 @@ function createLabelItem(opts) {
   el.addEventListener('click', (e) => {
     e.stopPropagation();
     const targetSpace = SPACE_MAP.get(opts.targetId);
-    if (targetSpace) selectSpace(targetSpace, true);
+    if (targetSpace) selectSpace(targetSpace);
   });
 
   const obj = new CSS2DObject(el);
@@ -2637,25 +2470,9 @@ function createLabelItem(opts) {
   return item;
 }
 
-// Combined overview landmark badge for 異想教室 C/M/E/L (shows in zoomed-out overview)
-createLabelItem({
-  id: 'overview-spedu-cluster',
-  targetId: 'spedu-c',
-  text: '★ 異想教室 C·M·E·L',
-  floorTag: '3F',
-  category: 'special',
-  spedu: 'orange',
-  x: -6.0,
-  y: getFloorY(3) + FLOOR_H + 1.8,
-  z: 13.5,
-  priority: 98,
-  isOverviewCluster: true,
-  floor: 3
-});
-
 // Room/Landmark labels
 SPACES.forEach((sp) => {
-  const isOutdoor = sp.category === 'outdoor' || sp.id === 'guard-house' || sp.id === 'reserve-room';
+  const isOutdoor = sp.category === 'outdoor' || sp.id === 'guard-house';
   const yAnchor = isOutdoor
     ? (sp.id === 'auditorium' ? 10.6 : sp.id === 'solar-court' ? 6.1 : 2.3)
     : getFloorY(sp.floor) + FLOOR_H + 0.65;
@@ -2667,7 +2484,6 @@ SPACES.forEach((sp) => {
     text: sp.name,
     floorTag: showFloorTag ? `${sp.floor}F` : '',
     category: sp.category,
-    spedu: sp.spedu || null,
     x: sp.cx,
     y: yAnchor,
     z: sp.cz,
@@ -2692,11 +2508,11 @@ requestAnimationFrame(() => {
 });
 
 // ============================================================
-// 10. Application State, Filtering, Floor Switching & Tweening
+// 10. Application State & Tweening
 // ============================================================
-let activeFloor = 'all';      // 'all' | '1' | '2' | '3'
-let activeCategory = 'all';   // 'all' | 'admin' | 'general' | 'special' | 'outdoor'
-let selectedSpaceId = null;
+const selectedIds = new Set();
+let openGroup = null;      // group whose menu is open
+let activeGroup = 'all';   // 'all' | 'admin' | 'g1' | 'g2' | 'g3' | 'special' | 'other'
 let layoutLabelsDirty = true;
 
 // Camera Tween State
@@ -2717,85 +2533,16 @@ controls.addEventListener('start', () => {
   tweenState = null;
 });
 
-function setFloor(floorKey) {
-  activeFloor = String(floorKey);
-  document.querySelectorAll('.floor-btn').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.floor === activeFloor);
-  });
-
-  if (activeFloor === 'all') {
-    floorGroups[1].visible = true;
-    floorGroups[2].visible = true;
-    floorGroups[3].visible = true;
-    floorGroups[4].visible = true;
-    Object.values(roofCapsByTopFloor).forEach((arr) => arr.forEach((m) => { m.visible = true; }));
-  } else {
-    const fNum = Number(activeFloor);
-    floorGroups[1].visible = fNum >= 1;
-    floorGroups[2].visible = fNum >= 2;
-    floorGroups[3].visible = fNum >= 3;
-    floorGroups[4].visible = false; // 1F/2F/3F single-floor focus hides 4F above
-
-    // Hide building roofs at or above active floor so rooms are open-top readable!
-    Object.entries(roofCapsByTopFloor).forEach(([topF, arr]) => {
-      const topNum = Number(topF);
-      const showRoof = topNum < fNum; // e.g., in 3F mode, 2F West building keeps its roof
-      arr.forEach((m) => { m.visible = showRoof; });
-    });
-  }
-
-  applyMaterialStyling();
-  layoutLabelsDirty = true;
-}
-
-function setCategory(catKey) {
-  activeCategory = catKey;
-  document.querySelectorAll('.cat-btn').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.cat === activeCategory);
-  });
-  applyMaterialStyling();
-  layoutLabelsDirty = true;
-}
-
 function applyMaterialStyling() {
-  const fNum = activeFloor === 'all' ? null : Number(activeFloor);
-
   roomMeshes.forEach((mesh) => {
-    const sp = mesh.userData.space;
     if (!mesh.userData.isBuildingBlock || !mesh.material) return;
-
-    const matchesCat = activeCategory === 'all' || sp.category === activeCategory;
-    const isLowerContext = fNum !== null && sp.floor < fNum;
-
-    let colorHex = mesh.userData.baseColor;
-    let opacity = 1;
-    let transparent = false;
-
-    if (isLowerContext) {
-      colorHex = PALETTE.wallMuted;
-      opacity = 0.72;
-      transparent = true;
-    } else if (!matchesCat) {
-      colorHex = PALETTE.wallMuted;
-      opacity = 0.36;
-      transparent = true;
-    }
-
-    if (selectedSpaceId === sp.id) {
-      colorHex = sp.spedu === 'green' ? 0xd9f5e3 : sp.spedu === 'orange' ? 0xffebcc : 0xe4f3ff;
-      opacity = 1;
-      transparent = false;
-    }
-
-    mesh.material.color.setHex(colorHex);
-    mesh.material.opacity = opacity;
-    mesh.material.transparent = transparent;
-    mesh.material.needsUpdate = true;
+    const sp = mesh.userData.space;
+    mesh.material.color.setHex(selectedIds.has(sp.id) ? 0xffebcc : mesh.userData.baseColor);
   });
 }
 
 // ============================================================
-// 11. Selection, Info Card & Camera Focus
+// 11. Selection, Info Card
 // ============================================================
 const infoCard = document.getElementById('info-card');
 const infoAccent = document.getElementById('info-accent');
@@ -2807,22 +2554,43 @@ const infoRoute = document.getElementById('info-route');
 const infoChips = document.getElementById('info-chips');
 const infoNeighborsWrap = document.getElementById('info-neighbors-wrap');
 
-function selectSpace(sp, flyTo = true) {
-  selectedSpaceId = sp.id;
+// Lights up the given spaces; the camera is never moved
+function highlightSpaces(spaces) {
+  selectedIds.clear();
+  dotGroup.clear();
+  spaces.forEach((sp) => {
+    selectedIds.add(sp.id);
+    const dot = new THREE.Sprite(dotMaterial);
+    dot.position.copy(getDotPos(sp));
+    dot.scale.set(DOT_SIZE, DOT_SIZE, 1);
+    dot.renderOrder = 10;
+    dotGroup.add(dot);
+  });
 
-  // Auto-switch active floor when selecting an indoor multi-floor room on another floor
-  const isIndoorMultiFloor = sp.category !== 'outdoor' && sp.id !== 'main-hallway' && sp.id !== 'guard-house' && sp.id !== 'reserve-room';
-  if (isIndoorMultiFloor) {
-    if (sp.floor === 4) {
-      if (activeFloor !== 'all') setFloor('all');
-    } else if (activeFloor === 'all' ? sp.floor < 3 : Number(activeFloor) !== sp.floor) {
-      setFloor(String(sp.floor));
-    }
-  }
+  labelItems.forEach((it) => {
+    const on = selectedIds.has(it.targetId);
+    it.el.classList.toggle('is-selected', on);
+    if (on) it.obj.position.copy(getDotPos(SPACE_MAP.get(it.targetId)));
+    else it.obj.position.set(it.x, it.y, it.z);
+  });
+
+  selectionOutline.visible = false;
+  applyMaterialStyling();
+  layoutLabelsDirty = true;
+}
+
+function closeInfoCard() {
+  infoCard.classList.remove('open');
+  document.body.classList.remove('has-selection');
+}
+
+function selectSpace(sp) {
+  highlightSpaces([sp]);
+  setActiveGroup(groupOf(sp));
+  closeGroupMenu();
 
   // Update selection outline mesh
-  const mesh = spaceMeshMap.get(sp.id);
-  if (mesh) {
+  if (spaceMeshMap.has(sp.id)) {
     const isOutdoor = sp.category === 'outdoor' && sp.id !== 'auditorium';
     const h = isOutdoor ? 0.6 : (sp.height || FLOOR_H);
     const yCenter = isOutdoor ? 0.35 : (getFloorY(sp.floor) + h / 2);
@@ -2831,14 +2599,9 @@ function selectSpace(sp, flyTo = true) {
     selectionOutline.visible = true;
   }
 
-  // Update CSS2D selected classes
-  labelItems.forEach((it) => {
-    it.el.classList.toggle('is-selected', it.targetId === sp.id);
-  });
-
   // Render Info Card
   const cat = CAT_META[sp.category];
-  infoAccent.style.background = sp.spedu === 'orange' ? '#f48938' : sp.spedu === 'green' ? '#3fa36c' : cat.color;
+  infoAccent.style.background = cat.color;
 
   const isOutdoor = sp.category === 'outdoor';
   infoBadges.innerHTML = `
@@ -2867,7 +2630,7 @@ function selectSpace(sp, flyTo = true) {
       btn.type = 'button';
       btn.className = 'chip-btn';
       btn.textContent = `${nb.name}${nb.category === 'outdoor' ? '' : ` (${nb.floor}F)`}`;
-      btn.addEventListener('click', () => selectSpace(nb, true));
+      btn.addEventListener('click', () => selectSpace(nb));
       infoChips.appendChild(btn);
     });
   } else {
@@ -2876,29 +2639,13 @@ function selectSpace(sp, flyTo = true) {
 
   infoCard.classList.add('open');
   document.body.classList.add('has-selection');
-  applyMaterialStyling();
-  layoutLabelsDirty = true;
-
-  if (flyTo) {
-    const focusY = isOutdoor ? 1.5 : getFloorY(sp.floor) + 1.5;
-    const targetVec = new THREE.Vector3(sp.cx, focusY, sp.cz);
-    const camDist = sp.id === 'track-field' ? 78 : Math.max(36, Math.min(54, Math.max(sp.w, sp.d) * 2.2));
-    const offset = new THREE.Vector3(camDist * 0.42, camDist * 0.72, camDist * 0.85);
-    const camVec = targetVec.clone().add(offset);
-    // Keep camera inside reasonable bounds
-    camVec.y = Math.max(22, Math.min(115, camVec.y));
-    startCameraTween(camVec, targetVec, 650);
-  }
 }
 
 function clearSelection() {
-  selectedSpaceId = null;
-  selectionOutline.visible = false;
-  infoCard.classList.remove('open');
-  document.body.classList.remove('has-selection');
-  labelItems.forEach((it) => it.el.classList.remove('is-selected'));
-  applyMaterialStyling();
-  layoutLabelsDirty = true;
+  highlightSpaces([]);
+  setActiveGroup('all');
+  closeGroupMenu();
+  closeInfoCard();
 }
 
 document.getElementById('info-close').addEventListener('click', clearSelection);
@@ -2924,24 +2671,8 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
 
   raycaster.setFromCamera(ndc, camera);
-  // Only test visible meshes on visible floors
-  const activeMeshes = roomMeshes.filter((m) => {
-    const sp = m.userData.space;
-    const floorGroup = floorGroups[sp.category === 'outdoor' ? 1 : sp.floor];
-    return floorGroup && floorGroup.visible;
-  });
-
-  const hits = raycaster.intersectObjects(activeMeshes, false);
-  if (hits.length > 0) {
-    // Prefer active floor mesh over lower floor context if multiple hit
-    const fNum = activeFloor === 'all' ? null : Number(activeFloor);
-    let chosen = hits[0];
-    if (fNum !== null) {
-      const exactFloorHit = hits.find((h) => h.object.userData.space.floor === fNum);
-      if (exactFloorHit) chosen = exactFloorHit;
-    }
-    selectSpace(chosen.object.userData.space, true);
-  }
+  const hits = raycaster.intersectObjects(roomMeshes, false);
+  if (hits.length > 0) selectSpace(hits[0].object.userData.space);
 });
 
 // ============================================================
@@ -2949,64 +2680,49 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 // ============================================================
 const projVec = new THREE.Vector3();
 
+// Large boxes (rooms, stair cores, roofs) that can hide a label
+const occluders = [];
+scene.updateMatrixWorld(true);
+scene.traverse((o) => {
+  const g = o.isMesh && o.geometry.parameters;
+  if (g && g.width >= 3 && g.depth >= 2.5 && g.height >= 0.25 && o.material.visible && o.material.opacity > 0.5) {
+    occluders.push(o);
+  }
+});
+const occlusionRay = new THREE.Raycaster();
+const occlusionDir = new THREE.Vector3();
+
+function isOccluded(point) {
+  occlusionDir.subVectors(point, camera.position);
+  const dist = occlusionDir.length();
+  occlusionRay.set(camera.position, occlusionDir.normalize());
+  occlusionRay.far = dist - 0.3;
+  return occlusionRay.intersectObjects(occluders, false).length > 0;
+}
+
 function updateLabelCollisions() {
   const W = window.innerWidth;
   const H = window.innerHeight;
   const camDist = camera.position.distanceTo(controls.target);
-  const fNum = activeFloor === 'all' ? null : Number(activeFloor);
-
   // Determine right/bottom exclusion areas so labels never hide behind HUD bars or open card
   const isMobile = W < 768;
-  const topSafe = isMobile ? 152 : 76;
+  const topSafe = document.querySelector('.hud-top').getBoundingClientRect().bottom + 4;
   const rightSafe = !isMobile && infoCard.classList.contains('open') ? W - 372 : W - 12;
   const bottomSafe = isMobile
-    ? (infoCard.classList.contains('open') ? H * 0.52 : H - 118)
+    ? (infoCard.classList.contains('open') ? H - infoCard.offsetHeight - 6 : H - 70)
     : H - 72;
 
   const candidates = [];
 
   for (const it of labelItems) {
     // 1. Visibility eligibility
-    if (it.isOverviewCluster) {
-      const showCluster = activeFloor === 'all' && (activeCategory === 'all' || activeCategory === 'special') && camDist > 72;
-      if (!showCluster) {
+    const isSelected = selectedIds.has(it.targetId);
+    if (!isSelected) {
+      // While something is lit up, only its own labels are shown.
+      // Otherwise: landmarks when zoomed out, and never a label hidden behind a building.
+      if (selectedIds.size > 0 || (camDist > 76 && !it.overviewLabel) || isOccluded(it.obj.position)) {
         it.el.classList.add('is-culled');
         continue;
-      }
-    } else {
-      const isSelected = it.targetId === selectedSpaceId;
-      const matchesCat = activeCategory === 'all' || it.category === activeCategory;
-
-      if (!isSelected) {
-        if (!matchesCat) {
-          it.el.classList.add('is-culled');
-          continue;
-        }
-        if (fNum !== null) {
-          // Single-floor mode: focus on that floor's rooms + key ground landmarks at lower priority
-          if (!it.isOutdoor && it.floor !== fNum) {
-            it.el.classList.add('is-culled');
-            continue;
-          }
-        } else {
-          // Overview mode: hide individual 1F/2F rooms unless zoomed close or filtering by category
-          if (activeCategory === 'all') {
-            if (camDist > 76 && !it.overviewLabel) {
-              it.el.classList.add('is-culled');
-              continue;
-            }
-            if (camDist <= 76 && !it.isOutdoor && it.floor < 3 && !it.overviewLabel) {
-              // Keep top floor + major 1F/2F landmarks cleanly readable without buried duplicates
-              it.el.classList.add('is-culled');
-              continue;
-            }
-          }
-          // When overview cluster is showing, suppress individual C/M/E/L pills until zoomed in or 3F selected
-          if (it.spedu && camDist > 72) {
-            it.el.classList.add('is-culled');
-            continue;
-          }
-        }
       }
     }
 
@@ -3018,7 +2734,7 @@ function updateLabelCollisions() {
     }
 
     const sx = (projVec.x * 0.5 + 0.5) * W;
-    const sy = (-projVec.y * 0.5 + 0.5) * H;
+    const sy = (-projVec.y * 0.5 + 0.5) * H - (isSelected ? 24 : 0);
     const hw = it.w / 2 + 5;
     const hh = it.h / 2 + 4;
 
@@ -3029,9 +2745,7 @@ function updateLabelCollisions() {
 
     const distToCam = camera.position.distanceTo(it.obj.position);
     let score = it.priority;
-    if (it.targetId === selectedSpaceId) score += 1000;
-    else if (fNum !== null && !it.isOutdoor && it.floor === fNum) score += 35;
-    else if (activeCategory !== 'all' && it.category === activeCategory) score += 25;
+    if (isSelected) score += 1000;
 
     candidates.push({
       it,
@@ -3051,7 +2765,7 @@ function updateLabelCollisions() {
   const maxVisible = W < 768 ? 14 : 26;
 
   for (const c of candidates) {
-    if (accepted.length >= maxVisible && c.it.targetId !== selectedSpaceId) {
+    if (accepted.length >= maxVisible) {
       c.it.el.classList.add('is-culled');
       continue;
     }
@@ -3072,87 +2786,93 @@ function updateLabelCollisions() {
 }
 
 // ============================================================
-// 14. UI Event Wiring (Floor, Category, Search, Shortcuts)
+// 14. UI Event Wiring (Category Dropdown, Reset)
 // ============================================================
-document.getElementById('floor-dock').addEventListener('click', (e) => {
-  const btn = e.target.closest('.floor-btn');
-  if (btn) setFloor(btn.dataset.floor);
+const GROUP_META = {
+  admin:   '行政處室',
+  g1:      '國一教室',
+  g2:      '國二教室',
+  g3:      '國三教室',
+  special: '專科教室',
+  other:   '其它空間'
+};
+
+function groupOf(sp) {
+  if (sp.category === 'admin') return 'admin';
+  if (sp.category === 'special') return 'special';
+  const grade = /^room-([123])\d\d$/.exec(sp.id);
+  return grade ? `g${grade[1]}` : 'other';
+}
+
+const catBar = document.getElementById('cat-bar');
+const groupMenu = document.getElementById('group-menu');
+
+function setActiveGroup(key) {
+  activeGroup = key;
+  catBar.querySelectorAll('.cat-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.group === key);
+  });
+}
+
+function closeGroupMenu() {
+  openGroup = null;
+  groupMenu.hidden = true;
+}
+
+function addMenuItem(label, note, onClick, extraClass = '') {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = `group-item ${extraClass}`;
+  const name = document.createElement('span');
+  name.textContent = label;
+  const tail = document.createElement('small');
+  tail.textContent = note;
+  btn.append(name, tail);
+  btn.addEventListener('click', onClick);
+  groupMenu.appendChild(btn);
+}
+
+// Opening a group lights up all of it; the menu then narrows to one space
+function openGroupMenu(key) {
+  const members = SPACES.filter((sp) => groupOf(sp) === key);
+  if (key === 'g1' || key === 'g2' || key === 'g3') members.sort((a, b) => a.id.localeCompare(b.id));
+  const showAll = () => {
+    closeInfoCard();
+    highlightSpaces(members);
+  };
+
+  showAll();
+  setActiveGroup(key);
+  openGroup = key;
+  groupMenu.innerHTML = '';
+  addMenuItem(`所有${GROUP_META[key]}`, `${members.length} 間`, () => {
+    showAll();
+    closeGroupMenu();
+  }, 'active');
+  members.forEach((sp) => {
+    addMenuItem(sp.name, sp.category === 'outdoor' ? '' : `${sp.floor}F`, () => selectSpace(sp));
+  });
+  addMenuItem('清除選取', '', clearSelection, 'group-clear');
+  groupMenu.scrollTop = 0;
+  groupMenu.hidden = false;
+}
+
+catBar.addEventListener('click', (e) => {
+  const btn = e.target.closest('.cat-btn');
+  if (!btn) return;
+  const key = btn.dataset.group;
+  if (key === 'all') clearSelection();
+  else if (key === openGroup) closeGroupMenu();
+  else openGroupMenu(key);
 });
 
-document.getElementById('cat-bar').addEventListener('click', (e) => {
-  const btn = e.target.closest('.cat-btn');
-  if (btn) setCategory(btn.dataset.cat);
+document.addEventListener('pointerdown', (e) => {
+  if (!e.target.closest('.group-wrap')) closeGroupMenu();
 });
 
 document.getElementById('btn-reset').addEventListener('click', () => {
   clearSelection();
-  setCategory('all');
-  setFloor('all');
   startCameraTween(getHomeCamPos(), INITIAL_TARGET, 700);
-});
-
-document.getElementById('btn-spedu').addEventListener('click', () => {
-  setCategory('all');
-  setFloor('3');
-  const speduC = SPACE_MAP.get('spedu-c');
-  if (speduC) selectSpace(speduC, true);
-});
-
-// Quick Room Search
-const searchInput = document.getElementById('search-input');
-const searchClear = document.getElementById('search-clear');
-const searchResults = document.getElementById('search-results');
-
-function renderSearchResults(q) {
-  const query = q.trim().toLowerCase();
-  searchClear.classList.toggle('show', query.length > 0);
-  if (!query) {
-    searchResults.classList.remove('open');
-    searchResults.innerHTML = '';
-    return;
-  }
-  const matches = SPACES.filter((s) =>
-    s.name.toLowerCase().includes(query) ||
-    (s.en && s.en.toLowerCase().includes(query)) ||
-    s.building.toLowerCase().includes(query)
-  ).slice(0, 12);
-
-  searchResults.innerHTML = '';
-  if (matches.length === 0) {
-    const empty = document.createElement('div');
-    empty.style.cssText = 'padding:10px;font-size:12px;color:#64748b;text-align:center;';
-    empty.textContent = '找不到相符教室或處室';
-    searchResults.appendChild(empty);
-  } else {
-    matches.forEach((m) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'search-item';
-      const flTxt = m.category === 'outdoor' ? m.building : `${m.building} · ${m.floor}F`;
-      btn.innerHTML = `<strong>${m.name}</strong><span>${flTxt}</span>`;
-      btn.addEventListener('click', () => {
-        searchResults.classList.remove('open');
-        searchInput.blur();
-        if (m.category !== 'outdoor') setFloor(String(m.floor));
-        selectSpace(m, true);
-      });
-      searchResults.appendChild(btn);
-    });
-  }
-  searchResults.classList.add('open');
-}
-
-searchInput.addEventListener('input', (e) => renderSearchResults(e.target.value));
-searchInput.addEventListener('focus', (e) => {
-  if (e.target.value.trim()) renderSearchResults(e.target.value);
-});
-searchClear.addEventListener('click', () => {
-  searchInput.value = '';
-  renderSearchResults('');
-  searchInput.focus();
-});
-document.addEventListener('click', (e) => {
-  if (!e.target.closest('.search-wrap')) searchResults.classList.remove('open');
 });
 
 // ============================================================
@@ -3184,6 +2904,9 @@ function animate(now) {
   }
 
   controls.update();
+
+  const pulse = DOT_SIZE * (1 + 0.12 * Math.sin(now / 260));
+  dotGroup.children.forEach((dot) => dot.scale.set(pulse, pulse, 1));
 
   // Clamp pan target inside campus bounds so user never gets lost
   controls.target.x = Math.max(-75, Math.min(75, controls.target.x));
