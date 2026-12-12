@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skills 技能庫｜My Workspace</title>
+  <link rel="stylesheet" href="shared/css/fonts.css">
+  <link rel="stylesheet" href="shared/css/workspace.css">
+</head>
+<body>
+  <header class="page-head">
+    <h1><small>MY WORKSPACE</small>Skills 技能庫</h1>
+    <a class="head-link" href="index.html">返回首頁</a>
+  </header>
+  <main class="single" id="skills"></main>
+
+  <script src="skills-data.js"></script>
+  <script>
+    (() => {
+      "use strict";
+      const skills = window.WORKSPACE_SKILLS || [];
+      [["built", "已建立"], ["idea", "構想中"], ["research", "待研究"]].forEach(([status, label]) => {
+        const section = document.createElement("section");
+        const heading = document.createElement("h2");
+        const list = document.createElement("ul");
+        heading.textContent = label;
+        const rows = skills.filter((s) => s.status === status).map((skill) => {
+          const row = document.createElement("li");
+          const name = document.createElement(skill.url ? "a" : "span");
+          const purpose = document.createElement("span");
+          name.textContent = skill.name;
+          if (skill.url) { name.href = skill.url; name.target = "_blank"; name.rel = "noopener"; }
+          purpose.className = "meta";
+          purpose.textContent = skill.purpose;
+          row.append(name, purpose);
+          return row;
+        });
+        if (!rows.length) {
+          const row = document.createElement("li");
+          row.className = "empty";
+          row.textContent = "尚無項目。";
+          rows.push(row);
+        }
+        list.append(...rows);
+        section.append(heading, list);
+        document.getElementById("skills").append(section);
+      });
+    })();
+  </script>
+</body>
+</html>

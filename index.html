@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Workspace｜Sinny Spedu Labs</title>
+  <link rel="stylesheet" href="shared/css/fonts.css">
+  <link rel="stylesheet" href="shared/css/workspace.css">
+</head>
+<body>
+  <header class="page-head">
+    <h1><small>SINNY SPEDU LABS</small>My Workspace</h1>
+    <a class="head-link" href="skills.html">Skills 技能庫</a>
+  </header>
+  <main>
+    <section aria-label="工作進度">
+      <div class="stats">
+        <div><b id="total">0</b>作品</div>
+        <div><b id="developing">0</b>開發中</div>
+      </div>
+      <h2>待辦事項</h2>
+      <ul id="todos"></ul>
+      <h2>最近工作紀錄</h2>
+      <ul id="logs"></ul>
+    </section>
+    <section class="works" aria-label="作品目錄">
+      <h2>作品目錄</h2>
+      <div id="categories"></div>
+    </section>
+  </main>
+
+  <script src="workspace-data.js"></script>
+  <script src="workspace-log.js"></script>
+  <script>
+    (() => {
+      "use strict";
+      const el = (tag, text, className) => {
+        const node = document.createElement(tag);
+        if (text !== undefined) node.textContent = text;
+        if (className) node.className = className;
+        return node;
+      };
+      const fill = (list, rows, empty) => list.append(...(rows.length ? rows : [el("li", empty, "empty")]));
+
+      const works = window.WORKSPACE_WORKS || [];
+      document.getElementById("total").textContent = works.length;
+      document.getElementById("developing").textContent = works.filter((w) => w.category === "development").length;
+
+      fill(document.getElementById("todos"), (window.WORKSPACE_TODOS || []).map((todo) =>
+        el("li", (todo.done ? "☑ " : "☐ ") + todo.title, todo.done ? "done" : "")), "目前沒有待辦事項。");
+
+      const logs = (window.WORKSPACE_LOGS || []).slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
+      fill(document.getElementById("logs"), logs.map((log) => {
+        const row = el("li");
+        row.append(el("span", log.date, "meta"), log.text);
+        return row;
+      }), "目前沒有工作紀錄。");
+
+      (window.WORKSPACE_CATEGORIES || []).forEach((category) => {
+        const items = works.filter((w) => w.category === category.id);
+        const block = el("div", undefined, "category");
+        const head = el("div", undefined, "category-head");
+        const button = el("button", undefined, "toggle");
+        const sign = el("span", "+", "sign");
+        const list = el("ul");
+        const all = el("a", "完整目錄", "all");
+        button.type = "button";
+        button.setAttribute("aria-expanded", "false");
+        list.id = "list-" + category.id;
+        list.hidden = true;
+        button.setAttribute("aria-controls", list.id);
+        sign.setAttribute("aria-hidden", "true");
+        button.append(sign, el("span", category.title), el("span", `（${items.length}）`, "count"));
+        all.href = "viewer.html?category=" + category.id;
+        all.target = "_blank";
+        fill(list, items.map((work) => {
+          const row = el("li");
+          const link = el("a", work.title);
+          link.href = work.url;
+          link.target = "_blank";
+          link.rel = "noopener";
+          row.append(link);
+          const note = [work.status, work.description].filter(Boolean).join("｜");
+          if (note) row.append(el("span", note, "meta"));
+          return row;
+        }), "尚無作品。");
+        button.addEventListener("click", () => {
+          list.hidden = !list.hidden;
+          sign.textContent = list.hidden ? "+" : "−";
+          button.setAttribute("aria-expanded", String(!list.hidden));
+        });
+        head.append(button, all);
+        block.append(head, list);
+        document.getElementById("categories").append(block);
+      });
+    })();
+  </script>
+</body>
+</html>
