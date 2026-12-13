@@ -17,7 +17,7 @@ nav .wrap{display:flex}
 button{font:inherit;cursor:pointer;border:0;background:none;color:inherit;padding:0 4px;border-radius:4px}
 select,input,textarea{font:inherit;font-size:.9rem;color:inherit;background:#fff;border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
 input[type=text],textarea{width:100%}
-nav button{flex:1;font-weight:700;color:var(--sub);padding:10px 0;white-space:nowrap}
+nav button{flex:1;font-weight:700;color:var(--sub);padding:10px 0;white-space:nowrap;font-size:.92rem}
 .hl{background:linear-gradient(transparent 55%,var(--mark) 55%);padding:0 3px}
 nav button[aria-pressed=true]{color:var(--main)}
 nav button[aria-pressed=true] span{background:linear-gradient(transparent 55%,var(--mark) 55%);padding:0 4px}
@@ -31,9 +31,19 @@ main{padding-top:14px;padding-bottom:50px}
 .sym:disabled{opacity:.35;cursor:default}
 .meta{font-size:.85rem;color:var(--sub);margin:4px 0}
 .alert{font-size:.82rem;color:var(--warn);background:var(--warnbg);border-radius:6px;padding:3px 8px;margin:4px 0}
-.slot{display:grid;grid-template-columns:3em 1fr;gap:8px;border-top:1px solid var(--line);padding:7px 0 1px}
-.slot>b{color:var(--main);font-size:.9rem}
-.item{display:flex;gap:6px;align-items:flex-start;margin-bottom:6px}
+.list{margin-top:6px}
+.item{display:flex;gap:6px;align-items:flex-start;border-top:1px solid var(--line);padding:6px 0;background:var(--card)}
+.item.dragging{position:relative;z-index:2;background:var(--warnbg);box-shadow:0 3px 10px #0002}
+.state{font-weight:700;font-size:1rem}
+.state.ok{background:var(--ok);border-color:var(--main)}
+.grip{flex:none;width:28px;height:28px;color:var(--sub);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:0;font-size:1.1rem;line-height:1}
+.memo{white-space:pre-wrap;overflow-wrap:anywhere}
+.origin{font-size:.85rem;margin:4px 0;color:var(--ink)}
+.adder{display:flex;gap:6px;margin-top:8px;align-items:center}
+.adder input{flex:1;min-width:0}
+.dates{flex:none;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.dates select{font-size:.82rem;padding:3px 6px;width:9.6em}
+dialog .pick span{overflow-wrap:anywhere}
 .item .txt{flex:1;min-width:0}
 .link{color:var(--main);font-weight:600;text-decoration:underline;text-underline-offset:3px;text-align:left;padding:0}
 .note{display:block;color:var(--sub);font-size:.82rem}
@@ -54,8 +64,7 @@ label.f{display:block;font-size:.8rem;color:var(--sub);margin-top:8px}
 .chips button[aria-pressed=true]{color:var(--ink);background:linear-gradient(transparent 55%,var(--mark) 55%)}
 #map{height:60vh;min-height:340px;border-radius:14px;border:1px solid var(--line)}
 .pop b{display:block}.pop button{color:var(--main);font-weight:700;text-decoration:underline;padding:0;margin-right:10px}
-details summary{cursor:pointer;font-weight:700}
-details h3{font-size:.95rem;margin:14px 0 4px}details p{font-size:.9rem;margin:2px 0}
+#prep h3{font-size:1rem;margin:0 0 6px}#stories h3{font-size:.95rem;margin:14px 0 4px}#stories p{font-size:.9rem;margin:2px 0}
 .check{display:flex;gap:8px;align-items:flex-start;font-size:.9rem;padding:3px 0}
 .check input{margin-top:5px}.check input:checked+span{color:var(--sub);text-decoration:line-through}
 dialog{width:min(560px,94vw);max-height:85vh;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--card);color:var(--ink)}
@@ -74,25 +83,27 @@ dialog::backdrop{background:#0006}
 <nav><div class="wrap">
   <button data-tab="plan" aria-pressed="true"><span>📅 行程</span></button>
   <button data-tab="map" aria-pressed="false"><span>🗺️ 地圖</span></button>
-  <button data-tab="wish" aria-pressed="false"><span>⭐ 想去清單</span></button>
+  <button data-tab="wish" aria-pressed="false"><span>⭐ 景點清單</span></button>
+  <button data-tab="prep" aria-pressed="false"><span>🎒 行前準備</span></button>
 </div></nav>
 <main class="wrap">
   <section id="plan">
-    <div class="sub" style="margin-bottom:8px">修改只存在這支裝置的瀏覽器；要給家人看，請用下方筆記的「複製全部」傳出去。</div>
+    <div class="sub" style="margin-bottom:8px">修改只存在這支裝置的瀏覽器；要給家人看，請用「行前準備」分頁筆記的「複製全部」傳出去。</div>
     <div id="days"></div>
-    <details class="card">
-      <summary>🎒 行前準備與親子小故事</summary>
+  </section>
+  <section id="prep" hidden>
+    <div class="card">
       <h3>行李清單 <span class="sub" id="pack-count"></span></h3>
       <div id="pack"></div>
-      <div id="stories"></div>
-    </details>
-    <details class="card">
-      <summary>📝 暫存筆記 <span class="sub" id="memo-count"></span></summary>
+    </div>
+    <div class="card"><h3>小故事</h3><div id="stories"></div></div>
+    <div class="card">
+      <h3>暫存筆記 <span class="sub" id="memo-count"></span></h3>
       <div class="actions"><input type="text" id="memo-input" placeholder="貼上靈感、飯店資訊…" style="flex:1;width:auto"><button class="sym" id="memo-add" aria-label="新增筆記">＋</button></div>
       <div id="memos"></div>
       <div class="actions"><button class="link" id="copy">📋 複製全部（行程＋住宿＋筆記）</button></div>
       <textarea id="copy-out" rows="6" readonly hidden></textarea>
-    </details>
+    </div>
   </section>
   <section id="map-tab" hidden>
     <div class="chips" id="regions"></div>
@@ -101,8 +112,7 @@ dialog::backdrop{background:#0006}
   </section>
   <section id="wish" hidden>
     <div class="filters">
-      <select id="f-city" aria-label="城市"></select><select id="f-area" aria-label="區域"></select>
-      <select id="f-cat" aria-label="類別"></select><select id="f-door" aria-label="室內戶外"></select>
+      <select id="f-city" aria-label="城市"></select><select id="f-cat" aria-label="類別"></select>
     </div>
     <div class="meta" id="area-note"></div>
     <div id="spots"></div>
@@ -111,7 +121,7 @@ dialog::backdrop{background:#0006}
 
 <dialog id="picker">
   <div class="head"><h2 id="picker-title"></h2><button class="sym" id="picker-close" aria-label="關閉">✕</button></div>
-  <div class="filters" style="margin:10px 0 6px"><select id="p-slot" aria-label="時段"><option>上午</option><option selected>下午</option><option>晚上</option></select><input type="text" id="p-search" placeholder="搜尋景點"></div>
+  <div style="margin:10px 0 6px"><input type="text" id="p-search" placeholder="搜尋景點或地點"></div>
   <div class="actions" style="margin:0 0 8px"><input type="text" id="p-custom" placeholder="清單沒有？直接打字" style="flex:1;width:auto"><button class="sym" id="p-custom-add" aria-label="加入自訂行程">＋</button></div>
   <div id="p-list"></div>
 </dialog>
@@ -619,9 +629,16 @@ const HUB_IDS = ["h-klsentral", "h-butterworth", "h-klia"];
 hubs.forEach((h, i) => SPOTS.push({ ...h, id: HUB_IDS[i], category: "hub", weather: "", area: "", city: i === 1 ? "檳城" : "吉隆坡" }));
 const BY_ID = Object.fromEntries(SPOTS.map((s) => [s.id, s]));
 const CATS = { mosque: "🕌 清真寺", nature: "🌿 自然生態", culture: "🏛️ 文化古蹟", food: "🍜 美食逛街", hub: "🚉 交通樞紐" };
-const STATUS = { wish: "⭐ 必去許願", backup: "🍜 順路備案", done: "✅ 已完成" };
+const PLACES = {
+  "s-penang-hill": "升旗山", "s-habitat": "升旗山頂", "s-kek-lok-si": "升旗山山腳", "s-kapitan-mosque": "喬治敦和諧街",
+  "s-kuan-yin": "喬治敦和諧街", "s-blue-mansion": "喬治敦古蹟區", "s-peranakan": "喬治敦古蹟區", "s-street-art": "喬治敦本頭公巷",
+  "s-chew-jetty": "喬治敦海濱", "s-kimberley": "喬治敦汕頭街", "s-gurney": "新關仔角海濱", "s-klcc-park": "KLCC 雙子星",
+  "s-petrosains": "Suria KLCC 商場", "s-national-mosque": "吉隆坡舊城區", "s-central-market": "吉隆坡舊城區", "s-jamek-mosque": "獨立廣場旁",
+  "s-merdeka": "占美清真寺對面", "s-batu-caves": "北郊黑風洞", "s-putra-mosque": "Putrajaya 湖畔", "s-bukit-bintang": "武吉免登",
+  "s-jalan-alor": "武吉免登亞羅街", "s-mr-diy": "武吉免登", "h-klsentral": "KL Sentral", "h-butterworth": "北海 Butterworth", "h-klia": "KLIA2 機場"
+};
+const spotLabel = (s) => s.name + "（" + s.city + "／" + PLACES[s.id] + "）";
 const DAYS = skeletonDays.map((d) => ({ ...d, label: "D" + d.day, dateText: d.date + "（" + d.weekday.slice(-1) + "）" }));
-const SLOTS = ["上午", "下午", "晚上"];
 
 /* ===== 保存 ===== */
 const KEY = "malaysia-trip-2027";
@@ -634,15 +651,34 @@ const defaults = () => ({
     { id: 202, text: "待決定：1/25 北上 ETS 火車班次（傾向 09:35 或 12:55）＆ 1/28 南下班次" }
   ]
 });
-let state = defaults();
+/* v1 → v2：依原本畫面的時段順序排成單一清單；當日備註轉成清單內的備註。其他欄位原封不動。 */
+function migrate(s) {
+  if (s.v >= 2) return s;
+  const order = ["上午", "下午", "晚上"], rank = (i) => (order.indexOf(i.slot) + 4) % 4;
+  DAYS.forEach(({ day }) => {
+    const list = [...(s.days[day] || [])].sort((a, b) => rank(a) - rank(b));
+    const note = (s.notes || {})[day];
+    if (note && note.trim()) list.push({ uid: "memo-d" + day, kind: "note", text: note, status: "考慮中" });
+    s.days[day] = list;
+  });
+  s.v = 2;
+  return s;
+}
+let state = migrate(defaults());
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); }
   catch (e) { document.getElementById("storage-warn").hidden = false; }
 }
 try {
   const raw = localStorage.getItem(KEY);
-  if (raw) state = { ...state, ...JSON.parse(raw) };
-  else save();
+  if (raw) {
+    try {
+      const old = JSON.parse(raw);
+      if (!(old.v >= 2)) localStorage.setItem(KEY + "-v1-backup", raw);
+      state = migrate({ ...defaults(), ...old });
+    } catch (e) { localStorage.setItem(KEY + "-broken-backup", raw); }
+  }
+  save();
 } catch (e) { document.getElementById("storage-warn").hidden = false; }
 
 /* ===== 工具 ===== */
@@ -656,13 +692,20 @@ const itemsOf = (day) => state.days[day] || (state.days[day] = []);
 const hasSpot = (day, id) => itemsOf(day).some((i) => i.spot === id);
 const daysOf = (id) => DAYS.filter((d) => hasSpot(d.day, id));
 
-function addSpot(day, id, slot) {
+function addSpot(day, id) {
   if (hasSpot(day, id)) return;
-  itemsOf(day).push({ uid: uid(), slot, spot: id, status: "考慮中" });
+  itemsOf(day).push({ uid: uid(), spot: id, status: "考慮中" });
   changed();
 }
 function removeItem(day, itemId) {
   state.days[day] = itemsOf(day).filter((i) => i.uid !== itemId);
+  changed();
+}
+function moveSpot(from, to, id) {
+  if (from === to || hasSpot(to, id)) return;
+  const item = itemsOf(from).find((i) => i.spot === id);
+  state.days[from] = itemsOf(from).filter((i) => i !== item);
+  itemsOf(to).push(item);
   changed();
 }
 function changed() { save(); renderDays(); renderSpots(); if (tab === "map") renderMap(); }
@@ -677,14 +720,6 @@ function fold(card, key, title, body) {
   if (open) box.append(body());
   card.append(box);
 }
-function field(labelText, tag, value, placeholder, onInput) {
-  const l = el("label", labelText, "f"), input = el(tag);
-  if (tag === "input") input.type = "text"; else input.rows = 2;
-  input.value = value; input.placeholder = placeholder;
-  input.oninput = () => { onInput(input.value); save(); };
-  l.append(input);
-  return l;
-}
 function alertsFor(d) {
   const ids = itemsOf(d.day).map((i) => i.spot).filter(Boolean), out = [];
   if (ids.some((id) => BY_ID[id] && BY_ID[id].category === "mosque")) out.push("🧕 清真寺：穿過膝長褲／長裙、有袖上衣，媽媽備薄絲巾");
@@ -693,21 +728,77 @@ function alertsFor(d) {
   if (ids.includes("s-klcc-park")) out.push("👕 玩水：帶換洗衣物與毛巾");
   return out;
 }
-function itemRow(d, item, canUp) {
+function itemRow(d, item) {
   const row = el("div", undefined, "item"), txt = el("div", undefined, "txt"), spot = BY_ID[item.spot];
+  const sure = item.status === "已定", name = spot ? spot.name : item.text;
+  row.dataset.uid = item.uid;
+  const mark = btn(sure ? "✓" : "?", "sym state" + (sure ? " ok" : ""), () => { item.status = sure ? "考慮中" : "已定"; changed(); }, (sure ? "已確定：" : "考慮中：") + name);
+  mark.title = sure ? "已確定" : "考慮中";
+  const grip = btn("≡", "grip", null, "拖曳排序 " + name);
+  grip.addEventListener("pointerdown", (e) => startDrag(e, row, d.day));
+  grip.addEventListener("contextmenu", (e) => e.preventDefault());
   if (spot) txt.append(btn(spot.name, "link", () => showSpot(spot.id)));
-  else txt.append(el("span", item.text));
+  else txt.append(el("span", (item.kind === "note" ? "📝 " : "") + item.text, item.kind === "note" ? "memo" : ""));
   if (item.note) txt.append(el("span", item.note, "note"));
-  row.append(txt, btn(item.status === "已定" ? "✅ 已定" : "💭 考慮中", "tag" + (item.status === "已定" ? " ok" : ""), () => { item.status = item.status === "已定" ? "考慮中" : "已定"; changed(); }, "切換已定或考慮中"));
-  if (canUp) row.append(btn("↑", "sym", () => {
-    const list = itemsOf(d.day), at = list.indexOf(item);
-    let prev = at - 1;
-    while (prev >= 0 && list[prev].slot !== item.slot) prev--;
-    [list[prev], list[at]] = [list[at], list[prev]];
-    changed();
-  }, "往前移"));
-  if (!item.fixed) row.append(btn("－", "sym", () => removeItem(d.day, item.uid), "移除 " + (spot ? spot.name : item.text)));
+  row.append(mark, grip, txt);
+  if (!item.fixed) row.append(btn("－", "sym", () => removeItem(d.day, item.uid), "移除 " + name));
   return row;
+}
+/* 拖曳：被拖的列不離開 DOM，改移動它的鄰居，觸控才不會中斷 */
+function startDrag(e, row, day) {
+  if (e.button > 0) return;
+  e.preventDefault();
+  const list = row.parentNode;
+  let y = e.clientY, frame;
+  row.classList.add("dragging");
+  const reorder = () => {
+    let prev, next;
+    while ((prev = row.previousElementSibling)) {
+      const r = prev.getBoundingClientRect();
+      if (y >= r.top + r.height / 2) break;
+      list.insertBefore(prev, row.nextSibling);
+    }
+    while ((next = row.nextElementSibling)) {
+      const r = next.getBoundingClientRect();
+      if (y <= r.top + r.height / 2) break;
+      list.insertBefore(next, row);
+    }
+  };
+  const tick = () => {
+    const step = y < 90 ? -8 : y > innerHeight - 60 ? 8 : 0;
+    if (step) { scrollBy(0, step); reorder(); }
+    frame = requestAnimationFrame(tick);
+  };
+  const move = (ev) => { if (ev.pointerId === e.pointerId) { y = ev.clientY; reorder(); } };
+  const end = (ev) => {
+    if (ev.pointerId !== e.pointerId) return;
+    cancelAnimationFrame(frame);
+    removeEventListener("pointermove", move);
+    removeEventListener("pointerup", end);
+    removeEventListener("pointercancel", end);
+    const ids = [...list.children].map((c) => c.dataset.uid);
+    itemsOf(day).sort((a, b) => ids.indexOf(a.uid) - ids.indexOf(b.uid));
+    changed();
+  };
+  addEventListener("pointermove", move);
+  addEventListener("pointerup", end);
+  addEventListener("pointercancel", end);
+  tick();
+}
+let noteDay = 0;
+function noteAdder(day) {
+  const box = el("div", undefined, "adder"), input = el("input");
+  input.type = "text"; input.placeholder = "輸入備註…"; input.id = "note-input";
+  const submit = () => {
+    const text = input.value.trim();
+    if (!text) return;
+    itemsOf(day).push({ uid: uid(), kind: "note", text, status: "考慮中" });
+    noteDay = 0;
+    changed();
+  };
+  input.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) submit(); };
+  box.append(input, btn("＋", "sym", submit, "加入備註"), btn("✕", "sym", () => { noteDay = 0; renderDays(); }, "取消備註"));
+  return box;
 }
 function renderDays() {
   $("#days").replaceChildren(...DAYS.map((d) => {
@@ -717,22 +808,23 @@ function renderDays() {
     h.append(el("b", d.label, "hl"), d.dateText + (d.day === 8 ? " → 1/31 凌晨" : ""));
     const toggle = btn(closed ? "＋" : "－", "sym", () => { state.closed = closed ? state.closed.filter((x) => x !== d.day) : [...state.closed, d.day]; save(); renderDays(); }, (closed ? "展開 " : "收合 ") + d.label);
     toggle.setAttribute("aria-expanded", String(!closed));
-    const add = btn("＋ 景點", "link", () => openPicker(d.day), "加入景點到 " + d.label);
-    head.append(h, add, toggle);
+    const open = () => { state.closed = state.closed.filter((x) => x !== d.day); save(); };
+    const add = btn("＋景點", "link", () => openPicker(d.day), "加入景點到 " + d.label);
+    const addNote = btn("＋備註", "link", () => { open(); noteDay = d.day; renderDays(); $("#note-input").focus(); }, "加入備註到 " + d.label);
+    head.append(h, add, addNote, toggle);
     card.append(head);
     if (closed) return card;
     card.append(el("div", "🏨 " + (state.hotels[d.day] || d.baseArea), "meta"), el("div", "☀️/🌦️ 24–32°C，午後偶有短暫陣雨", "meta"));
+    if (d.hotelPlaceholder && !d.hotelPlaceholder.startsWith("待填入")) card.append(el("div", "🧳 " + d.hotelPlaceholder, "meta"));
     alertsFor(d).forEach((a) => card.append(el("div", a, "alert")));
-    const list = itemsOf(d.day);
-    SLOTS.forEach((slot) => {
-      const items = list.filter((i) => i.slot === slot);
-      if (!items.length) return;
-      const box = el("div", undefined, "slot"), body = el("div");
-      items.forEach((item, n) => body.append(itemRow(d, item, n > 0)));
-      box.append(el("b", slot), body);
-      card.append(box);
-    });
-    if (!list.length) card.append(el("div", "尚未安排，按「＋ 景點」加入。", "meta"));
+    if (d.mosqueAlert) card.append(el("div", "🕌 原始提醒：" + d.mosqueAlert, "alert"));
+    if (d.flightInfo) card.append(el("div", d.flightInfo.badge + "｜" + d.flightInfo.note, "origin"));
+    card.append(el("div", "💡 原始建議：" + d.flexPlan, "origin"));
+    const items = itemsOf(d.day), list = el("div", undefined, "list");
+    list.append(...items.map((item) => itemRow(d, item)));
+    card.append(list);
+    if (!items.length) card.append(el("div", "尚未安排，按「＋景點」或「＋備註」加入。", "meta"));
+    if (noteDay === d.day) card.append(noteAdder(d.day));
     const ets = d.etsSchedule;
     if (ets) {
       const chosen = ets.trains.find((t) => t.code === state.trains[ets.direction]);
@@ -748,14 +840,6 @@ function renderDays() {
         return wrap;
       });
     }
-    fold(card, "memo" + d.day, "住宿與備註" + (state.notes[d.day] ? "（有備註）" : ""), () => {
-      const wrap = el("div");
-      wrap.append(
-        field("住宿（" + d.baseArea + "）", "input", state.hotels[d.day] || "", d.hotelPlaceholder, (v) => (state.hotels[d.day] = v.trim())),
-        field("當日備註", "textarea", state.notes[d.day] || "", "餐廳、提醒、臨時想法…", (v) => (state.notes[d.day] = v)),
-        el("div", "💡 原始建議：" + d.flexPlan, "meta"));
-      return wrap;
-    });
     return card;
   }));
 }
@@ -772,14 +856,14 @@ function renderPicker() {
   $("#picker-title").textContent = "加入 " + d.label + "・" + d.dateText;
   const nodes = [];
   ["檳城", "吉隆坡", "布城"].forEach((city) => {
-    const list = SPOTS.filter((s) => s.city === city && (s.name + s.localName).toLowerCase().includes(q));
+    const list = SPOTS.filter((s) => s.city === city && (spotLabel(s) + s.localName).toLowerCase().includes(q));
     if (!list.length) return;
     nodes.push(el("div", city, "sub"));
     list.forEach((s) => {
       const row = el("div", undefined, "pick"), added = hasSpot(pickDay, s.id);
-      const b = btn(added ? "✓" : "＋", "sym", () => { addSpot(pickDay, s.id, $("#p-slot").value); renderPicker(); }, (added ? "已加入 " : "加入 ") + s.name);
+      const b = btn(added ? "✓" : "＋", "sym", () => { addSpot(pickDay, s.id); renderPicker(); }, (added ? "已加入 " : "加入 ") + s.name);
       b.disabled = added;
-      row.append(el("span", s.name), b);
+      row.append(el("span", spotLabel(s)), b);
       nodes.push(row);
     });
   });
@@ -788,7 +872,7 @@ function renderPicker() {
 function addCustom() {
   const text = $("#p-custom").value.trim();
   if (!text || itemsOf(pickDay).some((i) => i.text === text)) return;
-  itemsOf(pickDay).push({ uid: uid(), slot: $("#p-slot").value, text, status: "考慮中" });
+  itemsOf(pickDay).push({ uid: uid(), text, status: "考慮中" });
   $("#p-custom").value = "";
   changed();
   picker.close();
@@ -805,42 +889,46 @@ function fillSelect(id, all, entries) {
   s.onchange = renderSpots;
 }
 fillSelect("#f-city", "全部城市", ["檳城", "吉隆坡", "布城"].map((c) => [c, c]));
-fillSelect("#f-area", "全部區域", AREAS.map((a) => [a.id, a.title]));
 fillSelect("#f-cat", "全部類別", Object.entries(CATS));
-fillSelect("#f-door", "室內＋戶外", [["indoor", "☔ 室內"], ["sunny", "☀️ 戶外"]]);
 
+function dateSelect(s, current) {
+  const sel = el("select");
+  sel.setAttribute("aria-label", s.name + (current ? " 目前日期 " + DAYS[current - 1].label : " 加入日期"));
+  if (!current) sel.append(opt("", daysOf(s.id).length ? "＋另加一天" : "加入日期"));
+  sel.append(...DAYS.map((d) => { const o = opt(d.day, d.label + " " + d.dateText); o.disabled = d.day !== current && hasSpot(d.day, s.id); return o; }));
+  sel.value = current || "";
+  sel.onchange = () => {
+    if (!sel.value) return;
+    if (current) moveSpot(current, Number(sel.value), s.id);
+    else addSpot(Number(sel.value), s.id);
+  };
+  return sel;
+}
 function spotCard(s) {
-  const card = el("article", undefined, "card spot"), head = el("div", undefined, "head");
+  const card = el("article", undefined, "card spot"), head = el("div", undefined, "head"), dates = el("div", undefined, "dates");
+  head.style.alignItems = "flex-start";
   card.id = "spot-" + s.id;
-  const status = el("select");
-  status.setAttribute("aria-label", s.name + " 景點狀態");
-  status.append(...Object.entries(STATUS).map(([v, t]) => opt(v, t)));
-  status.value = state.status[s.id] || "wish";
-  status.onchange = () => { state.status[s.id] = status.value; save(); };
-  head.append(el("h3", s.name), status);
+  const days = daysOf(s.id);
+  dates.append(...days.map((d) => dateSelect(s, d.day)));
+  if (days.length < DAYS.length) dates.append(dateSelect(s, 0));
+  head.append(el("h3", s.name), dates);
   const area = AREAS.find((a) => a.id === s.area);
   card.append(head, el("div", s.localName, "meta"), el("div", [s.city, CATS[s.category], s.weatherLabel].filter(Boolean).join("・"), "sub"));
   if (area) card.append(el("p", area.title + "：" + area.summary, "sub"));
   if (s.kidNote) card.append(el("p", "👧 給孩子看：" + s.kidNote));
   if (s.nearby) card.append(el("p", "🧭 附近：" + s.nearby));
   if (s.transport) card.append(el("p", "🚕 交通：" + s.transport));
-  const planned = el("div", undefined, "actions"), days = daysOf(s.id);
+  const planned = el("div", undefined, "actions planned");
   planned.append(el("span", days.length ? "已排入：" : "還沒排入", days.length ? "" : "sub"));
   days.forEach((d) => planned.append(btn(d.label + " " + d.date, "tag ok", () => showDay(d.day))));
-  const actions = el("div", undefined, "actions"), day = el("select"), slot = el("select");
-  day.setAttribute("aria-label", "把 " + s.name + " 加入日期");
-  day.append(opt("", "＋ 加入日期…"), ...DAYS.map((d) => { const o = opt(d.day, d.label + " " + d.dateText + (hasSpot(d.day, s.id) ? " ✓已排" : "")); o.disabled = hasSpot(d.day, s.id); return o; }));
-  slot.setAttribute("aria-label", "時段");
-  slot.append(...SLOTS.map((x) => opt(x, x)));
-  slot.value = "下午";
-  day.onchange = () => { if (day.value) addSpot(Number(day.value), s.id, slot.value); };
-  actions.append(slot, day, mapsLink(s), btn("🗺️ 看地圖", "link", () => showOnMap(s)));
+  const actions = el("div", undefined, "actions");
+  actions.append(mapsLink(s), btn("🗺️ 看地圖", "link", () => showOnMap(s)));
   card.append(planned, actions);
   return card;
 }
 function renderSpots() {
-  const city = $("#f-city").value, area = $("#f-area").value, cat = $("#f-cat").value, door = $("#f-door").value;
-  const list = SPOTS.filter((s) => (!city || s.city === city) && (!area || s.area === area) && (!cat || s.category === cat) && (!door || s.weather === door));
+  const city = $("#f-city").value, cat = $("#f-cat").value;
+  const list = SPOTS.filter((s) => (!city || s.city === city) && (!cat || s.category === cat));
   $("#area-note").textContent = "共 " + list.length + " 個景點";
   $("#spots").replaceChildren(...list.map(spotCard));
 }
@@ -876,7 +964,7 @@ let tab = "plan";
 function switchTab(name) {
   tab = name;
   document.querySelectorAll("nav button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.tab === name)));
-  $("#plan").hidden = name !== "plan"; $("#map-tab").hidden = name !== "map"; $("#wish").hidden = name !== "wish";
+  $("#plan").hidden = name !== "plan"; $("#map-tab").hidden = name !== "map"; $("#wish").hidden = name !== "wish"; $("#prep").hidden = name !== "prep";
   if (name === "map") renderMap();
 }
 document.querySelectorAll("nav button").forEach((b) => (b.onclick = () => switchTab(b.dataset.tab)));
@@ -887,7 +975,7 @@ function focusCard(id) {
   setTimeout(() => card.classList.remove("flash"), 2000);
 }
 function showSpot(id) {
-  ["#f-city", "#f-area", "#f-cat", "#f-door"].forEach((s) => ($(s).value = ""));
+  ["#f-city", "#f-cat"].forEach((s) => ($(s).value = ""));
   renderSpots(); switchTab("wish"); focusCard("spot-" + id);
 }
 function showDay(day) {
@@ -933,10 +1021,9 @@ function summary() {
   const lines = ["馬來西亞親子行程（目前打算）"];
   DAYS.forEach((d) => {
     lines.push("", d.label + " " + d.dateText, "住宿：" + (state.hotels[d.day] || d.baseArea));
-    SLOTS.forEach((slot) => itemsOf(d.day).filter((i) => i.slot === slot).forEach((i) => lines.push(slot + " " + (i.spot ? BY_ID[i.spot].name : i.text) + "（" + i.status + "）")));
+    itemsOf(d.day).forEach((i) => lines.push((i.status === "已定" ? "✓ " : "? ") + (i.spot ? BY_ID[i.spot].name : (i.kind === "note" ? "備註：" : "") + i.text) + (i.note ? "（" + i.note + "）" : "")));
     const t = d.etsSchedule && d.etsSchedule.trains.find((x) => x.code === state.trains[d.etsSchedule.direction]);
     if (t) lines.push("ETS：" + t.code + " " + t.time);
-    if (state.notes[d.day]) lines.push("備註：" + state.notes[d.day]);
   });
   if (state.memos.length) lines.push("", "筆記：", ...state.memos.map((m) => "- " + m.text));
   return lines.join("\n");
