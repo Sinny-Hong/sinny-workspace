@@ -861,9 +861,12 @@ function renderPicker() {
     nodes.push(el("div", city, "sub"));
     list.forEach((s) => {
       const row = el("div", undefined, "pick"), added = hasSpot(pickDay, s.id);
-      const b = btn(added ? "✓" : "＋", "sym", () => { addSpot(pickDay, s.id); renderPicker(); }, (added ? "已加入 " : "加入 ") + s.name);
+      const other = daysOf(s.id)[0];
+      const b = btn(added ? "✓" : "＋", "sym", () => { if (other) moveSpot(other.day, pickDay, s.id); else addSpot(pickDay, s.id); renderPicker(); }, (added ? "已加入 " : "加入 ") + s.name);
       b.disabled = added;
-      row.append(el("span", spotLabel(s)), b);
+      const name = el("span", spotLabel(s));
+      if (other && !added) name.append(el("span", "目前排在 " + other.label + "，按＋改到這天", "note"));
+      row.append(name, b);
       nodes.push(row);
     });
   });
@@ -893,14 +896,14 @@ fillSelect("#f-cat", "全部類別", Object.entries(CATS));
 
 function dateSelect(s, current) {
   const sel = el("select");
-  sel.setAttribute("aria-label", s.name + (current ? " 目前日期 " + DAYS[current - 1].label : " 加入日期"));
-  if (!current) sel.append(opt("", daysOf(s.id).length ? "＋另加一天" : "加入日期"));
-  sel.append(...DAYS.map((d) => { const o = opt(d.day, d.label + " " + d.dateText); o.disabled = d.day !== current && hasSpot(d.day, s.id); return o; }));
+  sel.setAttribute("aria-label", s.name + " 排定日期");
+  sel.append(opt("", "無日期"), ...DAYS.map((d) => { const o = opt(d.day, d.label + " " + d.dateText); o.disabled = d.day !== current && hasSpot(d.day, s.id); return o; }));
   sel.value = current || "";
   sel.onchange = () => {
-    if (!sel.value) return;
-    if (current) moveSpot(current, Number(sel.value), s.id);
-    else addSpot(Number(sel.value), s.id);
+    const to = Number(sel.value);
+    if (!to) { const item = itemsOf(current).find((i) => i.spot === s.id); removeItem(current, item.uid); }
+    else if (current) moveSpot(current, to, s.id);
+    else addSpot(to, s.id);
   };
   return sel;
 }
@@ -909,8 +912,8 @@ function spotCard(s) {
   head.style.alignItems = "flex-start";
   card.id = "spot-" + s.id;
   const days = daysOf(s.id);
-  dates.append(...days.map((d) => dateSelect(s, d.day)));
-  if (days.length < DAYS.length) dates.append(dateSelect(s, 0));
+  /* 原則上一個景點一天；舊資料若排了多天，逐一顯示，不自動刪除 */
+  dates.append(...(days.length ? days.map((d) => dateSelect(s, d.day)) : [dateSelect(s, 0)]));
   head.append(el("h3", s.name), dates);
   const area = AREAS.find((a) => a.id === s.area);
   card.append(head, el("div", s.localName, "meta"), el("div", [s.city, CATS[s.category], s.weatherLabel].filter(Boolean).join("・"), "sub"));
@@ -918,12 +921,9 @@ function spotCard(s) {
   if (s.kidNote) card.append(el("p", "👧 給孩子看：" + s.kidNote));
   if (s.nearby) card.append(el("p", "🧭 附近：" + s.nearby));
   if (s.transport) card.append(el("p", "🚕 交通：" + s.transport));
-  const planned = el("div", undefined, "actions planned");
-  planned.append(el("span", days.length ? "已排入：" : "還沒排入", days.length ? "" : "sub"));
-  days.forEach((d) => planned.append(btn(d.label + " " + d.date, "tag ok", () => showDay(d.day))));
   const actions = el("div", undefined, "actions");
   actions.append(mapsLink(s), btn("🗺️ 看地圖", "link", () => showOnMap(s)));
-  card.append(planned, actions);
+  card.append(actions);
   return card;
 }
 function renderSpots() {
