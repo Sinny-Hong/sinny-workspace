@@ -10,6 +10,7 @@ window.WORKSPACE_WORKS = [
   { id: "ecity-tour", title: "E-City｜立體導航城", category: "development", url: "works/ecity-city_tour.html", description: "", status: "v0.4", displayMode: "iframe" },
   { id: "motion-wall", title: "教學動態效果展示牆", category: "development", url: "works/motion-wall.html", description: "", status: "", displayMode: "iframe" },
   { id: "sinny-characters", title: "Sinny 角色庫｜測試頁", category: "development", url: "works/sinny-test.html", description: "", status: "", displayMode: "iframe" },
+  { id: "malaysia-trip", title: "馬來西亞親子行程 2027", category: "development", url: "works/malaysia-trip.html", description: "行程、地圖、想去清單", status: "", displayMode: "iframe" },
   { id: "assessment", title: "心評測驗評分換算", category: "admin", url: "assessment-library.html", description: "識字量、聽覺理解、閱讀推理、數學計算、社會適應、SBASC", status: "", displayMode: "newtab" },
   { id: "cat-playground", title: "Where's the Cat?｜貓咪樂園", category: "teaching", url: "works/where_is_the_cat_index.html", description: "介係詞互動遊戲", status: "", displayMode: "iframe" },
   { id: "cat-v2", title: "Where's the Cat? v2｜單箱側視圖", category: "teaching", url: "works/where_is_the_cat_v2.html", description: "介係詞互動遊戲", status: "v2", displayMode: "iframe" },

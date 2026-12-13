@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>馬來西亞親子行程 2027</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#faf8f4;--card:#fff;--ink:#1f2933;--sub:#6b7280;--line:#e7e2d8;--main:#115e59;--warn:#92400e;--warnbg:#fef3c7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header{padding:20px 0 8px}h1{font-size:1.35rem;margin:0}
+.sub{color:var(--sub);font-size:.85rem}
+nav{position:sticky;top:0;z-index:1000;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 0}
+nav .wrap{display:flex;gap:8px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:999px;padding:6px 14px}
+button[aria-pressed=true]{background:var(--main);border-color:var(--main);color:#fff}
+nav button{flex:1;font-weight:700;padding:6px 4px;white-space:nowrap}
+main{padding-top:14px;padding-bottom:40px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.card h2{font-size:1.1rem;margin:0}
+.stay{font-size:.88rem;color:var(--sub);margin:2px 0 8px}
+.slot{display:grid;grid-template-columns:3em 1fr;gap:8px;border-top:1px solid var(--line);padding:8px 0 2px}
+.slot>b{color:var(--main);font-size:.9rem}
+.item{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:6px}
+.note{display:block;color:var(--sub);font-size:.82rem}
+.tag{flex:none;font-size:.75rem;border-radius:999px;padding:0 8px;background:var(--warnbg);color:var(--warn)}
+.tag.ok{background:#d1fae5;color:#065f46}
+.alert{font-size:.82rem;background:var(--warnbg);color:var(--warn);border-radius:8px;padding:5px 10px;margin-bottom:8px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+#map{height:60vh;min-height:340px;border-radius:14px;border:1px solid var(--line)}
+.spot h3{font-size:1rem;margin:0}.spot p{margin:4px 0;font-size:.9rem}
+.spot a{font-size:.85rem;color:var(--main);font-weight:700}
+details summary{cursor:pointer;font-weight:700}
+details h3{font-size:.95rem;margin:14px 0 2px}details p,details li{font-size:.9rem;margin:2px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>🇲🇾 馬來西亞親子行程</h1>
+  <div class="sub">2027/1/23（六）– 1/31（日）｜兩大兩小｜目前打算這樣走</div>
+</header>
+<nav><div class="wrap">
+  <button data-tab="plan" aria-pressed="true">📅 行程</button>
+  <button data-tab="map" aria-pressed="false">🗺️ 地圖</button>
+  <button data-tab="wish" aria-pressed="false">⭐ 想去清單</button>
+</div></nav>
+<main class="wrap">
+  <section id="plan">
+    <div class="bar"><span class="sub">最後更新：2026/12/13</span></div>
+    <div id="days"></div>
+    <details class="card">
+      <summary>🎒 行前準備與親子小故事</summary>
+      <h3>行前準備</h3>
+      <ul>
+        <li>清真寺穿著：過膝長褲／長裙，媽媽備薄絲巾</li>
+        <li>黑風洞防猴：用有拉鍊的後背包，不手提塑膠袋或飲料</li>
+        <li>防曬與晴雨兩用傘</li>
+        <li>出發前安裝 Grab 並綁定信用卡</li>
+        <li>KLCC 公園玩水：多帶一套衣物與小毛巾</li>
+        <li>護照效期 6 個月以上；出發前 3 天內填電子入境卡（MDAC）</li>
+      </ul>
+      <h3>🕌 多元文化的國家</h3>
+      <p>馬來西亞住著馬來人、華人、印度人，語言和美食都不一樣。檳城和諧街上，清真寺、觀音廟、教堂就在同一條街當好鄰居。任務：找找看不同的屋頂！</p>
+      <h3>🧕 清真寺禮儀</h3>
+      <p>進清真寺像去別人家作客，要脫鞋、穿長袖長褲表示尊敬。任務：數數看這趟收集了幾座清真寺？</p>
+      <h3>🐒 雨林探險</h3>
+      <p>升旗山的樹冠吊橋上，可以找戴白眼圈的眼鏡葉猴和大松鼠。去黑風洞時，水壺要收進背包，別讓猴子看到！</p>
+    </details>
+  </section>
+  <section id="map-tab" hidden>
+    <div class="chips" id="regions"></div>
+    <div id="map"></div>
+  </section>
+  <section id="wish" hidden>
+    <div class="chips" id="cities"></div>
+    <div id="spots"></div>
+  </section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+"use strict";
+const data = {"rows": [["1/23（六）", "下午", "", "", "✈️ 高雄 KHH 17:30 → 吉隆坡 KUL T2 21:55", "已定", ""], ["1/23（六）", "晚上", "", "", "入境、開通網路後入住機場周邊飯店", "考慮中", "接駁車或 Grab"], ["1/24（日）", "上午", "", "", "機場快線進 KL Sentral 寄放行李", "考慮中", "約 28–33 分鐘"], ["1/24（日）", "上午", "吉隆坡", "黑風洞", "", "考慮中", "收好塑膠袋，防獼猴"], ["1/24（日）", "下午", "吉隆坡", "國家清真寺", "", "考慮中", "過膝長褲／長裙，媽媽備薄絲巾"], ["1/24（日）", "下午", "吉隆坡", "中央藝術坊", "", "考慮中", ""], ["1/24（日）", "晚上", "", "", "NU Sentral 商場晚餐與換匯", "考慮中", ""], ["1/25（一）", "上午", "", "", "🚄 ETS：KL Sentral → 北海，轉渡輪進檳城", "考慮中", "傾向 09:35→13:40 或 12:55→17:00（參考班次，訂票前確認）"], ["1/25（一）", "下午", "檳城", "姓周橋（姓氏橋聚落）", "", "考慮中", ""], ["1/25（一）", "晚上", "檳城", "汕頭街夜市（四大天王小吃）", "", "考慮中", ""], ["1/26（二）", "上午", "檳城", "升旗山纜車", "", "考慮中", "晴天首選"], ["1/26（二）", "上午", "檳城", "The Habitat 生態步道", "", "考慮中", ""], ["1/26（二）", "下午", "檳城", "極樂寺", "", "考慮中", ""], ["1/26（二）", "晚上", "檳城", "新關仔角夜市", "", "考慮中", ""], ["1/27（三）", "上午", "檳城", "甲必丹吉靈清真寺", "", "考慮中", "過膝長褲／長裙，帶薄絲巾"], ["1/27（三）", "上午", "檳城", "廣福宮觀音亭（和諧街）", "", "考慮中", ""], ["1/27（三）", "下午", "檳城", "張弼士故居（藍屋）", "", "考慮中", "可與娘惹博物館二選一"], ["1/27（三）", "下午", "檳城", "喬治敦壁畫街（姐弟共騎）", "", "考慮中", ""], ["1/27（三）", "晚上", "", "", "採買豆沙餅與白咖啡伴手禮", "考慮中", ""], ["1/28（四）", "上午", "", "", "🚄 渡輪回北海 → ETS 南下 KL Sentral", "考慮中", "班次待定，例如 08:50→13:10（訂票前確認）"], ["1/28（四）", "下午", "吉隆坡", "占美清真寺", "", "考慮中", "過膝長褲／長裙、有袖上衣"], ["1/28（四）", "下午", "吉隆坡", "獨立廣場＆蘇丹阿都沙末大廈", "", "考慮中", ""], ["1/28（四）", "晚上", "吉隆坡", "亞羅街夜市", "", "考慮中", ""], ["1/29（五）", "上午", "吉隆坡", "KLCC 城中城公園（雙子星塔下）", "", "考慮中", "帶換洗衣物；週五中午清真寺不開放"], ["1/29（五）", "下午", "吉隆坡", "國油科學館", "", "考慮中", ""], ["1/29（五）", "晚上", "吉隆坡", "武吉免登平價服飾採買（Padini / Vincci / Bata）", "", "考慮中", ""], ["1/30（六）", "上午", "布城", "布城粉紅清真寺（布特拉清真寺）", "", "考慮中", ""], ["1/30（六）", "下午", "吉隆坡", "MR.DIY ＆ 屈臣氏最後補貨＋腳底按摩", "", "考慮中", "飯店退房後行李寄櫃檯"], ["1/30（六）", "晚上", "", "", "約 22:00 抵達 KUL T2 報到", "已定", ""], ["1/31（日）", "上午", "", "", "✈️ 吉隆坡 KUL T2 02:55 → 高雄 KHH 07:30", "已定", ""]], "stay": [["1/23（六）", "吉隆坡機場周邊", "", "考慮中", ""], ["1/24（日）", "KL Sentral 周邊", "", "考慮中", ""], ["1/25（一）", "檳城喬治敦", "", "考慮中", ""], ["1/26（二）", "檳城喬治敦", "", "考慮中", ""], ["1/27（三）", "檳城喬治敦", "", "考慮中", ""], ["1/28（四）", "吉隆坡武吉免登", "", "考慮中", ""], ["1/29（五）", "吉隆坡武吉免登", "", "考慮中", ""], ["1/30（六）", "機上返台（不住宿）", "", "已定", ""]], "spots": [["檳城", "升旗山纜車", "自然生態", "戶外", "Penang Hill Lower Station (Bukit Bendera)", "搭乘陡峭森林纜車上山，俯瞰整個檳城海峽與跨海大橋。", "緊鄰 The Habitat 生態步道、山腳下為極樂寺", "從喬治敦搭 Grab 約 25 分鐘至山腳纜車站", 5.4246, 100.2688], ["檳城", "The Habitat 生態步道", "自然生態", "戶外", "The Habitat Penang Hill", "走 13 公尺高的樹冠吊橋，帶小一小四找野生眼鏡食葉猴、大巨松鼠與豬籠草！", "位於升旗山頂（出纜車站步行約 5 分鐘）", "在升旗山頂步行即可抵達入口（票價親民的純自然雨林園區）", 5.4239, 100.2673], ["檳城", "極樂寺", "文化古蹟", "戶外", "Kek Lok Si Temple", "東南亞最大華人寺廟，融合中泰緬三國建築風格，許願池與萬佛寶塔很壯觀。", "升旗山山腳下（下山搭 Grab 僅 5–8 分鐘）", "升旗山下山順遊最佳搭配，寺內可搭斜坡電梯上觀音像平台", 5.3995, 100.2736], ["檳城", "甲必丹吉靈清真寺", "清真寺", "室內", "Kapitan Keling Mosque", "檳城最古老清真寺，白牆搭配金色洋蔥圓頂，充滿印度蒙兀兒風情。", "位於和諧街上，步行 3 分鐘到觀音亭、5 分鐘到壁畫街", "喬治敦古蹟區內步行或搭三輪車即可抵達（入內請著長褲長裙）", 5.4169, 100.3372], ["檳城", "廣福宮觀音亭（和諧街）", "文化古蹟", "戶外", "Goddess of Mercy Temple (Kong Hock Keong)", "帶孩子親眼見證清真寺、華人廟宇、印度廟與教堂並存的神奇街道！", "與甲必丹吉靈清真寺、聖喬治教堂同在和諧街", "從甲必丹吉靈清真寺沿和諧街往北步行約 3 分鐘", 5.4191, 100.3385], ["檳城", "張弼士故居（藍屋）", "文化古蹟", "室內", "Cheong Fatt Tze - The Blue Mansion", "整棟靛藍色的百年豪宅，結合中式四合院與英式百葉窗，像走進歷史故事書。", "距離和諧街步行約 8 分鐘", "建議預約英文/中文導覽場次，或下午茶參觀", 5.4216, 100.3347], ["檳城", "檳城僑生博物館（娘惹博物館）", "文化古蹟", "室內", "Pinang Peranakan Mansion", "認識華人下南洋與馬來人通婚的「峇峇娘惹」文化，華麗珠繡鞋與古董家具超吸睛。", "距離和諧街步行約 5 分鐘", "喬治敦古蹟區步行可達，全室內冷氣展館", 5.4179, 100.3413], ["檳城", "喬治敦壁畫街（姐弟共騎）", "文化古蹟", "戶外", "Penang Street Art (Armenian Street)", "小一小四最愛的街頭尋寶遊戲！找找看「姐弟共騎腳踏車」與「追風少年」壁畫。", "距離甲必丹吉靈清真寺步行約 4 分鐘", "沿本頭公巷 (Lebuh Armenian) 散步尋寶", 5.4149, 100.3376], ["檳城", "姓周橋（姓氏橋聚落）", "文化古蹟", "戶外", "Chew Jetty (Clan Jetties of Penang)", "建在海水上的百年華人木屋村落，低頭就能看到海浪拍打高腳屋柱子。", "距離壁畫街步行約 6 分鐘，靠近檳城渡輪碼頭", "喬治敦海濱區步行可達，木棧道行走請牽好孩子", 5.4126, 100.3396], ["檳城", "汕頭街夜市（四大天王小吃）", "美食逛街", "戶外", "Kimberley Street Food Night Market", "必吃鴨粥粿汁、炒粿條、四果湯與蝦餃，攤位集中非常適合親子分食！", "喬治敦市中心，距離和諧街步行約 8 分鐘", "傍晚 17:30 後攤販陸續開張，可搭配冷氣店面坐著吃", 5.4158, 100.3323], ["檳城", "新關仔角夜市", "美食逛街", "戶外", "Gurney Drive Hawker Centre", "檳城規模最大的海濱熟食中心，種類多到選不完，吃完還能順逛旁邊冷氣商場。", "位於喬治敦北側海濱（旁邊有 Gurney Plaza 商場可吹冷氣）", "從喬治敦古蹟區搭 Grab 約 12–15 分鐘", 5.4398, 100.3095], ["檳城", "北海火車站 Butterworth", "交通", "室內", "Butterworth Railway Station", "ETS 火車站，轉渡輪進喬治敦", "步行可轉搭渡輪", "", 5.3941, 100.3662], ["吉隆坡", "KLCC 城中城公園（雙子星塔下）", "自然生態", "戶外", "KLCC Park", "免費大型共融遊戲場＋淺水兒童戲水池（記得多帶一套換洗衣物與毛巾！）。", "就在雙子星塔 (Petronas Twin Towers) 正後方", "搭 LRT 輕快鐵至 KLCC 站，或從武吉免登走冷氣空橋約 15 分鐘", 3.1556, 101.7145], ["吉隆坡", "國油科學館", "文化古蹟", "室內", "Petrosains, The Discovery Centre", "搭軌道車穿越熱帶雨林與太空站、互動科學實驗與恐龍展區，小一小四會玩到不想走！", "位於雙子星塔 Suria KLCC 商場 4 樓", "公園玩累了直接進商場 4 樓吹冷氣，門票平價", 3.1578, 101.7122], ["吉隆坡", "國家清真寺", "清真寺", "室內", "National Mosque (Masjid Negara)", "現代主義星形摺疊藍色屋頂與鏡面水池超壯觀，可體驗免費借穿長袍。", "距離 KL Sentral 僅 1 站，步行 8 分鐘到中央藝術坊", "注意非穆斯林開放時段（避開週五中午 12:00–14:30）", 3.1418, 101.6917], ["吉隆坡", "中央藝術坊", "文化古蹟", "室內", "Central Market (Pasar Seni)", "百年歷史建築改建的手工藝市集，可看錫器、蠟染布，樓上有平價美食街。", "距離國家清真寺步行約 8 分鐘，靠近茨廠街", "全室內冷氣文化市集，適合午後躲太陽或躲雨", 3.1456, 101.6955], ["吉隆坡", "占美清真寺", "清真寺", "戶外", "Sultan Abdul Samad Jamek Mosque (Masjid Jamek)", "紅白磚砌的摩爾式圓頂建築，這裡正是「吉隆坡（泥濘河口）」城市名字的誕生地！", "緊鄰獨立廣場（步行 3 分鐘），門口即 LRT Masjid Jamek 站", "傍晚時分前往最美，看巴生河與鵝嘜河兩河交匯處", 3.1489, 101.6956], ["吉隆坡", "獨立廣場＆蘇丹阿都沙末大廈", "文化古蹟", "戶外", "Merdeka Square (Dataran Merdeka)", "馬來西亞宣布獨立的歷史大草坪，對面鐘樓像極了童話裡的蘇丹皇宮。", "就在占美清真寺斜對面", "傍晚點燈後英式鐘樓與大草坪非常適合親子散步拍照", 3.1487, 101.6936], ["吉隆坡", "黑風洞", "自然生態", "戶外", "Batu Caves", "世界最高鍍金戰神像＋272 級彩虹階梯！記得提醒孩子收好塑膠袋與飲料防獼猴。", "位於吉隆坡北郊（從 KL Sentral 搭 KTM 火車或 Grab 約 25–30 分鐘）", "建議早上 9:30 前抵達較涼爽；穿著無需長袍但不可穿太短熱褲", 3.2379, 101.684], ["吉隆坡", "武吉免登平價服飾採買（Padini / Vincci / Bata）", "美食逛街", "室內", "Bukit Bintang (Pavilion / Fahrenheit88 / Sungei Wang)", "國民品牌 Padini、Brands Outlet 買大人小孩衣服與 Vincci/Bata 鞋子超划算！", "武吉免登核心商圈，各商場有冷氣天橋相連", "從武吉免登飯店步行即可抵達", 3.1488, 101.7133], ["吉隆坡", "亞羅街夜市", "美食逛街", "戶外", "Jalan Alor Food Street", "黃亞華燒雞翼、沙嗲串燒、現剖椰子水與榴槤體驗，熱鬧充滿南洋夜市氣氛。", "距離武吉免登商場區步行約 5–8 分鐘", "傍晚 17:30 後整條街變身露天大排檔", 3.1458, 101.7088], ["吉隆坡", "MR.DIY ＆ 屈臣氏最後補貨＋腳底按摩", "美食逛街", "室內", "MR.DIY Bukit Bintang", "馬來西亞版大創 MR.DIY 超好逛，孩子也能自己挑便宜文具或小玩具！", "武吉免登商圈內多間分店（Sungei Wang 金河廣場內也有大間分店）", "返台前最後採買零食、日用品與放鬆雙腳", 3.1449, 101.7112], ["吉隆坡", "KL Sentral 中央車站", "交通", "室內", "KL Sentral", "ETS 火車北上起點", "1/24 住宿區域", "", 3.1342, 101.6861], ["吉隆坡", "吉隆坡機場 T2", "交通", "室內", "KLIA Terminal 2", "去回程機場", "", "", 2.7456, 101.7072], ["布城", "布城粉紅清真寺（布特拉清真寺）", "清真寺", "室內", "Putra Mosque (Masjid Putra)", "建在湖面上的玫瑰花崗岩粉紅清真寺，色彩夢幻宏大，非常適合最後一天上午前往！", "位於吉隆坡與機場中間的行政首府布城 (Putrajaya)", "從市區搭 Grab 約 35 分鐘，或搭 ERL 機場支線至 Putrajaya 站轉計程車", 2.9361, 101.6892]]};
+const $ = (s) => document.querySelector(s);
+const el = (tag, text, cls) => { const n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; };
+let map, layer, city = "全部", region = "檳城";
+function renderPlan() {
+  const dates = [...new Set([...data.stay.map((s) => s[0]), ...data.rows.map((r) => r[0])])]
+    .sort((a, b) => parseInt(a.split("/")[1], 10) - parseInt(b.split("/")[1], 10));
+  $("#days").replaceChildren(...dates.map((date) => {
+    const card = el("article", "", "card"), rows = data.rows.filter((r) => r[0] === date);
+    card.append(el("h2", date));
+    const s = data.stay.find((x) => x[0] === date);
+    if (s) card.append(el("div", "🏨 " + [s[1], s[2]].filter(Boolean).join("｜") + (s[3] ? "（" + s[3] + "）" : ""), "stay"));
+    const mosque = rows.some((r) => (r[3] || r[4]).includes("清真寺"));
+    if (mosque) card.append(el("div", "🧕 今天有清真寺：穿過膝長褲／長裙" + (date.includes("（五）") ? "；週五中午不開放" : ""), "alert"));
+    ["上午", "下午", "晚上", ""].forEach((slot) => {
+      const items = rows.filter((r) => (slot ? r[1] === slot : !["上午", "下午", "晚上"].includes(r[1])));
+      if (!items.length) return;
+      const box = el("div", "", "slot"), body = el("div");
+      items.forEach((r) => {
+        const row = el("div", "", "item"), text = el("span", [r[3], r[4]].filter(Boolean).join("｜"));
+        if (r[6]) text.append(el("span", r[6], "note"));
+        row.append(text, el("span", r[5] === "已定" ? "✅ 已定" : "💭 考慮中", r[5] === "已定" ? "tag ok" : "tag"));
+        body.append(row);
+      });
+      box.append(el("b", slot || "其他"), body);
+      card.append(box);
+    });
+    return card;
+  }));
+}
+
+function chips(box, names, current, pick) {
+  box.replaceChildren(...names.map((n) => {
+    const b = el("button", n);
+    b.setAttribute("aria-pressed", String(n === current));
+    b.onclick = () => pick(n);
+    return b;
+  }));
+}
+
+const mapsUrl = (s) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(s[4] || s[1] + " Malaysia");
+const planned = (name) => [...new Set(data.rows.filter((r) => r[3] === name).map((r) => r[0]))];
+
+function renderWish() {
+  const names = ["全部", ...new Set(data.spots.map((s) => s[0]))];
+  chips($("#cities"), names, city, (n) => { city = n; renderWish(); });
+  $("#spots").replaceChildren(...data.spots.filter((s) => s[2] !== "交通" && (city === "全部" || s[0] === city)).map((s) => {
+    const card = el("article", "", "card spot"), head = el("div", "", "item"), days = planned(s[1]);
+    head.append(el("h3", s[1]), el("span", days.length ? "已排 " + days.map((d) => d.split("（")[0]).join("、") : "還沒排", days.length ? "tag ok" : "tag"));
+    card.append(head, el("div", [s[0], s[2], s[3]].filter(Boolean).join("・"), "sub"));
+    if (s[5]) card.append(el("p", s[5]));
+    if (s[7]) card.append(el("p", "🚕 " + s[7], "sub"));
+    const a = el("a", "📍 Google Maps");
+    a.href = mapsUrl(s); a.target = "_blank"; a.rel = "noopener";
+    card.append(a);
+    return card;
+  }));
+}
+
+function renderMap() {
+  const views = { "檳城": [[5.416, 100.31], 12], "吉隆坡・布城": [[3.08, 101.7], 11], "全區": [[4.2, 101.0], 7] };
+  chips($("#regions"), Object.keys(views), region, (n) => { region = n; renderMap(); });
+  if (typeof L === "undefined") { $("#map").textContent = "地圖載入失敗"; return; }
+  if (!map) {
+    map = L.map("map");
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap" }).addTo(map);
+    layer = L.layerGroup().addTo(map);
+  }
+  map.invalidateSize();
+  map.setView(...views[region]);
+  layer.clearLayers();
+  data.spots.filter((s) => Number(s[8]) && Number(s[9])).forEach((s) => {
+    const box = el("div"), days = planned(s[1]), a = el("a", "Google Maps ↗");
+    a.href = mapsUrl(s); a.target = "_blank"; a.rel = "noopener";
+    box.append(el("b", s[1]), el("div", days.length ? "排在 " + days.join("、") : ""), a);
+    L.circleMarker([Number(s[8]), Number(s[9])], { radius: 9, weight: 2, color: "#fff", fillOpacity: 1, fillColor: days.length ? "#115e59" : "#d97706" })
+      .bindPopup(box).bindTooltip(s[1]).addTo(layer);
+  });
+}
+
+let tab = "plan";
+function render() { renderPlan(); renderWish(); if (tab === "map") renderMap(); }
+document.querySelectorAll("nav button").forEach((b) => (b.onclick = () => {
+  tab = b.dataset.tab;
+  document.querySelectorAll("nav button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  $("#plan").hidden = tab !== "plan"; $("#map-tab").hidden = tab !== "map"; $("#wish").hidden = tab !== "wish";
+  if (tab === "map") renderMap();
+}));
+render();
+</script>
+</body>
+</html>
