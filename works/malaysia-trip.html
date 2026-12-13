@@ -6,172 +6,949 @@
 <title>馬來西亞親子行程 2027</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-:root{--bg:#faf8f4;--card:#fff;--ink:#1f2933;--sub:#6b7280;--line:#e7e2d8;--main:#115e59;--warn:#92400e;--warnbg:#fef3c7}
+:root{--bg:#faf8f4;--card:#fff;--ink:#1f2933;--sub:#6b7280;--line:#e7e2d8;--main:#115e59;--warn:#92400e;--warnbg:#fef3c7;--mark:#fde68a;--ok:#a7f3d0}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
 .wrap{max-width:760px;margin:0 auto;padding:0 16px}
 header{padding:20px 0 8px}h1{font-size:1.35rem;margin:0}
 .sub{color:var(--sub);font-size:.85rem}
-nav{position:sticky;top:0;z-index:1000;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 0}
-nav .wrap{display:flex;gap:8px}
-button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:999px;padding:6px 14px}
-button[aria-pressed=true]{background:var(--main);border-color:var(--main);color:#fff}
-nav button{flex:1;font-weight:700;padding:6px 4px;white-space:nowrap}
-main{padding-top:14px;padding-bottom:40px}
-.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
-.card h2{font-size:1.1rem;margin:0}
-.stay{font-size:.88rem;color:var(--sub);margin:2px 0 8px}
-.slot{display:grid;grid-template-columns:3em 1fr;gap:8px;border-top:1px solid var(--line);padding:8px 0 2px}
+nav{position:sticky;top:0;z-index:1000;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit;padding:0 4px;border-radius:4px}
+select,input,textarea{font:inherit;font-size:.9rem;color:inherit;background:#fff;border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=text],textarea{width:100%}
+nav button{flex:1;font-weight:700;color:var(--sub);padding:10px 0;white-space:nowrap}
+.hl{background:linear-gradient(transparent 55%,var(--mark) 55%);padding:0 3px}
+nav button[aria-pressed=true]{color:var(--main)}
+nav button[aria-pressed=true] span{background:linear-gradient(transparent 55%,var(--mark) 55%);padding:0 4px}
+main{padding-top:14px;padding-bottom:50px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:12px;scroll-margin-top:60px}
+.card.flash{outline:3px solid var(--mark)}
+.head{display:flex;align-items:center;gap:8px;min-width:0}
+.head h2{font-size:1.05rem;margin:0;flex:1}
+.head h2 b{color:var(--main);margin-right:6px}
+.sym{flex:none;width:28px;height:28px;border:1px solid var(--line);border-radius:6px;color:var(--main);font-weight:700;line-height:1;padding:0}
+.sym:disabled{opacity:.35;cursor:default}
+.meta{font-size:.85rem;color:var(--sub);margin:4px 0}
+.alert{font-size:.82rem;color:var(--warn);background:var(--warnbg);border-radius:6px;padding:3px 8px;margin:4px 0}
+.slot{display:grid;grid-template-columns:3em 1fr;gap:8px;border-top:1px solid var(--line);padding:7px 0 1px}
 .slot>b{color:var(--main);font-size:.9rem}
-.item{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:6px}
+.item{display:flex;gap:6px;align-items:flex-start;margin-bottom:6px}
+.item .txt{flex:1;min-width:0}
+.link{color:var(--main);font-weight:600;text-decoration:underline;text-underline-offset:3px;text-align:left;padding:0}
 .note{display:block;color:var(--sub);font-size:.82rem}
-.tag{flex:none;font-size:.75rem;border-radius:999px;padding:0 8px;background:var(--warnbg);color:var(--warn)}
-.tag.ok{background:#d1fae5;color:#065f46}
-.alert{font-size:.82rem;background:var(--warnbg);color:var(--warn);border-radius:8px;padding:5px 10px;margin-bottom:8px}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tag{flex:none;font-size:.78rem;background:linear-gradient(transparent 50%,var(--mark) 50%);border-radius:0;padding:0 3px;white-space:nowrap}
+.tag.ok{background:linear-gradient(transparent 50%,var(--ok) 50%)}
+.fold{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}
+.fold>button{font-size:.88rem;color:var(--main);font-weight:700;padding:0}
+.row{display:flex;gap:6px;overflow-x:auto;padding:8px 0}
+.train{flex:none;border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-size:.82rem;text-align:left}
+.train[aria-pressed=true]{background:var(--mark);border-color:#f59e0b;font-weight:700}
+label.f{display:block;font-size:.8rem;color:var(--sub);margin-top:8px}
+.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.filters>*{width:100%;min-width:0}.spot h3{font-size:1rem;margin:0;flex:1;min-width:0}.spot p{margin:5px 0;font-size:.9rem}
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.85rem;margin-top:8px}
+.actions a,.pop a{color:var(--main);font-weight:700}
+.chips{display:flex;gap:14px;margin-bottom:10px;align-items:center}
+.chips button{color:var(--sub);font-weight:700}
+.chips button[aria-pressed=true]{color:var(--ink);background:linear-gradient(transparent 55%,var(--mark) 55%)}
 #map{height:60vh;min-height:340px;border-radius:14px;border:1px solid var(--line)}
-.spot h3{font-size:1rem;margin:0}.spot p{margin:4px 0;font-size:.9rem}
-.spot a{font-size:.85rem;color:var(--main);font-weight:700}
+.pop b{display:block}.pop button{color:var(--main);font-weight:700;text-decoration:underline;padding:0;margin-right:10px}
 details summary{cursor:pointer;font-weight:700}
-details h3{font-size:.95rem;margin:14px 0 2px}details p,details li{font-size:.9rem;margin:2px 0}
+details h3{font-size:.95rem;margin:14px 0 4px}details p{font-size:.9rem;margin:2px 0}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:.9rem;padding:3px 0}
+.check input{margin-top:5px}.check input:checked+span{color:var(--sub);text-decoration:line-through}
+dialog{width:min(560px,94vw);max-height:85vh;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0006}
+.pick{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
+.pick span{flex:1}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <header class="wrap">
   <h1>🇲🇾 馬來西亞親子行程</h1>
-  <div class="sub">2027/1/23（六）– 1/31（日）｜兩大兩小｜目前打算這樣走</div>
+  <div class="sub">2027/1/23（六）– 1/31（日）凌晨返台｜兩大兩小（小一、小四）</div>
+  <div class="alert" id="storage-warn" hidden>⚠️ 這個瀏覽器無法保存資料，重新整理後修改會消失。</div>
 </header>
 <nav><div class="wrap">
-  <button data-tab="plan" aria-pressed="true">📅 行程</button>
-  <button data-tab="map" aria-pressed="false">🗺️ 地圖</button>
-  <button data-tab="wish" aria-pressed="false">⭐ 想去清單</button>
+  <button data-tab="plan" aria-pressed="true"><span>📅 行程</span></button>
+  <button data-tab="map" aria-pressed="false"><span>🗺️ 地圖</span></button>
+  <button data-tab="wish" aria-pressed="false"><span>⭐ 想去清單</span></button>
 </div></nav>
 <main class="wrap">
   <section id="plan">
-    <div class="bar"><span class="sub">最後更新：2026/12/13</span></div>
+    <div class="sub" style="margin-bottom:8px">修改只存在這支裝置的瀏覽器；要給家人看，請用下方筆記的「複製全部」傳出去。</div>
     <div id="days"></div>
     <details class="card">
       <summary>🎒 行前準備與親子小故事</summary>
-      <h3>行前準備</h3>
-      <ul>
-        <li>清真寺穿著：過膝長褲／長裙，媽媽備薄絲巾</li>
-        <li>黑風洞防猴：用有拉鍊的後背包，不手提塑膠袋或飲料</li>
-        <li>防曬與晴雨兩用傘</li>
-        <li>出發前安裝 Grab 並綁定信用卡</li>
-        <li>KLCC 公園玩水：多帶一套衣物與小毛巾</li>
-        <li>護照效期 6 個月以上；出發前 3 天內填電子入境卡（MDAC）</li>
-      </ul>
-      <h3>🕌 多元文化的國家</h3>
-      <p>馬來西亞住著馬來人、華人、印度人，語言和美食都不一樣。檳城和諧街上，清真寺、觀音廟、教堂就在同一條街當好鄰居。任務：找找看不同的屋頂！</p>
-      <h3>🧕 清真寺禮儀</h3>
-      <p>進清真寺像去別人家作客，要脫鞋、穿長袖長褲表示尊敬。任務：數數看這趟收集了幾座清真寺？</p>
-      <h3>🐒 雨林探險</h3>
-      <p>升旗山的樹冠吊橋上，可以找戴白眼圈的眼鏡葉猴和大松鼠。去黑風洞時，水壺要收進背包，別讓猴子看到！</p>
+      <h3>行李清單 <span class="sub" id="pack-count"></span></h3>
+      <div id="pack"></div>
+      <div id="stories"></div>
+    </details>
+    <details class="card">
+      <summary>📝 暫存筆記 <span class="sub" id="memo-count"></span></summary>
+      <div class="actions"><input type="text" id="memo-input" placeholder="貼上靈感、飯店資訊…" style="flex:1;width:auto"><button class="sym" id="memo-add" aria-label="新增筆記">＋</button></div>
+      <div id="memos"></div>
+      <div class="actions"><button class="link" id="copy">📋 複製全部（行程＋住宿＋筆記）</button></div>
+      <textarea id="copy-out" rows="6" readonly hidden></textarea>
     </details>
   </section>
   <section id="map-tab" hidden>
     <div class="chips" id="regions"></div>
+    <div class="sub" style="margin-bottom:6px">綠色＝已排入行程，橘色＝還沒排</div>
     <div id="map"></div>
   </section>
   <section id="wish" hidden>
-    <div class="chips" id="cities"></div>
+    <div class="filters">
+      <select id="f-city" aria-label="城市"></select><select id="f-area" aria-label="區域"></select>
+      <select id="f-cat" aria-label="類別"></select><select id="f-door" aria-label="室內戶外"></select>
+    </div>
+    <div class="meta" id="area-note"></div>
     <div id="spots"></div>
   </section>
 </main>
+
+<dialog id="picker">
+  <div class="head"><h2 id="picker-title"></h2><button class="sym" id="picker-close" aria-label="關閉">✕</button></div>
+  <div class="filters" style="margin:10px 0 6px"><select id="p-slot" aria-label="時段"><option>上午</option><option selected>下午</option><option>晚上</option></select><input type="text" id="p-search" placeholder="搜尋景點"></div>
+  <div class="actions" style="margin:0 0 8px"><input type="text" id="p-custom" placeholder="清單沒有？直接打字" style="flex:1;width:auto"><button class="sym" id="p-custom-add" aria-label="加入自訂行程">＋</button></div>
+  <div id="p-list"></div>
+</dialog>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 "use strict";
-const data = {"rows": [["1/23（六）", "下午", "", "", "✈️ 高雄 KHH 17:30 → 吉隆坡 KUL T2 21:55", "已定", ""], ["1/23（六）", "晚上", "", "", "入境、開通網路後入住機場周邊飯店", "考慮中", "接駁車或 Grab"], ["1/24（日）", "上午", "", "", "機場快線進 KL Sentral 寄放行李", "考慮中", "約 28–33 分鐘"], ["1/24（日）", "上午", "吉隆坡", "黑風洞", "", "考慮中", "收好塑膠袋，防獼猴"], ["1/24（日）", "下午", "吉隆坡", "國家清真寺", "", "考慮中", "過膝長褲／長裙，媽媽備薄絲巾"], ["1/24（日）", "下午", "吉隆坡", "中央藝術坊", "", "考慮中", ""], ["1/24（日）", "晚上", "", "", "NU Sentral 商場晚餐與換匯", "考慮中", ""], ["1/25（一）", "上午", "", "", "🚄 ETS：KL Sentral → 北海，轉渡輪進檳城", "考慮中", "傾向 09:35→13:40 或 12:55→17:00（參考班次，訂票前確認）"], ["1/25（一）", "下午", "檳城", "姓周橋（姓氏橋聚落）", "", "考慮中", ""], ["1/25（一）", "晚上", "檳城", "汕頭街夜市（四大天王小吃）", "", "考慮中", ""], ["1/26（二）", "上午", "檳城", "升旗山纜車", "", "考慮中", "晴天首選"], ["1/26（二）", "上午", "檳城", "The Habitat 生態步道", "", "考慮中", ""], ["1/26（二）", "下午", "檳城", "極樂寺", "", "考慮中", ""], ["1/26（二）", "晚上", "檳城", "新關仔角夜市", "", "考慮中", ""], ["1/27（三）", "上午", "檳城", "甲必丹吉靈清真寺", "", "考慮中", "過膝長褲／長裙，帶薄絲巾"], ["1/27（三）", "上午", "檳城", "廣福宮觀音亭（和諧街）", "", "考慮中", ""], ["1/27（三）", "下午", "檳城", "張弼士故居（藍屋）", "", "考慮中", "可與娘惹博物館二選一"], ["1/27（三）", "下午", "檳城", "喬治敦壁畫街（姐弟共騎）", "", "考慮中", ""], ["1/27（三）", "晚上", "", "", "採買豆沙餅與白咖啡伴手禮", "考慮中", ""], ["1/28（四）", "上午", "", "", "🚄 渡輪回北海 → ETS 南下 KL Sentral", "考慮中", "班次待定，例如 08:50→13:10（訂票前確認）"], ["1/28（四）", "下午", "吉隆坡", "占美清真寺", "", "考慮中", "過膝長褲／長裙、有袖上衣"], ["1/28（四）", "下午", "吉隆坡", "獨立廣場＆蘇丹阿都沙末大廈", "", "考慮中", ""], ["1/28（四）", "晚上", "吉隆坡", "亞羅街夜市", "", "考慮中", ""], ["1/29（五）", "上午", "吉隆坡", "KLCC 城中城公園（雙子星塔下）", "", "考慮中", "帶換洗衣物；週五中午清真寺不開放"], ["1/29（五）", "下午", "吉隆坡", "國油科學館", "", "考慮中", ""], ["1/29（五）", "晚上", "吉隆坡", "武吉免登平價服飾採買（Padini / Vincci / Bata）", "", "考慮中", ""], ["1/30（六）", "上午", "布城", "布城粉紅清真寺（布特拉清真寺）", "", "考慮中", ""], ["1/30（六）", "下午", "吉隆坡", "MR.DIY ＆ 屈臣氏最後補貨＋腳底按摩", "", "考慮中", "飯店退房後行李寄櫃檯"], ["1/30（六）", "晚上", "", "", "約 22:00 抵達 KUL T2 報到", "已定", ""], ["1/31（日）", "上午", "", "", "✈️ 吉隆坡 KUL T2 02:55 → 高雄 KHH 07:30", "已定", ""]], "stay": [["1/23（六）", "吉隆坡機場周邊", "", "考慮中", ""], ["1/24（日）", "KL Sentral 周邊", "", "考慮中", ""], ["1/25（一）", "檳城喬治敦", "", "考慮中", ""], ["1/26（二）", "檳城喬治敦", "", "考慮中", ""], ["1/27（三）", "檳城喬治敦", "", "考慮中", ""], ["1/28（四）", "吉隆坡武吉免登", "", "考慮中", ""], ["1/29（五）", "吉隆坡武吉免登", "", "考慮中", ""], ["1/30（六）", "機上返台（不住宿）", "", "已定", ""]], "spots": [["檳城", "升旗山纜車", "自然生態", "戶外", "Penang Hill Lower Station (Bukit Bendera)", "搭乘陡峭森林纜車上山，俯瞰整個檳城海峽與跨海大橋。", "緊鄰 The Habitat 生態步道、山腳下為極樂寺", "從喬治敦搭 Grab 約 25 分鐘至山腳纜車站", 5.4246, 100.2688], ["檳城", "The Habitat 生態步道", "自然生態", "戶外", "The Habitat Penang Hill", "走 13 公尺高的樹冠吊橋，帶小一小四找野生眼鏡食葉猴、大巨松鼠與豬籠草！", "位於升旗山頂（出纜車站步行約 5 分鐘）", "在升旗山頂步行即可抵達入口（票價親民的純自然雨林園區）", 5.4239, 100.2673], ["檳城", "極樂寺", "文化古蹟", "戶外", "Kek Lok Si Temple", "東南亞最大華人寺廟，融合中泰緬三國建築風格，許願池與萬佛寶塔很壯觀。", "升旗山山腳下（下山搭 Grab 僅 5–8 分鐘）", "升旗山下山順遊最佳搭配，寺內可搭斜坡電梯上觀音像平台", 5.3995, 100.2736], ["檳城", "甲必丹吉靈清真寺", "清真寺", "室內", "Kapitan Keling Mosque", "檳城最古老清真寺，白牆搭配金色洋蔥圓頂，充滿印度蒙兀兒風情。", "位於和諧街上，步行 3 分鐘到觀音亭、5 分鐘到壁畫街", "喬治敦古蹟區內步行或搭三輪車即可抵達（入內請著長褲長裙）", 5.4169, 100.3372], ["檳城", "廣福宮觀音亭（和諧街）", "文化古蹟", "戶外", "Goddess of Mercy Temple (Kong Hock Keong)", "帶孩子親眼見證清真寺、華人廟宇、印度廟與教堂並存的神奇街道！", "與甲必丹吉靈清真寺、聖喬治教堂同在和諧街", "從甲必丹吉靈清真寺沿和諧街往北步行約 3 分鐘", 5.4191, 100.3385], ["檳城", "張弼士故居（藍屋）", "文化古蹟", "室內", "Cheong Fatt Tze - The Blue Mansion", "整棟靛藍色的百年豪宅，結合中式四合院與英式百葉窗，像走進歷史故事書。", "距離和諧街步行約 8 分鐘", "建議預約英文/中文導覽場次，或下午茶參觀", 5.4216, 100.3347], ["檳城", "檳城僑生博物館（娘惹博物館）", "文化古蹟", "室內", "Pinang Peranakan Mansion", "認識華人下南洋與馬來人通婚的「峇峇娘惹」文化，華麗珠繡鞋與古董家具超吸睛。", "距離和諧街步行約 5 分鐘", "喬治敦古蹟區步行可達，全室內冷氣展館", 5.4179, 100.3413], ["檳城", "喬治敦壁畫街（姐弟共騎）", "文化古蹟", "戶外", "Penang Street Art (Armenian Street)", "小一小四最愛的街頭尋寶遊戲！找找看「姐弟共騎腳踏車」與「追風少年」壁畫。", "距離甲必丹吉靈清真寺步行約 4 分鐘", "沿本頭公巷 (Lebuh Armenian) 散步尋寶", 5.4149, 100.3376], ["檳城", "姓周橋（姓氏橋聚落）", "文化古蹟", "戶外", "Chew Jetty (Clan Jetties of Penang)", "建在海水上的百年華人木屋村落，低頭就能看到海浪拍打高腳屋柱子。", "距離壁畫街步行約 6 分鐘，靠近檳城渡輪碼頭", "喬治敦海濱區步行可達，木棧道行走請牽好孩子", 5.4126, 100.3396], ["檳城", "汕頭街夜市（四大天王小吃）", "美食逛街", "戶外", "Kimberley Street Food Night Market", "必吃鴨粥粿汁、炒粿條、四果湯與蝦餃，攤位集中非常適合親子分食！", "喬治敦市中心，距離和諧街步行約 8 分鐘", "傍晚 17:30 後攤販陸續開張，可搭配冷氣店面坐著吃", 5.4158, 100.3323], ["檳城", "新關仔角夜市", "美食逛街", "戶外", "Gurney Drive Hawker Centre", "檳城規模最大的海濱熟食中心，種類多到選不完，吃完還能順逛旁邊冷氣商場。", "位於喬治敦北側海濱（旁邊有 Gurney Plaza 商場可吹冷氣）", "從喬治敦古蹟區搭 Grab 約 12–15 分鐘", 5.4398, 100.3095], ["檳城", "北海火車站 Butterworth", "交通", "室內", "Butterworth Railway Station", "ETS 火車站，轉渡輪進喬治敦", "步行可轉搭渡輪", "", 5.3941, 100.3662], ["吉隆坡", "KLCC 城中城公園（雙子星塔下）", "自然生態", "戶外", "KLCC Park", "免費大型共融遊戲場＋淺水兒童戲水池（記得多帶一套換洗衣物與毛巾！）。", "就在雙子星塔 (Petronas Twin Towers) 正後方", "搭 LRT 輕快鐵至 KLCC 站，或從武吉免登走冷氣空橋約 15 分鐘", 3.1556, 101.7145], ["吉隆坡", "國油科學館", "文化古蹟", "室內", "Petrosains, The Discovery Centre", "搭軌道車穿越熱帶雨林與太空站、互動科學實驗與恐龍展區，小一小四會玩到不想走！", "位於雙子星塔 Suria KLCC 商場 4 樓", "公園玩累了直接進商場 4 樓吹冷氣，門票平價", 3.1578, 101.7122], ["吉隆坡", "國家清真寺", "清真寺", "室內", "National Mosque (Masjid Negara)", "現代主義星形摺疊藍色屋頂與鏡面水池超壯觀，可體驗免費借穿長袍。", "距離 KL Sentral 僅 1 站，步行 8 分鐘到中央藝術坊", "注意非穆斯林開放時段（避開週五中午 12:00–14:30）", 3.1418, 101.6917], ["吉隆坡", "中央藝術坊", "文化古蹟", "室內", "Central Market (Pasar Seni)", "百年歷史建築改建的手工藝市集，可看錫器、蠟染布，樓上有平價美食街。", "距離國家清真寺步行約 8 分鐘，靠近茨廠街", "全室內冷氣文化市集，適合午後躲太陽或躲雨", 3.1456, 101.6955], ["吉隆坡", "占美清真寺", "清真寺", "戶外", "Sultan Abdul Samad Jamek Mosque (Masjid Jamek)", "紅白磚砌的摩爾式圓頂建築，這裡正是「吉隆坡（泥濘河口）」城市名字的誕生地！", "緊鄰獨立廣場（步行 3 分鐘），門口即 LRT Masjid Jamek 站", "傍晚時分前往最美，看巴生河與鵝嘜河兩河交匯處", 3.1489, 101.6956], ["吉隆坡", "獨立廣場＆蘇丹阿都沙末大廈", "文化古蹟", "戶外", "Merdeka Square (Dataran Merdeka)", "馬來西亞宣布獨立的歷史大草坪，對面鐘樓像極了童話裡的蘇丹皇宮。", "就在占美清真寺斜對面", "傍晚點燈後英式鐘樓與大草坪非常適合親子散步拍照", 3.1487, 101.6936], ["吉隆坡", "黑風洞", "自然生態", "戶外", "Batu Caves", "世界最高鍍金戰神像＋272 級彩虹階梯！記得提醒孩子收好塑膠袋與飲料防獼猴。", "位於吉隆坡北郊（從 KL Sentral 搭 KTM 火車或 Grab 約 25–30 分鐘）", "建議早上 9:30 前抵達較涼爽；穿著無需長袍但不可穿太短熱褲", 3.2379, 101.684], ["吉隆坡", "武吉免登平價服飾採買（Padini / Vincci / Bata）", "美食逛街", "室內", "Bukit Bintang (Pavilion / Fahrenheit88 / Sungei Wang)", "國民品牌 Padini、Brands Outlet 買大人小孩衣服與 Vincci/Bata 鞋子超划算！", "武吉免登核心商圈，各商場有冷氣天橋相連", "從武吉免登飯店步行即可抵達", 3.1488, 101.7133], ["吉隆坡", "亞羅街夜市", "美食逛街", "戶外", "Jalan Alor Food Street", "黃亞華燒雞翼、沙嗲串燒、現剖椰子水與榴槤體驗，熱鬧充滿南洋夜市氣氛。", "距離武吉免登商場區步行約 5–8 分鐘", "傍晚 17:30 後整條街變身露天大排檔", 3.1458, 101.7088], ["吉隆坡", "MR.DIY ＆ 屈臣氏最後補貨＋腳底按摩", "美食逛街", "室內", "MR.DIY Bukit Bintang", "馬來西亞版大創 MR.DIY 超好逛，孩子也能自己挑便宜文具或小玩具！", "武吉免登商圈內多間分店（Sungei Wang 金河廣場內也有大間分店）", "返台前最後採買零食、日用品與放鬆雙腳", 3.1449, 101.7112], ["吉隆坡", "KL Sentral 中央車站", "交通", "室內", "KL Sentral", "ETS 火車北上起點", "1/24 住宿區域", "", 3.1342, 101.6861], ["吉隆坡", "吉隆坡機場 T2", "交通", "室內", "KLIA Terminal 2", "去回程機場", "", "", 2.7456, 101.7072], ["布城", "布城粉紅清真寺（布特拉清真寺）", "清真寺", "室內", "Putra Mosque (Masjid Putra)", "建在湖面上的玫瑰花崗岩粉紅清真寺，色彩夢幻宏大，非常適合最後一天上午前往！", "位於吉隆坡與機場中間的行政首府布城 (Putrajaya)", "從市區搭 Grab 約 35 分鐘，或搭 ERL 機場支線至 Putrajaya 站轉計程車", 2.9361, 101.6892]]};
+/* ===== 原始資料（沿用 v2.1） ===== */
+const skeletonDays = [
+      {
+        day: 1,
+        date: "1/23",
+        weekday: "星期六",
+        isFriday: false,
+        baseArea: "吉隆坡機場周邊（第 1 晚）",
+        hotelPlaceholder: "待填入：機場周邊過境飯店名稱 / 接駁車資訊",
+        flightInfo: {
+          type: "去程固定航班（已確定）",
+          badge: "✈️ 高雄 KHH ➔ 吉隆坡 KUL T2",
+          detail: "17:30 高雄小港機場 (KHH) 起飛 ➔ 21:55 抵達吉隆坡機場 T2 (KUL)",
+          note: "入境買水、開通網路後，直接搭接駁車或 Grab 入住機場周邊飯店休息。"
+        },
+        etsSchedule: null,
+        flexPlan: "抵達已近晚上 10 點，無額外景點，早點休息儲備明日體力。",
+        mosqueAlert: null
+      },
+      {
+        day: 2,
+        date: "1/24",
+        weekday: "星期日",
+        isFriday: false,
+        baseArea: "KL Sentral 中央車站周邊（第 2 晚）",
+        hotelPlaceholder: "待填入：KL Sentral 附近飯店名稱 / 寄放行李備註",
+        flightInfo: {
+          type: "市區移動錨點",
+          badge: "🚄 機場快線 (KLIA Ekspres) 進市區",
+          detail: "上午退房從機場搭快線（約 28–33 分鐘）進 KL Sentral 寄放行李",
+          note: "方便隔天一早直接下樓搭 ETS 火車北上檳城！"
+        },
+        etsSchedule: null,
+        flexPlan: "建議搭配【生活圈 F：黑風洞】＋【生活圈 E：國家清真寺、中央藝術坊】，晚上在 NU Sentral 商場晚餐與換匯。",
+        mosqueAlert: "今日預計參觀「國家清真寺」，全家請著過膝長褲／長裙，媽媽備薄絲巾；黑風洞請收好塑膠袋防獼猴。"
+      },
+      {
+        day: 3,
+        date: "1/25",
+        weekday: "星期一",
+        isFriday: false,
+        baseArea: "檳城喬治敦區（第 3 晚）",
+        hotelPlaceholder: "待填入：喬治敦飯店名稱 / 地址（連住 3 晚基地）",
+        flightInfo: null,
+        etsSchedule: {
+          direction: "north",
+          title: "🚄 ETS 北海列車北上｜KL Sentral ➔ 北海站 (Butterworth)",
+          subtitle: "車程約 4 小時 5～20 分（抵達北海站後轉搭渡輪約 15 分鐘進檳城喬治敦）｜點擊可標記已訂車次：",
+          trains: [
+            { code: "Platinum 9120", time: "07:00 ➔ 11:05" },
+            { code: "Platinum 9124", time: "09:35 ➔ 13:40" },
+            { code: "Platinum 9132", time: "12:55 ➔ 17:00" },
+            { code: "Gold 9148", time: "13:40 ➔ 18:00" },
+            { code: "Platinum 9136", time: "16:25 ➔ 20:30" },
+            { code: "Platinum 9138", time: "20:35 ➔ 00:40" }
+          ]
+        },
+        flexPlan: "下午進喬治敦飯店放行李後，建議從【生活圈 C：姓周橋水上高腳屋＋汕頭街夜市】輕鬆開場！",
+        mosqueAlert: null
+      },
+      {
+        day: 4,
+        date: "1/26",
+        weekday: "星期二",
+        isFriday: false,
+        baseArea: "檳城喬治敦區（第 4 晚）",
+        hotelPlaceholder: "同第 3 晚（檳城喬治敦連住）",
+        flightInfo: null,
+        etsSchedule: null,
+        flexPlan: "全日無長途移動！晴天上午首推【生活圈 A：升旗山纜車＋The Habitat 樹冠吊橋＋山腳極樂寺】，傍晚去【生活圈 C：新關仔角夜市】。",
+        mosqueAlert: null
+      },
+      {
+        day: 5,
+        date: "1/27",
+        weekday: "星期三",
+        isFriday: false,
+        baseArea: "檳城喬治敦區（第 5 晚）",
+        hotelPlaceholder: "同第 3 晚（檳城喬治敦連住）",
+        flightInfo: null,
+        etsSchedule: null,
+        flexPlan: "全日古蹟漫步日！主攻【生活圈 B：甲必丹吉靈清真寺、和諧街、藍屋或娘惹博物館】，順便採買豆沙餅與白咖啡伴手禮。",
+        mosqueAlert: "今日預計參觀「甲必丹吉靈清真寺」，出發前讓孩子穿過膝長褲／長裙，媽媽隨身帶薄絲巾。"
+      },
+      {
+        day: 6,
+        date: "1/28",
+        weekday: "星期四",
+        isFriday: false,
+        baseArea: "吉隆坡武吉免登區（第 6 晚）",
+        hotelPlaceholder: "待填入：武吉免登區飯店名稱 / 地址（連住 2 晚基地）",
+        flightInfo: null,
+        etsSchedule: {
+          direction: "south",
+          title: "🚄 ETS 北海列車南下｜北海站 (Butterworth) ➔ KL Sentral",
+          subtitle: "早上從喬治敦搭渡輪回北海站轉乘火車（車程約 4 小時 5～20 分）｜點擊可標記已訂車次：",
+          trains: [
+            { code: "Platinum 9121", time: "05:00 ➔ 09:05" },
+            { code: "Platinum 9123", time: "06:30 ➔ 10:35" },
+            { code: "Gold 9145", time: "08:50 ➔ 13:10" },
+            { code: "Platinum 9127", time: "13:00 ➔ 17:05" },
+            { code: "Platinum 9133", time: "16:00 ➔ 20:05" },
+            { code: "Platinum 9135", time: "18:30 ➔ 22:35" }
+          ]
+        },
+        flexPlan: "下午進武吉免登飯店放行李後，傍晚可散步【生活圈 E：占美清真寺＋獨立廣場】或【生活圈 G：亞羅街夜市】。",
+        mosqueAlert: "傍晚若前往「占美清真寺」，請著過膝長褲／長裙與有袖上衣。"
+      },
+      {
+        day: 7,
+        date: "1/29",
+        weekday: "星期五",
+        isFriday: true,
+        baseArea: "吉隆坡武吉免登區（第 7 晚）",
+        hotelPlaceholder: "同第 6 晚（武吉免登連住）",
+        flightInfo: {
+          type: "週五特別提醒",
+          badge: "⚠️ 週五主麻日（12:00–14:30 清真寺休館）",
+          detail: "今日清真寺中午不對外開放，已將全天安排在親子公園與市區商圈",
+          note: "上午去 KLCC 玩水最涼爽，午後進冷氣科學館與商場完全不受影響！"
+        },
+        etsSchedule: null,
+        flexPlan: "全日專攻【生活圈 D：KLCC 城中城公園戲水＋國油科學館】＋【生活圈 G：武吉免登商場平價採買】。",
+        mosqueAlert: null
+      },
+      {
+        day: 8,
+        date: "1/30",
+        weekday: "星期六",
+        isFriday: false,
+        baseArea: "機上返台（無住宿｜晚間前往機場）",
+        hotelPlaceholder: "上午退房行李寄放飯店櫃檯，約 22:00 領行李搭 Grab 往機場 T2",
+        flightInfo: {
+          type: "回程固定航班（跨夜紅眼班機）",
+          badge: "✈️ 吉隆坡 KUL T2 ➔ 高雄 KHH",
+          detail: "務必於 1/30 (六) 晚間約 22:00 抵達吉隆坡機場 T2 報到｜搭乘 1/31 (日) 凌晨 02:55 起飛 ➔ 07:30 抵達高雄小港機場 (KHH)",
+          note: "深夜在機場可先讓孩子換上舒適長袖長褲準備上機睡覺。"
+        },
+        etsSchedule: null,
+        flexPlan: "上午前往【生活圈 F：布城粉紅清真寺】，下午回【生活圈 G：MR.DIY / 屈臣氏補貨＋親子腳底按摩】。",
+        mosqueAlert: "上午前往「布城粉紅清真寺」，全家著過膝長褲／長裙（現場亦可免費借粉色長袍拍照）。"
+      }
+    ];
+const clustersData = [
+      {
+        id: "cluster-a",
+        city: "penang",
+        cityLabel: "🏝️ 檳城",
+        title: "生活圈 A｜升旗山＋極樂寺線（自然雨林大放電）",
+        summary: "位於檳城中部山區，從喬治敦搭 Grab 約 20–25 分鐘。建議排在晴天上午，下山剛好順路逛極樂寺。",
+        spots: [
+          {
+            id: "s-penang-hill",
+            name: "升旗山纜車",
+            localName: "Penang Hill Lower Station (Bukit Bendera)",
+            category: "nature",
+            weather: "sunny",
+            weatherLabel: "☀️ 晴天首選",
+            nearby: "緊鄰 The Habitat 生態步道、山腳下為極樂寺",
+            transport: "從喬治敦搭 Grab 約 25 分鐘至山腳纜車站",
+            kidNote: "搭乘陡峭森林纜車上山，俯瞰整個檳城海峽與跨海大橋。",
+            lat: 5.4246, lng: 100.2688
+          },
+          {
+            id: "s-habitat",
+            name: "The Habitat 生態步道",
+            localName: "The Habitat Penang Hill",
+            category: "nature",
+            weather: "sunny",
+            weatherLabel: "☀️ 晴天首選",
+            nearby: "位於升旗山頂（出纜車站步行約 5 分鐘）",
+            transport: "在升旗山頂步行即可抵達入口（票價親民的純自然雨林園區）",
+            kidNote: "走 13 公尺高的樹冠吊橋，帶小一小四找野生眼鏡食葉猴、大巨松鼠與豬籠草！",
+            lat: 5.4239, lng: 100.2673
+          },
+          {
+            id: "s-kek-lok-si",
+            name: "極樂寺",
+            localName: "Kek Lok Si Temple",
+            category: "culture",
+            weather: "sunny",
+            weatherLabel: "☀️ 晴天／半戶外",
+            nearby: "升旗山山腳下（下山搭 Grab 僅 5–8 分鐘）",
+            transport: "升旗山下山順遊最佳搭配，寺內可搭斜坡電梯上觀音像平台",
+            kidNote: "東南亞最大華人寺廟，融合中泰緬三國建築風格，許願池與萬佛寶塔很壯觀。",
+            lat: 5.3995, lng: 100.2736
+          }
+        ]
+      },
+      {
+        id: "cluster-b",
+        city: "penang",
+        cityLabel: "🏝️ 檳城",
+        title: "生活圈 B｜喬治敦古蹟＋和諧街（多元文化漫步）",
+        summary: "全部集中在喬治敦世界文化遺產區內，景點彼此步行 3–10 分鐘可達，累了隨時進茶室吹冷氣。",
+        spots: [
+          {
+            id: "s-kapitan-mosque",
+            name: "甲必丹吉靈清真寺",
+            localName: "Kapitan Keling Mosque",
+            category: "mosque",
+            weather: "indoor",
+            weatherLabel: "☔ 晴雨皆宜",
+            nearby: "位於和諧街上，步行 3 分鐘到觀音亭、5 分鐘到壁畫街",
+            transport: "喬治敦古蹟區內步行或搭三輪車即可抵達（入內請著長褲長裙）",
+            kidNote: "檳城最古老清真寺，白牆搭配金色洋蔥圓頂，充滿印度蒙兀兒風情。",
+            lat: 5.4169, lng: 100.3372
+          },
+          {
+            id: "s-kuan-yin",
+            name: "廣福宮觀音亭（和諧街）",
+            localName: "Goddess of Mercy Temple (Kong Hock Keong)",
+            category: "culture",
+            weather: "sunny",
+            weatherLabel: "☀️ 晴天／半戶外",
+            nearby: "與甲必丹吉靈清真寺、聖喬治教堂同在和諧街",
+            transport: "從甲必丹吉靈清真寺沿和諧街往北步行約 3 分鐘",
+            kidNote: "帶孩子親眼見證清真寺、華人廟宇、印度廟與教堂並存的神奇街道！",
+            lat: 5.4191, lng: 100.3385
+          },
+          {
+            id: "s-blue-mansion",
+            name: "張弼士故居（藍屋）",
+            localName: "Cheong Fatt Tze - The Blue Mansion",
+            category: "culture",
+            weather: "indoor",
+            weatherLabel: "☔ 室內雨備",
+            nearby: "距離和諧街步行約 8 分鐘",
+            transport: "建議預約英文/中文導覽場次，或下午茶參觀",
+            kidNote: "整棟靛藍色的百年豪宅，結合中式四合院與英式百葉窗，像走進歷史故事書。",
+            lat: 5.4216, lng: 100.3347
+          },
+          {
+            id: "s-peranakan",
+            name: "檳城僑生博物館（娘惹博物館）",
+            localName: "Pinang Peranakan Mansion",
+            category: "culture",
+            weather: "indoor",
+            weatherLabel: "☔ 室內雨備",
+            nearby: "距離和諧街步行約 5 分鐘",
+            transport: "喬治敦古蹟區步行可達，全室內冷氣展館",
+            kidNote: "認識華人下南洋與馬來人通婚的「峇峇娘惹」文化，華麗珠繡鞋與古董家具超吸睛。",
+            lat: 5.4179, lng: 100.3413
+          },
+          {
+            id: "s-street-art",
+            name: "喬治敦壁畫街（姐弟共騎）",
+            localName: "Penang Street Art (Armenian Street)",
+            category: "culture",
+            weather: "sunny",
+            weatherLabel: "☀️ 晴天散步",
+            nearby: "距離甲必丹吉靈清真寺步行約 4 分鐘",
+            transport: "沿本頭公巷 (Lebuh Armenian) 散步尋寶",
+            kidNote: "小一小四最愛的街頭尋寶遊戲！找找看「姐弟共騎腳踏車」與「追風少年」壁畫。",
+            lat: 5.4149, lng: 100.3376
+          }
+        ]
+      },
+      {
+        id: "cluster-c",
+        city: "penang",
+        cityLabel: "🏝️ 檳城",
+        title: "生活圈 C｜海邊高腳屋＋夜市覓食（傍晚吹海風）",
+        summary: "適合安排在下午 4 點過後太陽沒那麼曬的時候，看水上木屋夕陽、晚上直接大啖檳城道地小吃。",
+        spots: [
+          {
+            id: "s-chew-jetty",
+            name: "姓周橋（姓氏橋聚落）",
+            localName: "Chew Jetty (Clan Jetties of Penang)",
+            category: "culture",
+            weather: "sunny",
+            weatherLabel: "☀️ 晴天傍晚",
+            nearby: "距離壁畫街步行約 6 分鐘，靠近檳城渡輪碼頭",
+            transport: "喬治敦海濱區步行可達，木棧道行走請牽好孩子",
+            kidNote: "建在海水上的百年華人木屋村落，低頭就能看到海浪拍打高腳屋柱子。",
+            lat: 5.4126, lng: 100.3396
+          },
+          {
+            id: "s-kimberley",
+            name: "汕頭街夜市（四大天王小吃）",
+            localName: "Kimberley Street Food Night Market",
+            category: "food",
+            weather: "sunny",
+            weatherLabel: "☀️ 傍晚夜市",
+            nearby: "喬治敦市中心，距離和諧街步行約 8 分鐘",
+            transport: "傍晚 17:30 後攤販陸續開張，可搭配冷氣店面坐著吃",
+            kidNote: "必吃鴨粥粿汁、炒粿條、四果湯與蝦餃，攤位集中非常適合親子分食！",
+            lat: 5.4158, lng: 100.3323
+          },
+          {
+            id: "s-gurney",
+            name: "新關仔角夜市",
+            localName: "Gurney Drive Hawker Centre",
+            category: "food",
+            weather: "sunny",
+            weatherLabel: "☀️ 傍晚夜市",
+            nearby: "位於喬治敦北側海濱（旁邊有 Gurney Plaza 商場可吹冷氣）",
+            transport: "從喬治敦古蹟區搭 Grab 約 12–15 分鐘",
+            kidNote: "檳城規模最大的海濱熟食中心，種類多到選不完，吃完還能順逛旁邊冷氣商場。",
+            lat: 5.4398, lng: 100.3095
+          }
+        ]
+      },
+      {
+        id: "cluster-d",
+        city: "kl",
+        cityLabel: "🏙️ 吉隆坡",
+        title: "生活圈 D｜KLCC 雙子星親子放電圈（週五首選）",
+        summary: "有免費大型戶外公園戲水池＋超高水準室內冷氣科學館，晴天雨天都能無縫切換，且不受週五清真寺休館影響。",
+        spots: [
+          {
+            id: "s-klcc-park",
+            name: "KLCC 城中城公園（雙子星塔下）",
+            localName: "KLCC Park",
+            category: "nature",
+            weather: "sunny",
+            weatherLabel: "☀️ 晴天放電",
+            nearby: "就在雙子星塔 (Petronas Twin Towers) 正後方",
+            transport: "搭 LRT 輕快鐵至 KLCC 站，或從武吉免登走冷氣空橋約 15 分鐘",
+            kidNote: "免費大型共融遊戲場＋淺水兒童戲水池（記得多帶一套換洗衣物與毛巾！）。",
+            lat: 3.1556, lng: 101.7145
+          },
+          {
+            id: "s-petrosains",
+            name: "國油科學館",
+            localName: "Petrosains, The Discovery Centre",
+            category: "culture",
+            weather: "indoor",
+            weatherLabel: "☔ 室內雨備",
+            nearby: "位於雙子星塔 Suria KLCC 商場 4 樓",
+            transport: "公園玩累了直接進商場 4 樓吹冷氣，門票平價",
+            kidNote: "搭軌道車穿越熱帶雨林與太空站、互動科學實驗與恐龍展區，小一小四會玩到不想走！",
+            lat: 3.1578, lng: 101.7122
+          }
+        ]
+      },
+      {
+        id: "cluster-e",
+        city: "kl",
+        cityLabel: "🏙️ 吉隆坡",
+        title: "生活圈 E｜老城區清真寺＋文化圈（歷史發源地）",
+        summary: "集中於吉隆坡舊城區，搭 LRT/MRT 捷運或從武吉免登搭 Grab 約 10–15 分鐘即可串聯。",
+        spots: [
+          {
+            id: "s-national-mosque",
+            name: "國家清真寺",
+            localName: "National Mosque (Masjid Negara)",
+            category: "mosque",
+            weather: "indoor",
+            weatherLabel: "☔ 晴雨皆宜",
+            nearby: "距離 KL Sentral 僅 1 站，步行 8 分鐘到中央藝術坊",
+            transport: "注意非穆斯林開放時段（避開週五中午 12:00–14:30）",
+            kidNote: "現代主義星形摺疊藍色屋頂與鏡面水池超壯觀，可體驗免費借穿長袍。",
+            lat: 3.1418, lng: 101.6917
+          },
+          {
+            id: "s-central-market",
+            name: "中央藝術坊",
+            localName: "Central Market (Pasar Seni)",
+            category: "culture",
+            weather: "indoor",
+            weatherLabel: "☔ 室內雨備",
+            nearby: "距離國家清真寺步行約 8 分鐘，靠近茨廠街",
+            transport: "全室內冷氣文化市集，適合午後躲太陽或躲雨",
+            kidNote: "百年歷史建築改建的手工藝市集，可看錫器、蠟染布，樓上有平價美食街。",
+            lat: 3.1456, lng: 101.6955
+          },
+          {
+            id: "s-jamek-mosque",
+            name: "占美清真寺",
+            localName: "Sultan Abdul Samad Jamek Mosque (Masjid Jamek)",
+            category: "mosque",
+            weather: "sunny",
+            weatherLabel: "☀️ 傍晚散步",
+            nearby: "緊鄰獨立廣場（步行 3 分鐘），門口即 LRT Masjid Jamek 站",
+            transport: "傍晚時分前往最美，看巴生河與鵝嘜河兩河交匯處",
+            kidNote: "紅白磚砌的摩爾式圓頂建築，這裡正是「吉隆坡（泥濘河口）」城市名字的誕生地！",
+            lat: 3.1489, lng: 101.6956
+          },
+          {
+            id: "s-merdeka",
+            name: "獨立廣場＆蘇丹阿都沙末大廈",
+            localName: "Merdeka Square (Dataran Merdeka)",
+            category: "culture",
+            weather: "sunny",
+            weatherLabel: "☀️ 傍晚散步",
+            nearby: "就在占美清真寺斜對面",
+            transport: "傍晚點燈後英式鐘樓與大草坪非常適合親子散步拍照",
+            kidNote: "馬來西亞宣布獨立的歷史大草坪，對面鐘樓像極了童話裡的蘇丹皇宮。",
+            lat: 3.1487, lng: 101.6936
+          }
+        ]
+      },
+      {
+        id: "cluster-f",
+        city: "kl",
+        cityLabel: "🏙️ 吉隆坡＆布城",
+        title: "生活圈 F｜郊區大景線（北黑風洞 / 南粉紅清真寺）",
+        summary: "分別位於吉隆坡最北端與最南端，建議拆成兩天（1/24 上午去黑風洞、1/30 上午去布城粉紅清真寺）。",
+        spots: [
+          {
+            id: "s-batu-caves",
+            name: "黑風洞",
+            localName: "Batu Caves",
+            category: "nature",
+            weather: "sunny",
+            weatherLabel: "☀️ 晴天上午",
+            nearby: "位於吉隆坡北郊（從 KL Sentral 搭 KTM 火車或 Grab 約 25–30 分鐘）",
+            transport: "建議早上 9:30 前抵達較涼爽；穿著無需長袍但不可穿太短熱褲",
+            kidNote: "世界最高鍍金戰神像＋272 級彩虹階梯！記得提醒孩子收好塑膠袋與飲料防獼猴。",
+            lat: 3.2379, lng: 101.6840
+          },
+          {
+            id: "s-putra-mosque",
+            name: "布城粉紅清真寺（布特拉清真寺）",
+            localName: "Putra Mosque (Masjid Putra)",
+            category: "mosque",
+            weather: "indoor",
+            weatherLabel: "☔ 晴雨皆宜",
+            nearby: "位於吉隆坡與機場中間的行政首府布城 (Putrajaya)",
+            transport: "從市區搭 Grab 約 35 分鐘，或搭 ERL 機場支線至 Putrajaya 站轉計程車",
+            kidNote: "建在湖面上的玫瑰花崗岩粉紅清真寺，色彩夢幻宏大，非常適合最後一天上午前往！",
+            lat: 2.9361, lng: 101.6892
+          }
+        ]
+      },
+      {
+        id: "cluster-g",
+        city: "kl",
+        cityLabel: "🏙️ 吉隆坡",
+        title: "生活圈 G｜武吉免登逛街按摩補給圈（大本營周邊）",
+        summary: "1/28–1/29 住宿大本營周邊，步行即可解決晚餐、平價童裝鞋履採買、伴手禮補貨與腳底按摩。",
+        spots: [
+          {
+            id: "s-bukit-bintang",
+            name: "武吉免登平價服飾採買（Padini / Vincci / Bata）",
+            localName: "Bukit Bintang (Pavilion / Fahrenheit88 / Sungei Wang)",
+            category: "food",
+            weather: "indoor",
+            weatherLabel: "☔ 室內雨備",
+            nearby: "武吉免登核心商圈，各商場有冷氣天橋相連",
+            transport: "從武吉免登飯店步行即可抵達",
+            kidNote: "國民品牌 Padini、Brands Outlet 買大人小孩衣服與 Vincci/Bata 鞋子超划算！",
+            lat: 3.1488, lng: 101.7133
+          },
+          {
+            id: "s-jalan-alor",
+            name: "亞羅街夜市",
+            localName: "Jalan Alor Food Street",
+            category: "food",
+            weather: "sunny",
+            weatherLabel: "☀️ 傍晚夜市",
+            nearby: "距離武吉免登商場區步行約 5–8 分鐘",
+            transport: "傍晚 17:30 後整條街變身露天大排檔",
+            kidNote: "黃亞華燒雞翼、沙嗲串燒、現剖椰子水與榴槤體驗，熱鬧充滿南洋夜市氣氛。",
+            lat: 3.1458, lng: 101.7088
+          },
+          {
+            id: "s-mr-diy",
+            name: "MR.DIY ＆ 屈臣氏最後補貨＋腳底按摩",
+            localName: "MR.DIY Bukit Bintang",
+            category: "food",
+            weather: "indoor",
+            weatherLabel: "☔ 室內雨備",
+            nearby: "武吉免登商圈內多間分店（Sungei Wang 金河廣場內也有大間分店）",
+            transport: "返台前最後採買零食、日用品與放鬆雙腳",
+            kidNote: "馬來西亞版大創 MR.DIY 超好逛，孩子也能自己挑便宜文具或小玩具！",
+            lat: 3.1449, lng: 101.7112
+          }
+        ]
+      }
+    ];
+const hubs = [
+        { name: "KL Sentral 中央車站", localName: "KL Sentral", lat: 3.1342, lng: 101.6861, nearby: "1/24 住宿基地、ETS 火車北上起點", category: "hub" },
+        { name: "北海火車站 Butterworth", localName: "Butterworth Railway Station", lat: 5.3941, lng: 100.3662, nearby: "ETS 火車站，步行轉搭渡輪進喬治敦", category: "hub" },
+        { name: "吉隆坡機場 T2 (KLIA2)", localName: "KLIA Terminal 2", lat: 2.7433, lng: 101.6859, nearby: "1/23 抵達與 1/31 凌晨返台機場", category: "hub" }
+      ];
+const prepChecklistData = [
+      { id: "c1", text: "清真寺穿著：大人小孩準備過膝長褲／長裙，媽媽備薄絲巾包頭" },
+      { id: "c2", text: "黑風洞防猴收納：準備可拉拉鍊的後背包（避免手提塑膠袋或飲料杯）" },
+      { id: "c3", text: "防曬與晴雨兩用摺疊傘（1月氣溫 24–32°C，午後偶有短暫陣雨）" },
+      { id: "c4", text: "手機下載 Grab App 並提前在台灣綁定好海外回饋信用卡" },
+      { id: "c5", text: "KLCC 公園戲水備用衣物：幫小一、小四多帶一套輕便換洗衣物與小毛巾" },
+      { id: "c6", text: "確認護照效期 6 個月以上、出發前 3 天內線上填寫馬來西亞電子入境卡 (MDAC)" }
+    ];
+const DEFAULT_ITEMS = {"1": [{"uid": "d0", "slot": "下午", "status": "已定", "text": "✈️ 高雄 KHH 17:30 → 吉隆坡 KUL T2 21:55", "fixed": true}, {"uid": "d1", "slot": "晚上", "status": "考慮中", "text": "入境、開通網路後入住機場周邊飯店", "note": "接駁車或 Grab"}], "2": [{"uid": "d2", "slot": "上午", "status": "考慮中", "text": "機場快線進 KL Sentral 寄放行李", "note": "約 28–33 分鐘"}, {"uid": "d3", "slot": "上午", "status": "考慮中", "spot": "s-batu-caves", "note": "收好塑膠袋，防獼猴"}, {"uid": "d4", "slot": "下午", "status": "考慮中", "spot": "s-national-mosque", "note": "過膝長褲／長裙，媽媽備薄絲巾"}, {"uid": "d5", "slot": "下午", "status": "考慮中", "spot": "s-central-market"}, {"uid": "d6", "slot": "晚上", "status": "考慮中", "text": "NU Sentral 商場晚餐與換匯"}], "3": [{"uid": "d7", "slot": "上午", "status": "考慮中", "text": "🚄 ETS：KL Sentral → 北海，轉渡輪進檳城", "note": "傾向 09:35→13:40 或 12:55→17:00（參考班次，訂票前確認）"}, {"uid": "d8", "slot": "下午", "status": "考慮中", "spot": "s-chew-jetty"}, {"uid": "d9", "slot": "晚上", "status": "考慮中", "spot": "s-kimberley"}], "4": [{"uid": "d10", "slot": "上午", "status": "考慮中", "spot": "s-penang-hill", "note": "晴天首選"}, {"uid": "d11", "slot": "上午", "status": "考慮中", "spot": "s-habitat"}, {"uid": "d12", "slot": "下午", "status": "考慮中", "spot": "s-kek-lok-si"}, {"uid": "d13", "slot": "晚上", "status": "考慮中", "spot": "s-gurney"}], "5": [{"uid": "d14", "slot": "上午", "status": "考慮中", "spot": "s-kapitan-mosque", "note": "過膝長褲／長裙，帶薄絲巾"}, {"uid": "d15", "slot": "上午", "status": "考慮中", "spot": "s-kuan-yin"}, {"uid": "d16", "slot": "下午", "status": "考慮中", "spot": "s-blue-mansion", "note": "可與娘惹博物館二選一"}, {"uid": "d17", "slot": "下午", "status": "考慮中", "spot": "s-street-art"}, {"uid": "d18", "slot": "晚上", "status": "考慮中", "text": "採買豆沙餅與白咖啡伴手禮"}], "6": [{"uid": "d19", "slot": "上午", "status": "考慮中", "text": "🚄 渡輪回北海 → ETS 南下 KL Sentral", "note": "班次待定，例如 08:50→13:10（訂票前確認）"}, {"uid": "d20", "slot": "下午", "status": "考慮中", "spot": "s-jamek-mosque", "note": "過膝長褲／長裙、有袖上衣"}, {"uid": "d21", "slot": "下午", "status": "考慮中", "spot": "s-merdeka"}, {"uid": "d22", "slot": "晚上", "status": "考慮中", "spot": "s-jalan-alor"}], "7": [{"uid": "d23", "slot": "上午", "status": "考慮中", "spot": "s-klcc-park", "note": "帶換洗衣物；週五中午清真寺不開放"}, {"uid": "d24", "slot": "下午", "status": "考慮中", "spot": "s-petrosains"}, {"uid": "d25", "slot": "晚上", "status": "考慮中", "spot": "s-bukit-bintang"}], "8": [{"uid": "d26", "slot": "上午", "status": "考慮中", "spot": "s-putra-mosque"}, {"uid": "d27", "slot": "下午", "status": "考慮中", "spot": "s-mr-diy", "note": "飯店退房後行李寄櫃檯"}, {"uid": "d28", "slot": "晚上", "status": "已定", "text": "約 22:00 抵達 KUL T2 報到"}, {"uid": "d29", "slot": "晚上", "status": "已定", "text": "✈️ 1/31 凌晨：吉隆坡 KUL T2 02:55 → 高雄 KHH 07:30", "fixed": true}]};
+const STORIES = [{"title": "🗺️ 我們要去哪裡？", "body": ["馬來西亞分為東、西兩塊，我們這次去的是「西馬（馬來半島）」！1/23 晚上從高雄飛抵中部的吉隆坡機場 (KUL)，1/25 搭 ETS 高速火車（約 4 小時）＋渡輪（約 15 分鐘）一路往北到海島古城檳城喬治敦玩三天，1/28 再搭火車回到吉隆坡與布城。"]}, {"title": "🕌🛕⛪ 1. 多元文化彩虹國度與和諧街", "body": ["在馬來西亞，住著馬來人、華人、印度人三個大家族！大家講不同的語言、吃不同的美食。在檳城的「和諧街」，你會看到清真寺、觀音廟跟基督教堂就蓋在同一條街上當好鄰居，大家互相尊重、一起過新年！", "🎯 現場任務：在檳城和諧街找找看這三種屋頂！"]}, {"title": "🧕✨👟 2. 清真寺的秘密與禮儀", "body": ["清真寺是穆斯林祈禱的神聖地方，屋頂有漂亮的星形傘狀屋頂或粉紅大圓頂，還有像鉛筆一樣高高的宣禮塔。進去參觀時要像去別人家作客一樣脫鞋子，而且大家都要穿長袖長褲（或長袍），表示尊敬喔！", "🎯 現場任務：數數看這趟我們收集了幾座清真寺？"]}, {"title": "🐒🌿🐿️ 3. 升旗山熱帶雨林探險", "body": ["台灣 1 月冷颼颼，但馬來西亞靠近赤道，一年四季都是 30 度的夏天！我們要去檳城升旗山的樹冠吊橋，走在 13 公尺高的樹梢上找戴著白眼圈的「眼鏡食葉猴」與「大巨松鼠」，還要小心黑風洞愛搶塑膠袋的調皮獼猴！", "🎯 現場任務：去黑風洞時把水壺收進背包不給猴子看！"]}];
+const EXTRA_PACK = [
+  { id: "p-swimsuit", text: "泳衣" }, { id: "p-goggles", text: "泳鏡" }, { id: "p-change", text: "泳後替換衣物" },
+  { id: "p-towel", text: "毛巾" }, { id: "p-sunscreen", text: "防曬用品" }, { id: "p-mosque", text: "清真寺服裝（過膝長褲／長裙、薄絲巾）" }
+];
+const PACK = [...EXTRA_PACK, ...prepChecklistData];
+
+const SPOTS = [];
+const AREAS = clustersData.map((c) => ({ id: c.id, title: c.title, summary: c.summary }));
+clustersData.forEach((c) => c.spots.forEach((s) => SPOTS.push({ ...s, area: c.id, city: s.name.includes("布城") ? "布城" : c.city === "penang" ? "檳城" : "吉隆坡" })));
+const HUB_IDS = ["h-klsentral", "h-butterworth", "h-klia"];
+hubs.forEach((h, i) => SPOTS.push({ ...h, id: HUB_IDS[i], category: "hub", weather: "", area: "", city: i === 1 ? "檳城" : "吉隆坡" }));
+const BY_ID = Object.fromEntries(SPOTS.map((s) => [s.id, s]));
+const CATS = { mosque: "🕌 清真寺", nature: "🌿 自然生態", culture: "🏛️ 文化古蹟", food: "🍜 美食逛街", hub: "🚉 交通樞紐" };
+const STATUS = { wish: "⭐ 必去許願", backup: "🍜 順路備案", done: "✅ 已完成" };
+const DAYS = skeletonDays.map((d) => ({ ...d, label: "D" + d.day, dateText: d.date + "（" + d.weekday.slice(-1) + "）" }));
+const SLOTS = ["上午", "下午", "晚上"];
+
+/* ===== 保存 ===== */
+const KEY = "malaysia-trip-2027";
+const defaults = () => ({
+  v: 1,
+  days: JSON.parse(JSON.stringify(DEFAULT_ITEMS)),
+  hotels: {}, notes: {}, trains: {}, status: {}, pack: [], closed: [],
+  memos: [
+    { id: 201, text: "已鎖定航班：1/23 17:30-21:55、1/31 02:55-07:30（1/30 晚間去機場）" },
+    { id: 202, text: "待決定：1/25 北上 ETS 火車班次（傾向 09:35 或 12:55）＆ 1/28 南下班次" }
+  ]
+});
+let state = defaults();
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch (e) { document.getElementById("storage-warn").hidden = false; }
+}
+try {
+  const raw = localStorage.getItem(KEY);
+  if (raw) state = { ...state, ...JSON.parse(raw) };
+  else save();
+} catch (e) { document.getElementById("storage-warn").hidden = false; }
+
+/* ===== 工具 ===== */
 const $ = (s) => document.querySelector(s);
-const el = (tag, text, cls) => { const n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; };
-let map, layer, city = "全部", region = "檳城";
-function renderPlan() {
-  const dates = [...new Set([...data.stay.map((s) => s[0]), ...data.rows.map((r) => r[0])])]
-    .sort((a, b) => parseInt(a.split("/")[1], 10) - parseInt(b.split("/")[1], 10));
-  $("#days").replaceChildren(...dates.map((date) => {
-    const card = el("article", "", "card"), rows = data.rows.filter((r) => r[0] === date);
-    card.append(el("h2", date));
-    const s = data.stay.find((x) => x[0] === date);
-    if (s) card.append(el("div", "🏨 " + [s[1], s[2]].filter(Boolean).join("｜") + (s[3] ? "（" + s[3] + "）" : ""), "stay"));
-    const mosque = rows.some((r) => (r[3] || r[4]).includes("清真寺"));
-    if (mosque) card.append(el("div", "🧕 今天有清真寺：穿過膝長褲／長裙" + (date.includes("（五）") ? "；週五中午不開放" : ""), "alert"));
-    ["上午", "下午", "晚上", ""].forEach((slot) => {
-      const items = rows.filter((r) => (slot ? r[1] === slot : !["上午", "下午", "晚上"].includes(r[1])));
+const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
+const btn = (text, cls, fn, label) => { const b = el("button", text, cls); b.type = "button"; b.onclick = fn; if (label) b.setAttribute("aria-label", label); return b; };
+const opt = (value, text) => { const o = el("option", text); o.value = value; return o; };
+const mapsLink = (s) => { const a = el("a", "📍 Google Maps 導航 ↗"); a.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(s.localName); a.target = "_blank"; a.rel = "noopener noreferrer"; return a; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const itemsOf = (day) => state.days[day] || (state.days[day] = []);
+const hasSpot = (day, id) => itemsOf(day).some((i) => i.spot === id);
+const daysOf = (id) => DAYS.filter((d) => hasSpot(d.day, id));
+
+function addSpot(day, id, slot) {
+  if (hasSpot(day, id)) return;
+  itemsOf(day).push({ uid: uid(), slot, spot: id, status: "考慮中" });
+  changed();
+}
+function removeItem(day, itemId) {
+  state.days[day] = itemsOf(day).filter((i) => i.uid !== itemId);
+  changed();
+}
+function changed() { save(); renderDays(); renderSpots(); if (tab === "map") renderMap(); }
+
+/* ===== 每日行程 ===== */
+const openFolds = new Set();
+function fold(card, key, title, body) {
+  const box = el("div", undefined, "fold"), open = openFolds.has(key);
+  const b = btn((open ? "－ " : "＋ ") + title, "", () => { open ? openFolds.delete(key) : openFolds.add(key); renderDays(); });
+  b.setAttribute("aria-expanded", String(open));
+  box.append(b);
+  if (open) box.append(body());
+  card.append(box);
+}
+function field(labelText, tag, value, placeholder, onInput) {
+  const l = el("label", labelText, "f"), input = el(tag);
+  if (tag === "input") input.type = "text"; else input.rows = 2;
+  input.value = value; input.placeholder = placeholder;
+  input.oninput = () => { onInput(input.value); save(); };
+  l.append(input);
+  return l;
+}
+function alertsFor(d) {
+  const ids = itemsOf(d.day).map((i) => i.spot).filter(Boolean), out = [];
+  if (ids.some((id) => BY_ID[id] && BY_ID[id].category === "mosque")) out.push("🧕 清真寺：穿過膝長褲／長裙、有袖上衣，媽媽備薄絲巾");
+  if (d.isFriday) out.push("⚠️ 週五主麻日：清真寺 12:00–14:30 不開放");
+  if (ids.includes("s-batu-caves")) out.push("🐒 黑風洞：收好塑膠袋與飲料防獼猴");
+  if (ids.includes("s-klcc-park")) out.push("👕 玩水：帶換洗衣物與毛巾");
+  return out;
+}
+function itemRow(d, item, canUp) {
+  const row = el("div", undefined, "item"), txt = el("div", undefined, "txt"), spot = BY_ID[item.spot];
+  if (spot) txt.append(btn(spot.name, "link", () => showSpot(spot.id)));
+  else txt.append(el("span", item.text));
+  if (item.note) txt.append(el("span", item.note, "note"));
+  row.append(txt, btn(item.status === "已定" ? "✅ 已定" : "💭 考慮中", "tag" + (item.status === "已定" ? " ok" : ""), () => { item.status = item.status === "已定" ? "考慮中" : "已定"; changed(); }, "切換已定或考慮中"));
+  if (canUp) row.append(btn("↑", "sym", () => {
+    const list = itemsOf(d.day), at = list.indexOf(item);
+    let prev = at - 1;
+    while (prev >= 0 && list[prev].slot !== item.slot) prev--;
+    [list[prev], list[at]] = [list[at], list[prev]];
+    changed();
+  }, "往前移"));
+  if (!item.fixed) row.append(btn("－", "sym", () => removeItem(d.day, item.uid), "移除 " + (spot ? spot.name : item.text)));
+  return row;
+}
+function renderDays() {
+  $("#days").replaceChildren(...DAYS.map((d) => {
+    const card = el("article", undefined, "card"), closed = state.closed.includes(d.day);
+    card.id = "day-" + d.day;
+    const head = el("div", undefined, "head"), h = el("h2");
+    h.append(el("b", d.label, "hl"), d.dateText + (d.day === 8 ? " → 1/31 凌晨" : ""));
+    const toggle = btn(closed ? "＋" : "－", "sym", () => { state.closed = closed ? state.closed.filter((x) => x !== d.day) : [...state.closed, d.day]; save(); renderDays(); }, (closed ? "展開 " : "收合 ") + d.label);
+    toggle.setAttribute("aria-expanded", String(!closed));
+    const add = btn("＋ 景點", "link", () => openPicker(d.day), "加入景點到 " + d.label);
+    head.append(h, add, toggle);
+    card.append(head);
+    if (closed) return card;
+    card.append(el("div", "🏨 " + (state.hotels[d.day] || d.baseArea), "meta"), el("div", "☀️/🌦️ 24–32°C，午後偶有短暫陣雨", "meta"));
+    alertsFor(d).forEach((a) => card.append(el("div", a, "alert")));
+    const list = itemsOf(d.day);
+    SLOTS.forEach((slot) => {
+      const items = list.filter((i) => i.slot === slot);
       if (!items.length) return;
-      const box = el("div", "", "slot"), body = el("div");
-      items.forEach((r) => {
-        const row = el("div", "", "item"), text = el("span", [r[3], r[4]].filter(Boolean).join("｜"));
-        if (r[6]) text.append(el("span", r[6], "note"));
-        row.append(text, el("span", r[5] === "已定" ? "✅ 已定" : "💭 考慮中", r[5] === "已定" ? "tag ok" : "tag"));
-        body.append(row);
-      });
-      box.append(el("b", slot || "其他"), body);
+      const box = el("div", undefined, "slot"), body = el("div");
+      items.forEach((item, n) => body.append(itemRow(d, item, n > 0)));
+      box.append(el("b", slot), body);
       card.append(box);
+    });
+    if (!list.length) card.append(el("div", "尚未安排，按「＋ 景點」加入。", "meta"));
+    const ets = d.etsSchedule;
+    if (ets) {
+      const chosen = ets.trains.find((t) => t.code === state.trains[ets.direction]);
+      fold(card, "ets" + d.day, "🚄 ETS 班次" + (chosen ? "｜已選 " + chosen.time : ""), () => {
+        const wrap = el("div"), row = el("div", undefined, "row");
+        ets.trains.forEach((t) => {
+          const b = btn("", "train", () => { state.trains[ets.direction] = chosen && chosen.code === t.code ? "" : t.code; save(); renderDays(); });
+          b.append(el("div", t.time), el("div", t.code, "sub"));
+          b.setAttribute("aria-pressed", String(Boolean(chosen) && chosen.code === t.code));
+          row.append(b);
+        });
+        wrap.append(el("div", (ets.direction === "north" ? "KL Sentral → 北海，再轉渡輪" : "渡輪回北海 → KL Sentral") + "（參考班次，訂票前再確認）", "sub"), row);
+        return wrap;
+      });
+    }
+    fold(card, "memo" + d.day, "住宿與備註" + (state.notes[d.day] ? "（有備註）" : ""), () => {
+      const wrap = el("div");
+      wrap.append(
+        field("住宿（" + d.baseArea + "）", "input", state.hotels[d.day] || "", d.hotelPlaceholder, (v) => (state.hotels[d.day] = v.trim())),
+        field("當日備註", "textarea", state.notes[d.day] || "", "餐廳、提醒、臨時想法…", (v) => (state.notes[d.day] = v)),
+        el("div", "💡 原始建議：" + d.flexPlan, "meta"));
+      return wrap;
     });
     return card;
   }));
 }
 
-function chips(box, names, current, pick) {
-  box.replaceChildren(...names.map((n) => {
-    const b = el("button", n);
-    b.setAttribute("aria-pressed", String(n === current));
-    b.onclick = () => pick(n);
+/* ===== 景點選擇 ===== */
+const picker = $("#picker");
+let pickDay = 1;
+function openPicker(day) {
+  pickDay = day; $("#p-search").value = ""; $("#p-custom").value = "";
+  renderPicker(); picker.showModal();
+}
+function renderPicker() {
+  const d = DAYS[pickDay - 1], q = $("#p-search").value.trim().toLowerCase();
+  $("#picker-title").textContent = "加入 " + d.label + "・" + d.dateText;
+  const nodes = [];
+  ["檳城", "吉隆坡", "布城"].forEach((city) => {
+    const list = SPOTS.filter((s) => s.city === city && (s.name + s.localName).toLowerCase().includes(q));
+    if (!list.length) return;
+    nodes.push(el("div", city, "sub"));
+    list.forEach((s) => {
+      const row = el("div", undefined, "pick"), added = hasSpot(pickDay, s.id);
+      const b = btn(added ? "✓" : "＋", "sym", () => { addSpot(pickDay, s.id, $("#p-slot").value); renderPicker(); }, (added ? "已加入 " : "加入 ") + s.name);
+      b.disabled = added;
+      row.append(el("span", s.name), b);
+      nodes.push(row);
+    });
+  });
+  $("#p-list").replaceChildren(...nodes);
+}
+function addCustom() {
+  const text = $("#p-custom").value.trim();
+  if (!text || itemsOf(pickDay).some((i) => i.text === text)) return;
+  itemsOf(pickDay).push({ uid: uid(), slot: $("#p-slot").value, text, status: "考慮中" });
+  $("#p-custom").value = "";
+  changed();
+  picker.close();
+}
+$("#p-search").oninput = renderPicker;
+$("#p-custom-add").onclick = addCustom;
+$("#p-custom").onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) addCustom(); };
+$("#picker-close").onclick = () => picker.close();
+
+/* ===== 景點資料庫 ===== */
+function fillSelect(id, all, entries) {
+  const s = $(id);
+  s.replaceChildren(opt("", all), ...entries.map(([v, t]) => opt(v, t)));
+  s.onchange = renderSpots;
+}
+fillSelect("#f-city", "全部城市", ["檳城", "吉隆坡", "布城"].map((c) => [c, c]));
+fillSelect("#f-area", "全部區域", AREAS.map((a) => [a.id, a.title]));
+fillSelect("#f-cat", "全部類別", Object.entries(CATS));
+fillSelect("#f-door", "室內＋戶外", [["indoor", "☔ 室內"], ["sunny", "☀️ 戶外"]]);
+
+function spotCard(s) {
+  const card = el("article", undefined, "card spot"), head = el("div", undefined, "head");
+  card.id = "spot-" + s.id;
+  const status = el("select");
+  status.setAttribute("aria-label", s.name + " 景點狀態");
+  status.append(...Object.entries(STATUS).map(([v, t]) => opt(v, t)));
+  status.value = state.status[s.id] || "wish";
+  status.onchange = () => { state.status[s.id] = status.value; save(); };
+  head.append(el("h3", s.name), status);
+  const area = AREAS.find((a) => a.id === s.area);
+  card.append(head, el("div", s.localName, "meta"), el("div", [s.city, CATS[s.category], s.weatherLabel].filter(Boolean).join("・"), "sub"));
+  if (area) card.append(el("p", area.title + "：" + area.summary, "sub"));
+  if (s.kidNote) card.append(el("p", "👧 給孩子看：" + s.kidNote));
+  if (s.nearby) card.append(el("p", "🧭 附近：" + s.nearby));
+  if (s.transport) card.append(el("p", "🚕 交通：" + s.transport));
+  const planned = el("div", undefined, "actions"), days = daysOf(s.id);
+  planned.append(el("span", days.length ? "已排入：" : "還沒排入", days.length ? "" : "sub"));
+  days.forEach((d) => planned.append(btn(d.label + " " + d.date, "tag ok", () => showDay(d.day))));
+  const actions = el("div", undefined, "actions"), day = el("select"), slot = el("select");
+  day.setAttribute("aria-label", "把 " + s.name + " 加入日期");
+  day.append(opt("", "＋ 加入日期…"), ...DAYS.map((d) => { const o = opt(d.day, d.label + " " + d.dateText + (hasSpot(d.day, s.id) ? " ✓已排" : "")); o.disabled = hasSpot(d.day, s.id); return o; }));
+  slot.setAttribute("aria-label", "時段");
+  slot.append(...SLOTS.map((x) => opt(x, x)));
+  slot.value = "下午";
+  day.onchange = () => { if (day.value) addSpot(Number(day.value), s.id, slot.value); };
+  actions.append(slot, day, mapsLink(s), btn("🗺️ 看地圖", "link", () => showOnMap(s)));
+  card.append(planned, actions);
+  return card;
+}
+function renderSpots() {
+  const city = $("#f-city").value, area = $("#f-area").value, cat = $("#f-cat").value, door = $("#f-door").value;
+  const list = SPOTS.filter((s) => (!city || s.city === city) && (!area || s.area === area) && (!cat || s.category === cat) && (!door || s.weather === door));
+  $("#area-note").textContent = "共 " + list.length + " 個景點";
+  $("#spots").replaceChildren(...list.map(spotCard));
+}
+
+/* ===== 地圖 ===== */
+const VIEWS = { "檳城": [[5.416, 100.31], 12], "吉隆坡・布城": [[3.08, 101.7], 11], "全區": [[4.2, 101.0], 7] };
+let map, layer, region = "檳城";
+const markers = {};
+function renderMap() {
+  $("#regions").replaceChildren(...Object.keys(VIEWS).map((n) => {
+    const b = btn(n, "", () => { region = n; renderMap(); map && map.setView(...VIEWS[n]); });
+    b.setAttribute("aria-pressed", String(n === region));
     return b;
   }));
-}
-
-const mapsUrl = (s) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(s[4] || s[1] + " Malaysia");
-const planned = (name) => [...new Set(data.rows.filter((r) => r[3] === name).map((r) => r[0]))];
-
-function renderWish() {
-  const names = ["全部", ...new Set(data.spots.map((s) => s[0]))];
-  chips($("#cities"), names, city, (n) => { city = n; renderWish(); });
-  $("#spots").replaceChildren(...data.spots.filter((s) => s[2] !== "交通" && (city === "全部" || s[0] === city)).map((s) => {
-    const card = el("article", "", "card spot"), head = el("div", "", "item"), days = planned(s[1]);
-    head.append(el("h3", s[1]), el("span", days.length ? "已排 " + days.map((d) => d.split("（")[0]).join("、") : "還沒排", days.length ? "tag ok" : "tag"));
-    card.append(head, el("div", [s[0], s[2], s[3]].filter(Boolean).join("・"), "sub"));
-    if (s[5]) card.append(el("p", s[5]));
-    if (s[7]) card.append(el("p", "🚕 " + s[7], "sub"));
-    const a = el("a", "📍 Google Maps");
-    a.href = mapsUrl(s); a.target = "_blank"; a.rel = "noopener";
-    card.append(a);
-    return card;
-  }));
-}
-
-function renderMap() {
-  const views = { "檳城": [[5.416, 100.31], 12], "吉隆坡・布城": [[3.08, 101.7], 11], "全區": [[4.2, 101.0], 7] };
-  chips($("#regions"), Object.keys(views), region, (n) => { region = n; renderMap(); });
-  if (typeof L === "undefined") { $("#map").textContent = "地圖載入失敗"; return; }
+  if (typeof L === "undefined") { $("#map").textContent = "地圖載入失敗，請檢查網路後重新整理。"; return; }
   if (!map) {
-    map = L.map("map");
+    map = L.map("map").setView(...VIEWS[region]);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap" }).addTo(map);
     layer = L.layerGroup().addTo(map);
   }
   map.invalidateSize();
-  map.setView(...views[region]);
   layer.clearLayers();
-  data.spots.filter((s) => Number(s[8]) && Number(s[9])).forEach((s) => {
-    const box = el("div"), days = planned(s[1]), a = el("a", "Google Maps ↗");
-    a.href = mapsUrl(s); a.target = "_blank"; a.rel = "noopener";
-    box.append(el("b", s[1]), el("div", days.length ? "排在 " + days.join("、") : ""), a);
-    L.circleMarker([Number(s[8]), Number(s[9])], { radius: 9, weight: 2, color: "#fff", fillOpacity: 1, fillColor: days.length ? "#115e59" : "#d97706" })
-      .bindPopup(box).bindTooltip(s[1]).addTo(layer);
+  SPOTS.forEach((s) => {
+    const box = el("div", undefined, "pop"), days = daysOf(s.id);
+    box.append(el("b", s.name), el("div", s.localName), el("div", s.nearby || ""), el("div", days.length ? "已排入 " + days.map((d) => d.label + " " + d.date).join("、") : "還沒排入"), btn("看介紹卡片", "", () => showSpot(s.id)), mapsLink(s));
+    markers[s.id] = L.circleMarker([s.lat, s.lng], { radius: 9, weight: 2, color: "#fff", fillOpacity: 1, fillColor: days.length ? "#115e59" : "#d97706", className: "pin-" + s.id })
+      .bindPopup(box).bindTooltip(s.name).addTo(layer);
   });
 }
 
+/* ===== 分頁與跳轉 ===== */
 let tab = "plan";
-function render() { renderPlan(); renderWish(); if (tab === "map") renderMap(); }
-document.querySelectorAll("nav button").forEach((b) => (b.onclick = () => {
-  tab = b.dataset.tab;
-  document.querySelectorAll("nav button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-  $("#plan").hidden = tab !== "plan"; $("#map-tab").hidden = tab !== "map"; $("#wish").hidden = tab !== "wish";
-  if (tab === "map") renderMap();
-}));
-render();
+function switchTab(name) {
+  tab = name;
+  document.querySelectorAll("nav button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.tab === name)));
+  $("#plan").hidden = name !== "plan"; $("#map-tab").hidden = name !== "map"; $("#wish").hidden = name !== "wish";
+  if (name === "map") renderMap();
+}
+document.querySelectorAll("nav button").forEach((b) => (b.onclick = () => switchTab(b.dataset.tab)));
+function focusCard(id) {
+  const card = document.getElementById(id);
+  card.scrollIntoView({ block: "start" });
+  card.classList.add("flash");
+  setTimeout(() => card.classList.remove("flash"), 2000);
+}
+function showSpot(id) {
+  ["#f-city", "#f-area", "#f-cat", "#f-door"].forEach((s) => ($(s).value = ""));
+  renderSpots(); switchTab("wish"); focusCard("spot-" + id);
+}
+function showDay(day) {
+  state.closed = state.closed.filter((x) => x !== day);
+  save(); renderDays(); switchTab("plan"); focusCard("day-" + day);
+}
+function showOnMap(s) {
+  region = s.city === "檳城" ? "檳城" : "吉隆坡・布城";
+  switchTab("map");
+  if (map) { map.setView([s.lat, s.lng], 15, { animate: false }); markers[s.id].openPopup(); }
+}
+
+/* ===== 行前準備與筆記 ===== */
+function renderPack() {
+  $("#pack-count").textContent = PACK.filter((p) => state.pack.includes(p.id)).length + " / " + PACK.length;
+  $("#pack").replaceChildren(...PACK.map((p) => {
+    const l = el("label", undefined, "check"), c = el("input");
+    c.type = "checkbox"; c.id = "pack-" + p.id; c.checked = state.pack.includes(p.id);
+    c.onchange = () => { state.pack = c.checked ? [...state.pack, p.id] : state.pack.filter((x) => x !== p.id); save(); renderPack(); };
+    l.append(c, el("span", p.text));
+    return l;
+  }));
+}
+STORIES.forEach((s) => { $("#stories").append(el("h3", s.title), ...s.body.map((t) => el("p", t))); });
+function renderMemos() {
+  $("#memo-count").textContent = state.memos.length + " 則";
+  $("#memos").replaceChildren(...state.memos.map((m) => {
+    const row = el("div", undefined, "pick");
+    row.append(el("span", m.text), btn("－", "sym", () => { state.memos = state.memos.filter((x) => x.id !== m.id); save(); renderMemos(); }, "刪除筆記"));
+    return row;
+  }));
+}
+function addMemo() {
+  const text = $("#memo-input").value.trim();
+  if (!text) return;
+  state.memos.unshift({ id: Date.now(), text });
+  $("#memo-input").value = "";
+  save(); renderMemos();
+}
+$("#memo-add").onclick = addMemo;
+$("#memo-input").onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) addMemo(); };
+function summary() {
+  const lines = ["馬來西亞親子行程（目前打算）"];
+  DAYS.forEach((d) => {
+    lines.push("", d.label + " " + d.dateText, "住宿：" + (state.hotels[d.day] || d.baseArea));
+    SLOTS.forEach((slot) => itemsOf(d.day).filter((i) => i.slot === slot).forEach((i) => lines.push(slot + " " + (i.spot ? BY_ID[i.spot].name : i.text) + "（" + i.status + "）")));
+    const t = d.etsSchedule && d.etsSchedule.trains.find((x) => x.code === state.trains[d.etsSchedule.direction]);
+    if (t) lines.push("ETS：" + t.code + " " + t.time);
+    if (state.notes[d.day]) lines.push("備註：" + state.notes[d.day]);
+  });
+  if (state.memos.length) lines.push("", "筆記：", ...state.memos.map((m) => "- " + m.text));
+  return lines.join("\n");
+}
+$("#copy").onclick = async () => {
+  const out = $("#copy-out");
+  out.value = summary(); out.hidden = false; out.select();
+  try { await navigator.clipboard.writeText(out.value); $("#copy").textContent = "✅ 已複製"; }
+  catch (e) { $("#copy").textContent = "請長按下方文字複製"; }
+};
+
+renderDays(); renderSpots(); renderPack(); renderMemos();
 </script>
 </body>
 </html>
