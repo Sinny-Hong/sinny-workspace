@@ -25,6 +25,7 @@
     --cat-general: #14b8a6;
     --cat-special: #f48938;
     --cat-outdoor: #3fa36c;
+    --cat-restroom: #0ea5e9;
   }
 
   * {
@@ -326,9 +327,9 @@
   .info-card {
     position: fixed;
     right: max(14px, env(safe-area-inset-right));
-    top: 72px;
+    top: var(--info-top, 72px);
     width: 348px;
-    max-height: calc(100dvh - 100px);
+    max-height: calc(100dvh - var(--info-top, 72px) - 24px);
     background: rgba(255, 252, 242, 0.97);
     border: 2px solid var(--line);
     border-radius: 24px;
@@ -370,35 +371,20 @@
     gap: 10px;
   }
 
-  .info-badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 6px;
-  }
-
-  .badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 11px;
-    font-weight: 800;
-    padding: 3px 10px;
-    border-radius: 99px;
-  }
-  .badge-floor { background: #fff0d1; color: #b45309; }
-  .badge-building { background: #f2ead9; color: #5c432d; }
-  .badge-cat-admin { background: #e0f2fe; color: #0369a1; }
-  .badge-cat-general { background: #d5f5ec; color: #0f766e; }
-  .badge-cat-special { background: #ffead6; color: #c2410c; }
-  .badge-cat-outdoor { background: #dcfce7; color: #15803d; }
-
   .info-title {
     margin: 0;
     font-size: 21px;
     font-weight: 900;
     color: var(--navy-deep);
     line-height: 1.25;
+  }
+
+  .info-floor {
+    font-size: 0.65em;
+    font-weight: 800;
+    color: var(--muted);
+    margin-left: 6px;
+    white-space: nowrap;
   }
 
   .info-en {
@@ -430,53 +416,28 @@
     line-height: 1.65;
     color: var(--ink);
   }
+  .info-desc[hidden], .info-phone[hidden] { display: none; }
 
-  .info-route {
-    background: #f9f3e2;
-    border: 2px dashed #e2cfa8;
-    border-radius: 16px;
-    padding: 10px 12px;
-    font-size: 13px;
-    line-height: 1.52;
-    color: #5a442d;
-  }
-  .info-route strong {
-    display: block;
-    font-size: 11px;
-    letter-spacing: 0.04em;
-    color: #2f6f52;
-    margin-bottom: 3px;
-  }
-
-  .info-neighbors-title {
-    font-size: 11px;
-    font-weight: 800;
-    color: var(--muted);
-    margin-bottom: 6px;
-  }
-
-  .info-chips {
+  .info-phone {
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .chip-btn {
-    border: 2px solid var(--line);
-    background: #fffdf8;
-    color: var(--ink);
-    font: inherit;
-    font-size: 12px;
+    align-items: center;
+    gap: 8px;
+    background: #f9f3e2;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 7px 12px;
+    font-size: 13px;
     font-weight: 800;
-    padding: 5px 11px;
-    border-radius: 99px;
-    cursor: pointer;
-    transition: all 0.15s ease;
+    color: var(--navy-deep);
   }
-  .chip-btn:hover {
-    border-color: #3fa36c;
-    background: #eefaf2;
-    color: #216e45;
+  .info-phone-label {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--navy);
+    background: #e8f5ee;
+    padding: 2px 7px;
+    border-radius: 99px;
+    flex: none;
   }
 
   /* ===== CSS2DRenderer Capsule Labels ===== */
@@ -593,6 +554,10 @@
       font-size: 12px;
       padding: 5px 10px;
     }
+    .group-menu {
+      right: 0;
+      width: min(250px, 100%);
+    }
     .hud-bottom-left {
       left: 50%;
       transform: translateX(-50%);
@@ -633,10 +598,18 @@
     }
   }
 
+  /* Tablet layout when topbar wraps (768px - 1080px) */
+  @media (min-width: 768px) and (max-width: 1080px) {
+    .info-card {
+      top: var(--info-top, 128px);
+      max-height: calc(100dvh - var(--info-top, 128px) - 24px);
+    }
+  }
+
   /* Large Classroom TV (>= 1500px) */
   @media (min-width: 1500px) {
     .cat-btn { font-size: 15px; padding: 8px 16px; }
-    .info-card { width: 390px; top: 82px; }
+    .info-card { width: 390px; top: var(--info-top, 82px); }
     .info-title { font-size: 24px; }
     .info-desc { font-size: 15px; }
     .campus-label { font-size: 13px; padding: 5px 12px; }
@@ -680,6 +653,7 @@
         <button class="cat-btn" data-group="g2" type="button" aria-haspopup="true"><span class="cat-dot" style="background:var(--cat-general)"></span>國二 ▾</button>
         <button class="cat-btn" data-group="g3" type="button" aria-haspopup="true"><span class="cat-dot" style="background:var(--cat-general)"></span>國三 ▾</button>
         <button class="cat-btn" data-group="special" type="button" aria-haspopup="true"><span class="cat-dot" style="background:var(--cat-special)"></span>專科 ▾</button>
+        <button class="cat-btn" data-group="restroom" type="button" aria-haspopup="true"><span class="cat-dot" style="background:var(--cat-restroom)"></span>廁所 ▾</button>
         <button class="cat-btn" data-group="other" type="button" aria-haspopup="true"><span class="cat-dot" style="background:var(--cat-outdoor)"></span>其它 ▾</button>
       </nav>
       <div id="group-menu" class="group-menu" hidden></div>
@@ -706,18 +680,13 @@
   <div class="info-body">
     <div class="info-head">
       <div>
-        <div class="info-badges" id="info-badges"></div>
         <h2 class="info-title" id="info-title"></h2>
         <div class="info-en" id="info-en"></div>
       </div>
       <button class="info-close" id="info-close" type="button" aria-label="關閉資訊卡">×</button>
     </div>
-    <p class="info-desc" id="info-desc"></p>
-    <div class="info-route" id="info-route"></div>
-    <div id="info-neighbors-wrap">
-      <div class="info-neighbors-title">鄰近同棟／同區空間</div>
-      <div class="info-chips" id="info-chips"></div>
-    </div>
+    <p class="info-desc" id="info-desc" hidden></p>
+    <div class="info-phone" id="info-phone" hidden></div>
   </div>
 </aside>
 
@@ -742,8 +711,9 @@ function getFloorY(floorNum) {
 const CAT_META = {
   admin:   { label: '行政處室',     color: '#3b82f6', badgeClass: 'badge-cat-admin' },
   general: { label: '一般教室',     color: '#14b8a6', badgeClass: 'badge-cat-general' },
-  special: { label: '專科教室', color: '#f48938', badgeClass: 'badge-cat-special' },
-  outdoor: { label: '運動與花園',   color: '#3fa36c', badgeClass: 'badge-cat-outdoor' }
+  special:  { label: '專科教室', color: '#f48938', badgeClass: 'badge-cat-special' },
+  restroom: { label: '廁所',     color: '#0ea5e9' },
+  outdoor:  { label: '運動與花園',   color: '#3fa36c', badgeClass: 'badge-cat-outdoor' }
 };
 
 const PALETTE = {
@@ -799,72 +769,64 @@ addSpace({
   building: '民族路前庭', floor: 1, category: 'outdoor',
   x1: -11, x2: 1, z1: 54.0, z2: 57.0, height: 2.8,
   priority: 82, overviewLabel: true,
-  desc: '新市國中正門入口，緊鄰民族路。正對迎賓大道直通面向校門的前棟走廊與中廊（川堂），左右兩側分別為歐洲公園與亞洲公園。',
-  route: '位於校區正南側民族路中央，進入校門直行即可抵達中廊（川堂）。'
+  desc: '學校正門主出入口。'
 });
 addSpace({
   id: 'guard-house', name: '警衛室', en: 'Security Guard House',
   building: '民族路前庭', floor: 1, category: 'admin',
   x1: -16.5, x2: -11.5, z1: 50.5, z2: 55.5, height: 2.7,
   priority: 72, overviewLabel: true,
-  desc: '校門口西側守衛室，負責校園門禁安全管制、訪客登記與指引，大門旁設有行動不便服務鈴。',
-  route: '從民族路大門進入後左手邊第一棟建築。'
+  phone: '6022',
+  desc: '負責校園門禁安全管制與訪客登記。'
 });
 addSpace({
   id: 'west-gate', name: '西側門', en: 'West Gate',
   building: '民族路前庭', floor: 1, category: 'outdoor',
   x1: -53.5, x2: -48.5, z1: 54.0, z2: 57.0, height: 2.4,
   priority: 55, overviewLabel: false,
-  desc: '校區西南側出入口，鄰近新市區游泳池、西前來賓停車格與前棟西側教學區。',
-  route: '沿民族路往西側游泳池旁即可抵達。'
+  desc: '校園西側出入口。'
 });
 addSpace({
   id: 'east-gate', name: '東側門', en: 'East Gate',
   building: '民族路前庭', floor: 1, category: 'outdoor',
   x1: 34.5, x2: 39.5, z1: 54.0, z2: 57.0, height: 2.4,
   priority: 55, overviewLabel: false,
-  desc: '校區東南側出入口，鄰近東前家長接送／來賓停車格、車棚與育樂堂側邊通道。',
-  route: '沿民族路往東側育樂堂方向即可抵達。'
+  desc: '校園東側出入口。'
 });
 addSpace({
   id: 'pickup-west', name: '家長接送／來賓停車格（西）', en: 'Reserved Parking (West)',
   building: '民族路前庭', floor: 1, category: 'outdoor',
   x1: -47.0, x2: -19.0, z1: 50.5, z2: 54.5, height: 2.2,
   priority: 45, overviewLabel: false,
-  desc: '位於西側門與警衛室之間的停車空間及車棚，供家長接送與校外來賓臨停使用。',
-  route: '民族路校門口西側、歐洲公園南面。'
+  desc: '提供家長接送與來賓臨時停車。'
 });
 addSpace({
   id: 'pickup-east', name: '家長接送／來賓停車格（東）', en: 'Reserved Parking (East)',
   building: '民族路前庭', floor: 1, category: 'outdoor',
   x1: 4.0, x2: 32.0, z1: 50.5, z2: 54.5, height: 2.2,
   priority: 48, overviewLabel: false,
-  desc: '位於大門右側與東側門之間的來賓與家長接送車位，緊鄰亞洲公園南側步道。',
-  route: '民族路校門口東側、亞洲公園正前方。'
+  desc: '提供家長接送與來賓臨時停車。'
 });
 addSpace({
   id: 'carport-east-front', name: '東側車棚與無障礙車位', en: 'East Carport & Accessible Parking',
   building: '民族路前庭', floor: 1, category: 'outdoor',
   x1: 42.0, x2: 73.0, z1: 50.5, z2: 54.5, height: 2.3,
   priority: 40, overviewLabel: false,
-  desc: '東側門旁教職員車棚與無障礙來賓停車格，連結東側牆邊車棚與育樂堂。',
-  route: '從東側門進入右側即可抵達。'
+  desc: '提供教職員停車棚與無障礙停車格。'
 });
 addSpace({
   id: 'europe-park', name: '歐洲公園', en: 'Europe Park',
   building: '五洲花園', floor: 1, category: 'outdoor',
   x1: -46.0, x2: -16.0, z1: 36.0, z2: 48.0, height: 2.0,
   priority: 76, overviewLabel: true,
-  desc: '校門西側草綠庭園「五洲花園」之一，濃密樹蔭、花叢與休憩步道陪伴師生迎向晨光。',
-  route: '進入民族路校門後左手邊（西側前庭），正對前棟南向走廊。'
+  desc: '校園五洲庭園綠地，提供師生課間休憩與自然觀察。'
 });
 addSpace({
   id: 'asia-park', name: '亞洲公園', en: 'Asia Park',
   building: '五洲花園', floor: 1, category: 'outdoor',
   x1: 6.0, x2: 38.0, z1: 36.0, z2: 48.0, height: 2.0,
   priority: 76, overviewLabel: true,
-  desc: '校門東側草綠庭園「五洲花園」之一，與歐洲公園左右呼應，構成開闊友善的前庭迎賓綠帶。',
-  route: '進入民族路校門後右手邊（東側前庭），正對前棟南向走廊。'
+  desc: '校園五洲庭園綠地，提供師生課間休憩與自然觀察。'
 });
 
 // --- B. 前棟行政與教學大樓（3F E-W Building, 走廊朝南面對校門 Z:30.6..32.4, 教室 Z:22.2..30.6） ---
@@ -873,24 +835,23 @@ addSpace({
   id: 'volunteer-center', name: '掃具間／志工中心', en: 'Cleaning Tool Room & Volunteer Center',
   building: '前棟大樓', floor: 1, category: 'admin',
   x1: -45, x2: -33, z1: 22.2, z2: 30.6,
-  desc: '前棟西側一樓空間，兼具校園整潔工具室與家長愛心志工中心功能。',
-  route: '由面朝校門的前棟南側走廊往西走至盡頭即達。'
+  desc: '提供校園整潔用具管理與志工團服務空間。'
 });
 addSpace({
   id: 'smart-classroom', name: '創新智慧教室', en: 'Smart Classroom',
   building: '前棟大樓', floor: 2, category: 'special',
   x1: -45, x2: -33, z1: 22.2, z2: 30.6,
   priority: 62,
-  desc: '配備數位互動教學與智慧載具的創新學習空間，支援分組協作與科技融入課程。',
-  route: '前棟西側樓梯上 2F，南向走廊最西端教室。'
+  phone: '6430',
+  desc: '配備數位互動設備，支援科技融入與分組教學。'
 });
 addSpace({
   id: 'bilingual-room', name: '雙語教室（學習扶助二）', en: 'Bilingual Classroom',
   building: '前棟大樓', floor: 3, category: 'special',
   x1: -45, x2: -33, z1: 22.2, z2: 30.6,
   priority: 64,
-  desc: '前棟 3F 雙語情境教室（115 課表亦作綜合輔導活動與學習扶助二空間），營造沉浸式英語互動學習。',
-  route: '前棟西側樓梯上 3F，南向走廊最西端教室。'
+  phone: '6348',
+  desc: '提供雙語沉浸教學與綜合輔導活動。'
 });
 
 // Bay 2: -33..-22
@@ -899,49 +860,48 @@ addSpace({
   building: '前棟大樓', floor: 1, category: 'admin',
   x1: -33, x2: -22, z1: 22.2, z2: 30.6,
   priority: 68,
-  desc: '提供傷病緊急照護、身高視力體適能健檢與衛生保健諮詢的校園守護站。',
-  route: '從中廊沿面向校門口的南側走廊往西經學務處即達。'
+  phone: '6008',
+  desc: '辦理學生傷病緊急照護、健康檢查與衛生保健。'
 });
 addSpace({
   id: 'hr-accounting', name: '人事室・會計室', en: 'Personnel & Accounting Office',
   building: '前棟大樓', floor: 2, category: 'admin',
   x1: -33, x2: -22, z1: 22.2, z2: 30.6,
   priority: 62,
-  desc: '辦理教職員工任免考核與學校歲計會計業務之行政辦公室，緊鄰校長室西側。',
-  route: '中廊旁樓梯上 2F，沿面向校門的南側走廊經過校長室往西一間。'
+  phone: '人事 6007／會計 6006',
+  desc: '辦理教職員人事任免考核與學校歲計會計業務。'
 });
 addSpace({
   id: 'remedial-1', name: '學習扶助教室(一)', en: 'Remedial Instruction Classroom 1',
-  building: '前棟大樓', floor: 3, category: 'general',
+  building: '前棟大樓', floor: 3, category: 'special',
   x1: -33, x2: -22, z1: 22.2, z2: 30.6,
-  desc: '提供小班差異化教學與學習扶助課程之專用教室。',
-  route: '前棟樓梯上 3F，檔案室西側相鄰教室。'
+  phone: '6349',
+  desc: '進行小班差異化教學與學習扶助課程。'
 });
 
 // Bay 3: -22..-11
 addSpace({
-  id: 'student-affairs', name: '學務處（訓導室）', en: 'Student Affairs Office',
+  id: 'student-affairs', name: '學務處', en: 'Student Affairs Office',
   building: '前棟大樓', floor: 1, category: 'admin',
   x1: -22, x2: -11, z1: 22.2, z2: 30.6,
   priority: 72,
-  desc: '負責學生生活教育、社團活動、體育競賽、衛生環保與品德輔導等業務。',
-  route: '從中廊（川堂）面朝校門的南側走廊往西第一間處室。'
+  phone: '6004、6014、6024',
+  desc: '負責學生生活教育、社團活動、體育衛生與品德輔導。'
 });
 addSpace({
   id: 'principal-office', name: '校長室', en: "Principal's Office",
   building: '前棟大樓', floor: 2, category: 'admin',
   x1: -22, x2: -11, z1: 22.2, z2: 30.6,
   priority: 76, overviewLabel: true,
-  desc: '位於前棟 2F 學務處正上方，居中統籌校務發展與校園接待，南向陽台走廊俯瞰校門前庭。',
-  route: '從中廊旁中央樓梯上 2F，沿面向校門走廊往西第一間即為校長室。'
+  phone: '6002',
+  desc: '綜理校務發展與行政統籌。'
 });
 addSpace({
   id: 'archive-room', name: '檔案室', en: 'Archive / File Room',
   building: '前棟大樓', floor: 3, category: 'admin',
   x1: -22, x2: -11, z1: 22.2, z2: 30.6,
   priority: 56,
-  desc: '典藏校史文物與行政重要公文檔案之空間，位於前棟 3F 校長室正上方。',
-  route: '從中廊旁中央樓梯上 3F 往西第一間。'
+  desc: '存放學校行政公文與校史檔案。'
 });
 
 // Bay 4: -11..1 (川堂)
@@ -950,8 +910,7 @@ addSpace({
   building: '前棟大樓', floor: 1, category: 'admin',
   x1: -11, x2: 1, z1: 22.2, z2: 30.6,
   priority: 80, overviewLabel: true,
-  desc: '校園南北中軸門戶！前方是面向校門口的開闊走廊，穿過挑高柱廊即可望見勤毅樓與中庭花園。',
-  route: '從民族路校門口直行迎賓大道即進入一樓中廊（川堂）。'
+  desc: '校園南北中軸穿堂與公布欄廣場。'
 });
 
 // Bay 5: 1..11
@@ -960,22 +919,20 @@ addSpace({
   building: '前棟大樓', floor: 1, category: 'admin',
   x1: 1, x2: 11, z1: 22.2, z2: 30.6,
   priority: 72,
-  desc: '掌理校園硬體修繕、採購招標、出納及場地設施維護等行政事務。',
-  route: '中廊（川堂）1F 沿南向走廊往東第一間處室。'
+  phone: '6001、6010、6011、6030、6088',
+  desc: '掌理校園營繕工程、採購出納、文書檔案與場地維護。'
 });
 addSpace({
   id: 'room-307', name: '307 教室', en: 'Classroom 307',
   building: '前棟大樓', floor: 2, category: 'general',
   x1: 1, x2: 11, z1: 22.2, z2: 30.6,
-  desc: '九年級 307 班教室，位於前棟 2F 總務處上方，走廊面向民族路前庭，採光通風佳。',
-  route: '中廊旁樓梯上 2F 沿南向走廊往東第一間教室。'
+  desc: '九年級 307 班教室。'
 });
 addSpace({
   id: 'room-305', name: '305 教室', en: 'Classroom 305',
   building: '前棟大樓', floor: 3, category: 'general',
   x1: 1, x2: 11, z1: 22.2, z2: 30.6,
-  desc: '九年級 305 班教室，位於前棟 3F 中廊東側第一間。',
-  route: '中廊旁樓梯上 3F 沿南向走廊往東第一間教室。'
+  desc: '九年級 305 班教室。'
 });
 
 // Bay 6: 11..21
@@ -984,22 +941,20 @@ addSpace({
   building: '前棟大樓', floor: 1, category: 'admin',
   x1: 11, x2: 21, z1: 22.2, z2: 30.6,
   priority: 72,
-  desc: '辦理課程編排、註冊成績、段考測驗、教學設備與升學進路等核心教務。',
-  route: '中廊 1F 沿面向校門的南側走廊往東經過總務處即為教務處。'
+  phone: '6003、6013、6053、6063',
+  desc: '辦理課程教學、註冊成績、評量試務與教學設備業務。'
 });
 addSpace({
   id: 'room-308', name: '308 教室', en: 'Classroom 308',
   building: '前棟大樓', floor: 2, category: 'general',
   x1: 11, x2: 21, z1: 22.2, z2: 30.6,
-  desc: '九年級 308 班教室，位於前棟 2F 教務處正上方。',
-  route: '前棟 2F 南向走廊往東第二間教室。'
+  desc: '九年級 308 班教室。'
 });
 addSpace({
   id: 'room-304', name: '304 教室', en: 'Classroom 304',
   building: '前棟大樓', floor: 3, category: 'general',
   x1: 11, x2: 21, z1: 22.2, z2: 30.6,
-  desc: '九年級 304 班教室，位於前棟 3F 305 班與 302 班之間。',
-  route: '前棟 3F 南向走廊往東第二間教室。'
+  desc: '九年級 304 班教室。'
 });
 
 // Bay 7: 21..31
@@ -1008,22 +963,19 @@ addSpace({
   building: '前棟大樓', floor: 1, category: 'admin',
   x1: 21, x2: 31, z1: 22.2, z2: 30.6,
   priority: 58,
-  desc: '家長委員會與校方溝通協調、支援校慶與教育活動之辦公基地。',
-  route: '前棟 1F 教務處東側相鄰空間。'
+  desc: '家長委員會聯繫校務與推動親師合作空間。'
 });
 addSpace({
   id: 'room-309', name: '309 教室', en: 'Classroom 309',
   building: '前棟大樓', floor: 2, category: 'general',
   x1: 21, x2: 31, z1: 22.2, z2: 30.6,
-  desc: '九年級 309 班教室，鄰近前棟東側樓梯。',
-  route: '前棟東側樓梯上 2F 往西第一間。'
+  desc: '九年級 309 班教室。'
 });
 addSpace({
   id: 'room-302', name: '302 教室', en: 'Classroom 302',
   building: '前棟大樓', floor: 3, category: 'general',
   x1: 21, x2: 31, z1: 22.2, z2: 30.6,
-  desc: '九年級 302 班教室，鄰近前棟東側樓梯。',
-  route: '前棟東側樓梯上 3F 往西第一間。'
+  desc: '九年級 302 班教室。'
 });
 
 // Bay 9: 37..46 (East of stairs/WC)
@@ -1032,24 +984,24 @@ addSpace({
   building: '前棟大樓', floor: 1, category: 'admin',
   x1: 37, x2: 46, z1: 22.2, z2: 30.6,
   priority: 66,
-  desc: '員生消費合作社，提供文具、校服與輕食飲品服務，東側設有無障礙坡道，往北即接大洋洲公園與育樂堂西側主入口。',
-  route: '前棟 1F 最東端，沿亞洲公園北側走道可直達。'
+  phone: '6020',
+  desc: '提供師生文具用品、校服與餐飲服務。'
 });
 addSpace({
   id: 'tech-room', name: '科技教室', en: 'Science & Technology Classroom',
   building: '前棟大樓', floor: 2, category: 'special',
   x1: 37, x2: 46, z1: 22.2, z2: 30.6,
   priority: 60,
-  desc: '資訊與新興科技教學教室，進行運算思維、機電整合與程式實作。',
-  route: '前棟東側樓梯上 2F 往東即達。'
+  phone: '6048',
+  desc: '進行資訊運算思維、程式設計與機電整合實作。'
 });
 addSpace({
   id: 'living-tech-laser', name: '生科教室（雷雕）', en: 'Living Tech Lab (Laser Cutting)',
   building: '前棟大樓', floor: 3, category: 'special',
   x1: 37, x2: 46, z1: 22.2, z2: 30.6,
   priority: 65,
-  desc: '生活科技創客工坊，配置雷射切割機與木工設計工具，培養動手實作能力。',
-  route: '前棟東側樓梯上 3F 往東即達。'
+  phone: '6049',
+  desc: '配備雷射切割機與木工機具之生活科技實作工坊。'
 });
 
 // --- C. 西側輔導與電腦資訊棟（2F N-S Building, X:-46..-37.5, Z:-7.0..21.0） ---
@@ -1058,64 +1010,61 @@ addSpace({
   building: '西側資訊輔導棟', floor: 1, category: 'admin',
   x1: -46, x2: -37.5, z1: 14.2, z2: 18.5,
   priority: 52,
-  desc: '安靜隱密的個別心理諮商室，提供學生安心傾訴與情緒支持空間。',
-  route: '前棟西側北行轉入西側棟 1F 南端。'
+  desc: '提供學生個別心理諮商與晤談。'
 });
 addSpace({
   id: 'counselors-office', name: '輔導室（專輔辦公室）', en: 'Counseling Office',
   building: '西側資訊輔導棟', floor: 1, category: 'admin',
   x1: -46, x2: -37.5, z1: 8.5, z2: 14.2,
   priority: 66,
-  desc: '辦理生涯發展、心理輔導、特教業務與親師溝通之輔導行政中樞。',
-  route: '西側棟 1F 面對美洲花園西側。'
+  phone: '6005、6015、6025、6055',
+  desc: '辦理學生心理輔導、生涯發展、特教業務與專輔晤談。'
 });
 addSpace({
   id: 'group-counseling', name: '團輔室', en: 'Group Counseling Room',
   building: '西側資訊輔導棟', floor: 1, category: 'admin',
   x1: -46, x2: -37.5, z1: 3.5, z2: 8.5,
   priority: 54,
-  desc: '團體輔導活動與班級人際成長課程專用教室。',
-  route: '西側棟 1F 輔導室北側相鄰。'
+  desc: '進行團體輔導與人際成長課程。'
 });
 addSpace({
   id: 'book-stack', name: '書庫', en: 'Book Storage',
   building: '西側資訊輔導棟', floor: 1, category: 'special',
   x1: -46, x2: -37.5, z1: -1.5, z2: 3.5,
   priority: 45,
-  desc: '典藏班級共讀書箱與教材教具的圖書典藏室，緊鄰圖書室。',
-  route: '西側棟 1F 北段，圖書室南側。'
+  desc: '典藏共讀書箱與圖書教材。'
 });
 addSpace({
   id: 'library-room', name: '圖書室', en: 'School Library',
   building: '西側資訊輔導棟', floor: 1, category: 'special',
   x1: -46, x2: -37.5, z1: -7.0, z2: -1.5,
   priority: 64,
-  desc: '提供多元館藏借閱與閱讀推廣活動，與西北棟靜思書軒及閱覽室共同組成閱讀聚落。',
-  route: '西側棟 1F 最北端，轉角即連接靜思書軒。'
+  phone: '6031',
+  desc: '提供圖書借閱與閱讀推廣活動。'
 });
 addSpace({
   id: 'computer-room-1', name: '電腦教室 1', en: 'Computer Classroom 1',
   building: '西側資訊輔導棟', floor: 2, category: 'special',
   x1: -46, x2: -37.5, z1: 8.5, z2: 18.5,
   priority: 64,
-  desc: '資訊科技教學與線上評量使用之電腦教室（一），位於西側棟 2F 南段。',
-  route: '西側棟南側樓梯上 2F 即達。'
+  phone: '6029',
+  desc: '配備個人電腦，供資訊科技課程與數位評量使用。'
 });
 addSpace({
   id: 'server-room', name: '電腦機房', en: 'Computer Server Room',
   building: '西側資訊輔導棟', floor: 2, category: 'special',
   x1: -46, x2: -37.5, z1: 3.5, z2: 8.5,
   priority: 44,
-  desc: '全校網路核心與資訊主機機房，夾於兩間電腦教室之間。',
-  route: '西側棟 2F 中段。'
+  phone: '6028',
+  desc: '管理校園網路核心與伺服器主機設備。'
 });
 addSpace({
   id: 'computer-room-2', name: '電腦教室 2', en: 'Computer Classroom 2',
   building: '西側資訊輔導棟', floor: 2, category: 'special',
   x1: -46, x2: -37.5, z1: -7.0, z2: 3.5,
   priority: 64,
-  desc: '第二間教學電腦教室（二），支援資訊課程、數位創作與檢定測驗。',
-  route: '西側棟 2F 北段。'
+  phone: '6028',
+  desc: '配備個人電腦，供資訊科技課程與數位評量使用。'
 });
 
 // --- D. 西北靜思閱覽棟（3F E-W Building, X:-46..-16, Z:-17.0..-9.5） ---
@@ -1124,45 +1073,41 @@ addSpace({
   building: '西北靜思閱覽棟', floor: 1, category: 'special',
   x1: -38, x2: -27, z1: -17.0, z2: -9.5,
   priority: 66,
-  desc: '溫馨沉靜的人文閱讀書軒，鋪設木質溫潤氛圍，提供師生課間閱讀與心靈沈澱。',
-  route: '美洲花園北側花架下走廊進入，1F 西側空間。'
+  desc: '提供師生靜心閱讀與人文交流空間。'
 });
 addSpace({
   id: 'reading-room', name: '閱覽室（瑞興書房）', en: 'Reading Room',
   building: '西北靜思閱覽棟', floor: 1, category: 'special',
   x1: -27, x2: -16, z1: -17.0, z2: -9.5,
   priority: 62,
-  desc: '寬敞自習與班級閱讀教學空間（瑞興書房），鄰近勤毅樓與花架。',
-  route: '美洲花園北側 1F 東側空間。'
+  phone: '6312、6031',
+  desc: '提供班級閱讀課程與學生自習閱覽。'
 });
 addSpace({
   id: 'room-209', name: '209 教室', en: 'Classroom 209',
   building: '西北靜思閱覽棟', floor: 2, category: 'general',
   x1: -38, x2: -27, z1: -17.0, z2: -9.5,
-  desc: '八年級 209 班教室，位於靜思書軒正上方 2F，窗外即是花架與操場綠意。',
-  route: '西北棟西側樓梯上 2F 第一間教室。'
+  desc: '八年級 209 班教室。'
 });
 addSpace({
   id: 'room-109', name: '109 教室', en: 'Classroom 109',
   building: '西北靜思閱覽棟', floor: 2, category: 'general',
   x1: -27, x2: -16, z1: -17.0, z2: -9.5,
-  desc: '七年級 109 班教室，位於閱覽室正上方 2F。',
-  route: '西北棟 2F 經過 209 班即達。'
+  desc: '七年級 109 班教室。'
 });
 addSpace({
   id: 'art-multipurpose', name: '美術多功能教室', en: 'Multi-purpose Art Classroom',
   building: '西北靜思閱覽棟', floor: 3, category: 'special',
   x1: -38, x2: -27, z1: -17.0, z2: -9.5,
   priority: 58,
-  desc: '複合式藝術創作與多媒體展覽教室，北側面向花架與操場跑道。',
-  route: '西北棟樓梯上 3F 第一間教室。'
+  phone: '6211',
+  desc: '提供藝術創作、多媒體教學與作品展示。'
 });
 addSpace({
   id: 'room-207', name: '207 教室', en: 'Classroom 207',
   building: '西北靜思閱覽棟', floor: 3, category: 'general',
   x1: -27, x2: -16, z1: -17.0, z2: -9.5,
-  desc: '八年級 207 班教室，位於西北棟 3F 東側。',
-  route: '西北棟 3F 經過美術多功能教室即達。'
+  desc: '八年級 207 班教室。'
 });
 // --- E. 中軸勤毅樓（3F N-S Building, X:-10.5..-1.5, Z:-17.0..21.5） ---
 // 1F Homeroom Teachers' Office spans Z: 10.5..21.5
@@ -1171,37 +1116,34 @@ addSpace({
   building: '勤毅樓', floor: 1, category: 'admin',
   x1: -10.5, x2: -1.5, z1: 10.5, z2: 21.5,
   priority: 74,
-  desc: '位於勤毅樓 1F 中軸核心的大導師室，各班導師辦公、批改作業與關懷學生的溫暖據點。',
-  route: '通過川堂往北直走，右手邊即是勤毅樓 1F 大導師室。'
+  phone: '6012、6016',
+  desc: '各班導師辦公、備課與班級事務處理空間。'
 });
 addSpace({
   id: 'room-301', name: '301 教室', en: 'Classroom 301',
   building: '勤毅樓', floor: 1, category: 'general',
   x1: -10.5, x2: -1.5, z1: 4.8, z2: 10.5,
-  desc: '九年級 301 班教室，位於勤毅樓 1F 中段，進出操場與川堂都十分便利。',
-  route: '沿勤毅樓 1F 走廊經導師室往北第一間。'
+  desc: '九年級 301 班教室。'
 });
 addSpace({
   id: 'room-303', name: '303 教室', en: 'Classroom 303',
   building: '勤毅樓', floor: 1, category: 'general',
   x1: -10.5, x2: -1.5, z1: -1.0, z2: 4.8,
-  desc: '九年級 303 班教室，東臨非洲花園綠景。',
-  route: '勤毅樓 1F 走廊中北段。'
+  desc: '九年級 303 班教室。'
 });
 addSpace({
   id: 'room-306', name: '306 教室', en: 'Classroom 306',
   building: '勤毅樓', floor: 1, category: 'general',
   x1: -10.5, x2: -1.5, z1: -6.8, z2: -1.0,
-  desc: '九年級 306 班教室，緊鄰勤毅樓北側電梯與樓梯間。',
-  route: '勤毅樓 1F 走廊北段樓梯旁。'
+  desc: '九年級 306 班教室。'
 });
 addSpace({
   id: 'art-room-1', name: '美術專科教室 1', en: 'Art Classroom 1',
   building: '勤毅樓', floor: 1, category: 'special',
   x1: -10.5, x2: -1.5, z1: -17.0, z2: -10.2,
   priority: 56,
-  desc: '美術教學與水彩素描創作空間，位於勤毅樓 1F 最北端，面向司令台。',
-  route: '勤毅樓 1F 通過北側樓梯後最北間。'
+  phone: '6038',
+  desc: '提供繪畫、平面設計與美術創作教學。'
 });
 
 // 勤毅樓 2F
@@ -1209,102 +1151,96 @@ addSpace({
   id: 'room-201', name: '201 教室', en: 'Classroom 201',
   building: '勤毅樓', floor: 2, category: 'general',
   x1: -10.5, x2: -1.5, z1: 16.0, z2: 21.5,
-  desc: '八年級 201 班教室，位於勤毅樓 2F 最南端（異想教室 C 正下方）。',
-  route: '川堂樓梯上 2F 轉入勤毅樓第一間。'
+  desc: '八年級 201 班教室。'
 });
 addSpace({
   id: 'room-202', name: '202 教室', en: 'Classroom 202',
   building: '勤毅樓', floor: 2, category: 'general',
   x1: -10.5, x2: -1.5, z1: 10.5, z2: 16.0,
-  desc: '八年級 202 班教室，位於勤毅樓 2F 南段。',
-  route: '勤毅樓 2F 由南往北第二間。'
+  desc: '八年級 202 班教室。'
 });
 addSpace({
   id: 'room-203', name: '203 教室', en: 'Classroom 203',
   building: '勤毅樓', floor: 2, category: 'general',
   x1: -10.5, x2: -1.5, z1: 4.8, z2: 10.5,
-  desc: '八年級 203 班教室，位於勤毅樓 2F 中段。',
-  route: '勤毅樓 2F 由南往北第三間。'
+  desc: '八年級 203 班教室。'
 });
 addSpace({
   id: 'room-204', name: '204 教室', en: 'Classroom 204',
   building: '勤毅樓', floor: 2, category: 'general',
   x1: -10.5, x2: -1.5, z1: -1.0, z2: 4.8,
-  desc: '八年級 204 班教室，夾於美洲與非洲花園中軸上空。',
-  route: '勤毅樓 2F 中北段。'
+  desc: '八年級 204 班教室。'
 });
 addSpace({
   id: 'room-311', name: '311 教室', en: 'Classroom 311',
   building: '勤毅樓', floor: 2, category: 'general',
   x1: -10.5, x2: -1.5, z1: -6.8, z2: -1.0,
-  desc: '九年級 311 班教室，緊鄰勤毅樓 2F 北側電梯與樓梯。',
-  route: '勤毅樓 2F 北側樓梯旁。'
+  desc: '九年級 311 班教室。'
 });
 addSpace({
   id: 'art-room-2', name: '美術專科教室 2', en: 'Art Classroom 2',
   building: '勤毅樓', floor: 2, category: 'special',
   x1: -10.5, x2: -1.5, z1: -17.0, z2: -10.2,
   priority: 56,
-  desc: '立體造型與平面設計美術專科教室，位於勤毅樓 2F 北端。',
-  route: '勤毅樓北側樓梯上 2F 往北即達。'
+  phone: '6039',
+  desc: '提供立體造型與平面設計美術教學。'
 });
 
-// 勤毅樓 3F (特教亮點：異想教室 C / M / E / L)
+// 勤毅樓 3F (異想教室 C / M / E / L)
 addSpace({
   id: 'spedu-c', name: '異想教室 C', en: 'Enchanted Learning Classroom C',
   building: '勤毅樓', floor: 3, category: 'special',
   x1: -10.5, x2: -1.5, z1: 16.0, z2: 21.5,
-  priority: 95,
-  desc: 'Sinny Spedu Labs 特教核心教室（C 室，84.55 m²）：配備 75 吋觸控大螢幕與互動學習站，專注個別化教學與生活實作。',
-  route: '從中廊（川堂）旁樓梯或勤毅樓無障礙電梯上 3F，最南端第一間即為異想教室 C。'
+  priority: 62,
+  phone: '6033',
+  desc: '配備 75 吋觸控大螢幕與互動學習站，專注個別化教學與生活實作。'
 });
 addSpace({
   id: 'spedu-m', name: '異想教室 M', en: 'Enchanted Learning Classroom M',
   building: '勤毅樓', floor: 3, category: 'special',
   x1: -10.5, x2: -1.5, z1: 13.25, z2: 16.0,
-  priority: 93,
-  desc: 'Sinny Spedu Labs 特教分組空間（M 室，44 m²）：主打小組合作學習、英語與生活情境對話演練。',
-  route: '勤毅樓 3F 由南往北緊接在異想教室 C 北側。'
+  priority: 62,
+  phone: '6034',
+  desc: '資源班分組教室，支援小組合作學習與情境對話演練。'
 });
 addSpace({
   id: 'spedu-l', name: '異想教室 L', en: 'Enchanted Learning Classroom L',
   building: '勤毅樓', floor: 3, category: 'special',
   x1: -10.5, x2: -1.5, z1: 10.5, z2: 13.25,
-  priority: 93,
-  desc: 'Sinny Spedu Labs 特教分組空間（L 室，40.55 m²）：支援個別化評量、閱讀策略與心評晤談。',
-  route: '勤毅樓 3F 緊鄰異想教室 M 北側。'
+  priority: 62,
+  phone: '6234',
+  desc: '資源班分組教室，支援個別化評量、閱讀策略與心評晤談。'
 });
 addSpace({
   id: 'spedu-e', name: '異想教室 E', en: 'Enchanted Learning Classroom E',
   building: '勤毅樓', floor: 3, category: 'special',
   x1: -10.5, x2: -1.5, z1: 4.8, z2: 10.5,
-  priority: 94,
-  desc: 'Sinny Spedu Labs 數位互動教室（E 室）：結合 E-City 實境互動教材、觸控大電視與多元適性課程。',
-  route: '勤毅樓 3F 中段，位於異想教室 L 北側相鄰。'
+  priority: 62,
+  phone: '6035',
+  desc: '資源班數位互動教室，配備觸控大電視與多元適性教學設備。'
 });
 addSpace({
   id: 'scout-remedial', name: '學習扶助／童軍教室', en: 'Remedial & Scout Training Classroom',
   building: '勤毅樓', floor: 3, category: 'special',
   x1: -10.5, x2: -1.5, z1: -1.0, z2: 4.8,
   priority: 58,
-  desc: '兼作學習扶助與童軍綜合技能訓練教室，空間彈性寬敞。',
-  route: '勤毅樓 3F 中北段，異想教室 E 往北一間。'
+  desc: '供學習扶助與童軍技能訓練課程使用。'
 });
 addSpace({
   id: 'calligraphy-reading', name: '書法閱覽室', en: 'Calligraphy & Reading Room',
   building: '勤毅樓', floor: 3, category: 'special',
   x1: -10.5, x2: -1.5, z1: -6.8, z2: -1.0,
   priority: 62,
-  desc: '結合傳統書法美學與靜心閱讀的專科教室，緊鄰勤毅樓 3F 電梯口。',
-  route: '搭勤毅樓無障礙電梯至 3F 出門南側第一間。'
+  phone: '6433',
+  desc: '提供書法美學教學與閱讀活動。'
 });
 addSpace({
   id: 'art-room-3', name: '美術專科教室 3', en: 'Art Classroom 3',
   building: '勤毅樓', floor: 3, category: 'special',
   x1: -10.5, x2: -1.5, z1: -17.0, z2: -10.2,
   priority: 56,
-  desc: '勤毅樓 3F 北端美術專科教室，窗景直面司令台與紅色跑道操場。',
-  route: '勤毅樓北側樓梯或電梯上 3F 往北即達。'
+  phone: '6040',
+  desc: '提供素描繪畫與藝術創作課程教學。'
 });
 
 // --- F. 中北專任與小導師室棟（3F E-W Building, X:2.5..27.5, Z:-17.0..-9.5） ---
@@ -1313,44 +1249,40 @@ addSpace({
   building: '中北教學棟', floor: 1, category: 'admin',
   x1: 2.5, x2: 13.5, z1: -17.0, z2: -9.5,
   priority: 62,
-  desc: '各領域專任教師備課與研討辦公空間，面對非洲花園北側。',
-  route: '沿非洲花園西側北上至中北棟 1F 西室。'
+  phone: '6019、6119',
+  desc: '各領域專任教師備課與教學研討辦公室。'
 });
 addSpace({
   id: 'small-homeroom', name: '小導師室', en: "Homeroom Teachers' Office (North)",
   building: '中北教學棟', floor: 1, category: 'admin',
   x1: 16.5, x2: 27.5, z1: -17.0, z2: -9.5,
   priority: 60,
-  desc: '鄰近一年級大樓之導師辦公空間，便於就近照看學生生活常規。',
-  route: '中北棟 1F 過中央樓梯東側。'
+  phone: '6017、6018',
+  desc: '導師辦公、備課與學生輔導空間。'
 });
 addSpace({
   id: 'room-108', name: '108 教室', en: 'Classroom 108',
   building: '中北教學棟', floor: 2, category: 'general',
   x1: 2.5, x2: 13.5, z1: -17.0, z2: -9.5,
-  desc: '七年級 108 班教室，位於專任室正上方 2F，面向非洲花園。',
-  route: '中北棟中央樓梯上 2F 西側。'
+  desc: '七年級 108 班教室。'
 });
 addSpace({
   id: 'room-310', name: '310 教室', en: 'Classroom 310',
   building: '中北教學棟', floor: 2, category: 'general',
   x1: 16.5, x2: 27.5, z1: -17.0, z2: -9.5,
-  desc: '九年級 310 班教室，位於小導師室正上方 2F。',
-  route: '中北棟中央樓梯上 2F 東側。'
+  desc: '九年級 310 班教室。'
 });
 addSpace({
   id: 'room-208', name: '208 教室', en: 'Classroom 208',
   building: '中北教學棟', floor: 3, category: 'general',
   x1: 2.5, x2: 13.5, z1: -17.0, z2: -9.5,
-  desc: '八年級 208 班教室，位於中北棟 3F 西側，視野開闊望見操場。',
-  route: '中北棟中央樓梯上 3F 西側。'
+  desc: '八年級 208 班教室。'
 });
 addSpace({
   id: 'room-206', name: '206 教室', en: 'Classroom 206',
   building: '中北教學棟', floor: 3, category: 'general',
   x1: 16.5, x2: 27.5, z1: -17.0, z2: -9.5,
-  desc: '八年級 206 班教室，位於中北棟 3F 東側。',
-  route: '中北棟中央樓梯上 3F 東側。'
+  desc: '八年級 206 班教室。'
 });
 
 // --- G. 東側實驗室與一年級棟（3F N-S Building, X:30.5..39.5, Z:-17.0..21.5） ---
@@ -1360,39 +1292,36 @@ addSpace({
   building: '東側教學實驗棟', floor: 1, category: 'special',
   x1: 30.5, x2: 39.5, z1: 8.0, z2: 21.5,
   priority: 68,
-  desc: '雙開間寬敞生物實驗室，配備顯微鏡與生命科學實驗台，東臨大洋洲公園與魚菜共生農場。',
-  route: '前棟 1F 往東至家長會辦公室後轉北即達。'
+  phone: '6068',
+  desc: '配備顯微鏡與實驗台，進行生物觀察與實驗。'
 });
 addSpace({
   id: 'english-broadcast', name: '英聽直播教室', en: 'English Listening Broadcast Room',
   building: '東側教學實驗棟', floor: 1, category: 'special',
   x1: 30.5, x2: 39.5, z1: 4.4, z2: 8.0,
   priority: 62,
-  desc: '全校英語聽力廣播與數位直播教學控制室，位於東側棟 1F 中段。',
-  route: '東側棟 1F 生物實驗室北側相鄰。'
+  phone: '6069',
+  desc: '配備聽力廣播與直播系統，供英語聽力與遠距教學。'
 });
 addSpace({
   id: 'video-conf', name: '視訊交流教室', en: 'Video Conference Classroom',
   building: '東側教學實驗棟', floor: 1, category: 'special',
   x1: 30.5, x2: 39.5, z1: 0.8, z2: 4.4,
   priority: 62,
-  desc: '跨校共學與國際視訊交流專用教室，配置遠距視訊與麥克風系統。',
-  route: '東側棟 1F 英聽直播教室北側、廁所樓梯南側。'
+  desc: '配備遠距視訊系統，供跨校共學與國際交流使用。'
 });
 addSpace({
   id: 'room-101', name: '101 教室', en: 'Classroom 101',
   building: '東側教學實驗棟', floor: 1, category: 'general',
   x1: 30.5, x2: 39.5, z1: -11.0, z2: -4.8,
-  desc: '七年級 101 班教室，位於東側棟 1F 北段，一樓進出超方便。',
-  route: '東側棟 1F 過樓梯往北第一間教室。'
+  desc: '七年級 101 班教室。'
 });
 addSpace({
   id: 'storage-east', name: '儲藏室', en: 'Storage Room',
   building: '東側教學實驗棟', floor: 1, category: 'admin',
   x1: 30.5, x2: 39.5, z1: -17.0, z2: -11.0,
   priority: 40,
-  desc: '器材與活動用品儲藏室，位於東側棟 1F 最北端。',
-  route: '東側棟 1F 101 班教室北側。'
+  desc: '存放教學器材與校園活動物資。'
 });
 
 // East N-S 2F (102, 103, 104, 105, 106)
@@ -1400,36 +1329,31 @@ addSpace({
   id: 'room-102', name: '102 教室', en: 'Classroom 102',
   building: '東側教學實驗棟', floor: 2, category: 'general',
   x1: 30.5, x2: 39.5, z1: 14.5, z2: 21.5,
-  desc: '七年級 102 班教室，位於東側棟 2F 最南端，鄰近前棟 2F 轉角。',
-  route: '前棟東側樓梯上 2F 轉北第一間教室。'
+  desc: '七年級 102 班教室。'
 });
 addSpace({
   id: 'room-103', name: '103 教室', en: 'Classroom 103',
   building: '東側教學實驗棟', floor: 2, category: 'general',
   x1: 30.5, x2: 39.5, z1: 8.0, z2: 14.5,
-  desc: '七年級 103 班教室，面對非洲花園東側。',
-  route: '東側棟 2F 由南往北第二間。'
+  desc: '七年級 103 班教室。'
 });
 addSpace({
   id: 'room-104', name: '104 教室', en: 'Classroom 104',
   building: '東側教學實驗棟', floor: 2, category: 'general',
   x1: 30.5, x2: 39.5, z1: 0.8, z2: 8.0,
-  desc: '七年級 104 班教室，位於東側棟 2F 中段樓梯旁。',
-  route: '東側棟中央樓梯上 2F 南側第一間。'
+  desc: '七年級 104 班教室。'
 });
 addSpace({
   id: 'room-105', name: '105 教室', en: 'Classroom 105',
   building: '東側教學實驗棟', floor: 2, category: 'general',
   x1: 30.5, x2: 39.5, z1: -11.0, z2: -4.8,
-  desc: '七年級 105 班教室，位於東側棟 2F 樓梯北側。',
-  route: '東側棟中央樓梯上 2F 北側第一間。'
+  desc: '七年級 105 班教室。'
 });
 addSpace({
   id: 'room-106', name: '106 教室', en: 'Classroom 106',
   building: '東側教學實驗棟', floor: 2, category: 'general',
   x1: 30.5, x2: 39.5, z1: -17.0, z2: -11.0,
-  desc: '七年級 106 班教室，位於東側棟 2F 最北端。',
-  route: '東側棟 2F 北段最北間。'
+  desc: '七年級 106 班教室。'
 });
 
 // East N-S 3F (Physics/Chem Lab, Earth Science, 107, 205)
@@ -1438,30 +1362,27 @@ addSpace({
   building: '東側教學實驗棟', floor: 3, category: 'special',
   x1: 30.5, x2: 39.5, z1: 8.0, z2: 21.5,
   priority: 68,
-  desc: '雙開間物理與化學實驗室，備有實驗水槽、通風與科學探究器材。',
-  route: '前棟東側樓梯上 3F 轉北即達。'
+  phone: '6036',
+  desc: '配備理化實驗桌與科學探究器材。'
 });
 addSpace({
   id: 'earth-science-lab', name: '地科實驗室', en: 'Earth Science Classroom',
   building: '東側教學實驗棟', floor: 3, category: 'special',
   x1: 30.5, x2: 39.5, z1: 0.8, z2: 8.0,
   priority: 62,
-  desc: '地球科學專科教室，展示岩石礦物標本、天文儀器與氣象教學模型。',
-  route: '東側棟 3F 樓梯南側第一間。'
+  desc: '展示岩石礦物標本與天文氣象教具之地球科學教室。'
 });
 addSpace({
   id: 'room-107', name: '107 教室', en: 'Classroom 107',
   building: '東側教學實驗棟', floor: 3, category: 'general',
   x1: 30.5, x2: 39.5, z1: -11.0, z2: -4.8,
-  desc: '七年級 107 班教室，位於東側棟 3F 北段。',
-  route: '東側棟中央樓梯上 3F 北側第一間。'
+  desc: '七年級 107 班教室。'
 });
 addSpace({
   id: 'room-205', name: '205 教室', en: 'Classroom 205',
   building: '東側教學實驗棟', floor: 3, category: 'general',
   x1: 30.5, x2: 39.5, z1: -17.0, z2: -11.0,
-  desc: '八年級 205 班教室，位於東側棟 3F 最北端，可遠眺童軍野炊區與操場。',
-  route: '東側棟 3F 北段最北間。'
+  desc: '八年級 205 班教室。'
 });
 
 // --- H. 五洲花園內庭與東側藝能／育樂堂區 ---
@@ -1470,24 +1391,21 @@ addSpace({
   building: '五洲花園', floor: 1, category: 'outdoor',
   x1: -33.5, x2: -14.0, z1: -1.5, z2: 19.5, height: 2.0,
   priority: 76, overviewLabel: true,
-  desc: '西側內庭「美洲花園」，草坪與幾何樹叢環抱，串聯前棟、輔導電腦棟與勤毅樓的生態綠洲。',
-  route: '由中廊往西走或勤毅樓西側走廊即可走入。'
+  desc: '校園五洲庭園綠地，提供師生課間休憩與自然觀察。'
 });
 addSpace({
   id: 'africa-garden', name: '非洲花園', en: 'Africa Garden',
   building: '五洲花園', floor: 1, category: 'outdoor',
   x1: 3.0, x2: 27.0, z1: -5.0, z2: 19.5, height: 2.0,
   priority: 76, overviewLabel: true,
-  desc: '東側內庭「非洲花園」，十字幾何花園步道優雅對稱，是勤毅樓與東側一年級棟之間的課間休憩中庭。',
-  route: '由中廊（川堂）直行右側即可進入非洲花園。'
+  desc: '校園五洲庭園綠地，提供師生課間休憩與自然觀察。'
 });
 addSpace({
   id: 'oceania-park', name: '大洋洲公園（魚菜共生）', en: 'Oceania Park & Aquaponics Farm',
   building: '五洲花園', floor: 1, category: 'outdoor',
   x1: 42.5, x2: 50.0, z1: 5.5, z2: 21.5, height: 2.0,
   priority: 74, overviewLabel: true,
-  desc: '校園東側「大洋洲公園」，內設生態魚菜共生農場，正對育樂堂西側主入口，是師生日常通行與食農教學最常經過的綠意廊道。',
-  route: '由合作社旁通道往北即可見魚菜共生農場，右側即為育樂堂主要大門。'
+  desc: '校園五洲庭園之一，設有魚菜共生生態農場供食農教學。'
 });
 
 // 東北藝能與音樂專科大樓（4F E-W Building, X:53..79, Z:-16.0..-7.5）
@@ -1496,64 +1414,64 @@ addSpace({
   building: '東北藝能大樓', floor: 1, category: 'special',
   x1: 53.0, x2: 64.5, z1: -16.0, z2: -7.5,
   priority: 58,
-  desc: '1F 工藝與生活科技(二)手作教室，配備實作工作桌與安全機具。',
-  route: '育樂堂北側經過餐飲大樓即達藝能大樓 1F 西室。'
+  phone: '6050',
+  desc: '配備木工與手作機具之生活科技實作教室。'
 });
 addSpace({
   id: 'pe-weight-room', name: '體育組・重訓室', en: 'PE Section & Weight Training Room',
   building: '東北藝能大樓', floor: 1, category: 'admin',
   x1: 67.5, x2: 79.0, z1: -16.0, z2: -7.5,
   priority: 56,
-  desc: '體育組辦公室與體能重量訓練室，就近支援操場與體育團隊訓練。',
-  route: '藝能大樓 1F 東側空間。'
+  phone: '6021、6221',
+  desc: '辦理全校體育業務並配備體能重量訓練器材。'
 });
 addSpace({
-  id: 'music-room-2f', name: '音樂教室（2F）', en: 'Music Classroom 2F',
+  id: 'music-room-2f', name: '音樂教室', en: 'Music Classroom 2F',
   building: '東北藝能大樓', floor: 2, category: 'special',
   x1: 53.0, x2: 64.5, z1: -16.0, z2: -7.5,
   priority: 56,
-  desc: '聲學隔音完善之音樂專科教室，供直笛、合唱與音樂欣賞課程使用。',
-  route: '藝能大樓樓梯上 2F 西側。'
+  phone: '6044',
+  desc: '配備音響與樂器，供音樂欣賞、合唱與合奏教學。'
 });
 addSpace({
   id: 'home-econ-room', name: '家政教室', en: 'Home Economics Classroom',
   building: '東北藝能大樓', floor: 2, category: 'special',
   x1: 67.5, x2: 79.0, z1: -16.0, z2: -7.5,
   priority: 62,
-  desc: '配備烹飪灶台與縫紉設備的家政實習教室，培養生活自理與料理美感。',
-  route: '藝能大樓樓梯上 2F 東側。'
+  phone: '6043',
+  desc: '配備烹飪料理台與縫紉設備之家政實習教室。'
 });
 addSpace({
   id: 'performing-arts', name: '表演教室', en: 'Performing Arts Classroom',
   building: '東北藝能大樓', floor: 3, category: 'special',
   x1: 53.0, x2: 64.5, z1: -16.0, z2: -7.5,
   priority: 60,
-  desc: '木質彈性地板與鏡面牆設計之表演藝術教室，支援戲劇與肢體開發課程。',
-  route: '藝能大樓樓梯上 3F 西側。'
+  phone: '6045',
+  desc: '鋪設木質地板與鏡面牆，供表演藝術與肢體課程使用。'
 });
 addSpace({
   id: 'taekwondo-room', name: '跆拳道教室', en: 'Taekwondo Classroom',
   building: '東北藝能大樓', floor: 3, category: 'special',
   x1: 67.5, x2: 79.0, z1: -16.0, z2: -7.5,
   priority: 60,
-  desc: '鋪設專業軟墊的跆拳道校隊與武術訓練專用教室。',
-  route: '藝能大樓樓梯上 3F 東側。'
+  phone: '6041',
+  desc: '鋪設專業護墊，供跆拳道訓練與體育課程使用。'
 });
 addSpace({
-  id: 'music-room-4w', name: '音樂教室（4F西）', en: 'Music Classroom 4F (West)',
+  id: 'music-room-4w', name: '音樂教室（西）', en: 'Music Classroom 4F (West)',
   building: '東北藝能大樓', floor: 4, category: 'special',
   x1: 53.0, x2: 64.5, z1: -16.0, z2: -7.5,
   priority: 55,
-  desc: '藝能大樓 4F 音樂團練教室，採光與隔音兼具，不受一般教室干擾。',
-  route: '藝能大樓樓梯上 4F 西側。'
+  phone: '6047',
+  desc: '配備音響與樂器，供音樂欣賞與團體練習使用。'
 });
 addSpace({
-  id: 'music-room-4e', name: '音樂教室（4F東）', en: 'Music Classroom 4F (East)',
+  id: 'music-room-4e', name: '音樂教室（東）', en: 'Music Classroom 4F (East)',
   building: '東北藝能大樓', floor: 4, category: 'special',
   x1: 67.5, x2: 79.0, z1: -16.0, z2: -7.5,
   priority: 55,
-  desc: '藝能大樓 4F 東側音樂專科與樂器合奏練習室。',
-  route: '藝能大樓樓梯上 4F 東側。'
+  phone: '6046',
+  desc: '配備音響與樂器，供音樂專科與樂器合奏使用。'
 });
 
 addSpace({
@@ -1561,16 +1479,15 @@ addSpace({
   building: '餐飲大樓', floor: 1, category: 'admin',
   x1: 63.0, x2: 74.2, z1: -3.5, z2: 4.0,
   priority: 58,
-  desc: '自立營養午餐中央廚房，位於餐飲大樓 1F，每日為全校師生烹調新鮮健康的校園餐點（二樓為教職員餐廳）。',
-  route: '位於育樂堂北側餐飲大樓 1F，由大洋洲公園北行轉東即達。'
+  phone: '6026',
+  desc: '供應全校師生營養午餐之中央廚房。'
 });
 addSpace({
   id: 'staff-dining', name: '教職員餐廳', en: 'Faculty & Staff Dining Room',
   building: '餐飲大樓', floor: 2, category: 'admin',
   x1: 63.0, x2: 74.2, z1: -3.5, z2: 4.0,
   priority: 75, overviewLabel: true,
-  desc: '位於廚房二樓的溫馨教職員餐廳，配有舒適餐桌與明亮採光窗，提供教職員工愜意的午間用餐與交流空間。',
-  route: '位於育樂堂北側餐飲大樓，由一樓廚房東側樓梯上 2F 即達。'
+  desc: '提供教職員工午間用餐與休息空間。'
 });
 
 addSpace({
@@ -1578,8 +1495,8 @@ addSpace({
   building: '大型場館', floor: 1, category: 'outdoor',
   x1: 54.0, x2: 79.0, z1: 8.0, z2: 32.0, height: 10.0,
   priority: 86, overviewLabel: true,
-  desc: '新市國中大型集會與藝文展演廳（育樂堂）。西側面正對「大洋洲公園魚菜共生農場」設有無障礙坡道與遮陽門廊主入口，為全校師生日常出入最頻繁的通道。',
-  route: '經前棟合作社旁或東側教學棟穿過大洋洲公園（魚菜共生），正前方即為育樂堂西側主入口。'
+  phone: '6042',
+  desc: '大型室內集會、典禮與藝文展演場館。'
 });
 
 // --- I. 西側泳池球場與北側操場區 ---
@@ -1588,64 +1505,141 @@ addSpace({
   building: '運動場館', floor: 1, category: 'outdoor',
   x1: -83.0, x2: -57.0, z1: 30.0, z2: 56.0, height: 2.6,
   priority: 86, overviewLabel: true,
-  desc: '標準教學游泳池，水藍清澈水道與完善更衣設施，提供水上安全教育與游泳體育課程。',
-  route: '位於校園最西南角，從西側門即可輕鬆抵達。'
+  desc: '標準教學游泳池，供游泳課程與水上安全教育使用。'
 });
 addSpace({
   id: 'bike-parking', name: '腳踏車停車場', en: 'Bicycle Parking Lot',
   building: '西側運動區', floor: 1, category: 'outdoor',
   x1: -83.0, x2: -69.5, z1: 6.0, z2: 20.0, height: 2.2,
   priority: 62, overviewLabel: false,
-  desc: '通學學生專用自行車停車區，整齊規劃車架並鄰近綜合球場與西側車棚。',
-  route: '游泳池北側經過回收站與西中車棚即達。'
+  desc: '學生通學腳踏車停放區。'
 });
 addSpace({
   id: 'multi-courts', name: '綜合球場（3座）', en: 'Multi-purpose Courts',
   building: '西側運動區', floor: 1, category: 'outdoor',
   x1: -83.0, x2: -69.5, z1: -52.5, z2: 4.0, height: 2.0,
   priority: 78, overviewLabel: true,
-  desc: '沿校園西緣南北排開的三座綜合球場（籃球／排球複合場），周邊點綴光電綠能棚架邊框。',
-  route: '從腳踏車停車場往北延伸，或由操場西側直達。'
+  desc: '戶外籃球與排球綜合運動場。'
 });
 addSpace({
   id: 'solar-court', name: '光電球場', en: 'Solar Roof Basketball Court',
   building: '西側運動區', floor: 1, category: 'outdoor',
   x1: -67.5, x2: -51.5, z1: -13.5, z2: 18.0, height: 5.5,
   priority: 82, overviewLabel: true,
-  desc: '結合屋頂太陽能光電棚架的遮陽避雨籃球場，無論晴雨都能盡情運動同時發電減碳。',
-  route: '位於西側輔導電腦棟再往西側，緊鄰腳踏車停車場東側。'
+  desc: '設有太陽能光電頂棚之風雨籃球場。'
 });
 addSpace({
   id: 'pergola', name: '花架', en: 'Pergola',
   building: '北側庭院', floor: 1, category: 'outdoor',
   x1: -44.0, x2: -19.0, z1: -24.0, z2: -19.5, height: 3.0,
   priority: 55, overviewLabel: false,
-  desc: '木質格柵攀藤花架長廊，連接西北靜思閱覽棟與操場南緣綠蔭步道。',
-  route: '從西北棟北側走出即達，與司令台東西相望。'
+  desc: '木質格柵遮蔭花架步道。'
 });
 addSpace({
   id: 'platform', name: '司令台', en: 'Platform',
   building: '操場設施', floor: 1, category: 'outdoor',
   x1: -9.5, x2: 6.5, z1: -24.8, z2: -19.5, height: 4.2,
   priority: 80, overviewLabel: true,
-  desc: '朝會升旗與運動會典禮台，居中面向紅色 PU 操場與綠色中央草坪。',
-  route: '穿過勤毅樓或非洲花園北行通道，直接面向操場南側。'
+  desc: '全校朝會升旗與運動會典禮台。'
 });
 addSpace({
   id: 'scout-site', name: '童軍野炊區', en: 'Scout Picnicking Site',
   building: '東北營地', floor: 1, category: 'outdoor',
   x1: 52.0, x2: 78.0, z1: -25.0, z2: -18.0, height: 2.2,
   priority: 72, overviewLabel: true,
-  desc: '綠樹圍繞的童軍戶外炊事與露營教學營地，位於東北藝能大樓北側、操場東端旁。',
-  route: '沿操場南側樹蔭大道東行到底即可抵達。'
+  desc: '戶外炊事與露營教學場地。'
 });
 addSpace({
   id: 'track-field', name: '紅色 PU 跑道操場', en: 'Track & Field Stadium',
   building: '運動場館', floor: 1, category: 'outdoor',
   x1: -58.5, x2: 66.5, z1: -61.5, z2: -28.5, height: 2.0,
   priority: 88, overviewLabel: true,
-  desc: '標準紅土色 PU 田徑跑道與西南百米衝刺直道，中央綠草地設有三對三／全場籃球場與東側跳遠沙坑，是全校運動會與體育課的主場。',
-  route: '位於校區最北端，經司令台或花架即可步入操場。'
+  desc: '標準 PU 田徑跑道，中央草坪附設籃球場與跳遠沙坑。'
+});
+
+// --- J. 廁所（1F 教學區 x4 + 育樂堂 + 2F/3F 單邊單性別 x8） ---
+// 前棟西側廁所核心 (-53..-49)
+addSpace({
+  id: 'wc-front-west-1f', name: '廁所', en: 'Restroom',
+  building: '前棟大樓', locTag: '前棟西側', floor: 1, category: 'restroom',
+  x1: -53, x2: -49, z1: 22.2, z2: 30.6, priority: 46,
+  desc: '男女共用廁所。'
+});
+addSpace({
+  id: 'wc-front-west-2f', name: '男廁', en: "Men's Restroom",
+  building: '前棟大樓', locTag: '前棟西側', floor: 2, category: 'restroom',
+  x1: -53, x2: -49, z1: 22.2, z2: 30.6, priority: 46,
+  desc: ''
+});
+addSpace({
+  id: 'wc-front-west-3f', name: '女廁', en: "Women's Restroom",
+  building: '前棟大樓', locTag: '前棟西側', floor: 3, category: 'restroom',
+  x1: -53, x2: -49, z1: 22.2, z2: 30.6, priority: 46,
+  desc: ''
+});
+// 前棟東側廁所核心 (34..37)
+addSpace({
+  id: 'wc-front-east-1f', name: '廁所', en: 'Restroom',
+  building: '前棟大樓', locTag: '前棟東側', floor: 1, category: 'restroom',
+  x1: 34, x2: 37, z1: 22.2, z2: 30.6, priority: 46,
+  desc: '男女共用廁所。'
+});
+addSpace({
+  id: 'wc-front-east-2f', name: '女廁', en: "Women's Restroom",
+  building: '前棟大樓', locTag: '前棟東側', floor: 2, category: 'restroom',
+  x1: 34, x2: 37, z1: 22.2, z2: 30.6, priority: 46,
+  desc: ''
+});
+addSpace({
+  id: 'wc-front-east-3f', name: '男廁', en: "Men's Restroom",
+  building: '前棟大樓', locTag: '前棟東側', floor: 3, category: 'restroom',
+  x1: 34, x2: 37, z1: 22.2, z2: 30.6, priority: 46,
+  desc: ''
+});
+// 西北棟西側廁所核心 (-46..-42)
+addSpace({
+  id: 'wc-northwest-1f', name: '廁所', en: 'Restroom',
+  building: '西北靜思閱覽棟', locTag: '西北棟', floor: 1, category: 'restroom',
+  x1: -46, x2: -42, z1: -17.0, z2: -9.5, priority: 46,
+  desc: '男女共用廁所。'
+});
+addSpace({
+  id: 'wc-northwest-2f', name: '男廁', en: "Men's Restroom",
+  building: '西北靜思閱覽棟', locTag: '西北棟', floor: 2, category: 'restroom',
+  x1: -46, x2: -42, z1: -17.0, z2: -9.5, priority: 46,
+  desc: ''
+});
+addSpace({
+  id: 'wc-northwest-3f', name: '女廁', en: "Women's Restroom",
+  building: '西北靜思閱覽棟', locTag: '西北棟', floor: 3, category: 'restroom',
+  x1: -46, x2: -42, z1: -17.0, z2: -9.5, priority: 46,
+  desc: ''
+});
+// 東側棟中段廁所核心 (Z: -4.8..-2.0)
+addSpace({
+  id: 'wc-east-wing-1f', name: '廁所', en: 'Restroom',
+  building: '東側教學實驗棟', locTag: '東側棟', floor: 1, category: 'restroom',
+  x1: 30.5, x2: 39.5, z1: -4.8, z2: -2.0, priority: 46,
+  desc: '男女共用廁所。'
+});
+addSpace({
+  id: 'wc-east-wing-2f', name: '女廁', en: "Women's Restroom",
+  building: '東側教學實驗棟', locTag: '東側棟', floor: 2, category: 'restroom',
+  x1: 30.5, x2: 39.5, z1: -4.8, z2: -2.0, priority: 46,
+  desc: ''
+});
+addSpace({
+  id: 'wc-east-wing-3f', name: '男廁', en: "Men's Restroom",
+  building: '東側教學實驗棟', locTag: '東側棟', floor: 3, category: 'restroom',
+  x1: 30.5, x2: 39.5, z1: -4.8, z2: -2.0, priority: 46,
+  desc: ''
+});
+// 育樂堂 1F 附設廁所 (西北角近魚菜共生側入口)
+addSpace({
+  id: 'wc-auditorium-1f', name: '廁所', en: 'Restroom',
+  building: '育樂堂', locTag: '育樂堂', floor: 1, category: 'restroom',
+  x1: 54.12, x2: 59.2, z1: 8.12, z2: 11.9, priority: 46,
+  desc: '育樂堂附設廁所。'
 });
 
 // ============================================================
@@ -2295,8 +2289,8 @@ plinthRects.forEach(([x1, x2, z1, z2]) => {
 
 // Stair/WC cores & Corridors
 // 1. 前棟 (3F) — 走廊朝南面對民族路校門口 (Z: 30.6..32.4)
-addBuildingCore(-53, -45, 22.2, 30.6, 3);
-addBuildingCore(31, 37, 22.2, 30.6, 3);
+addBuildingCore(-49, -45, 22.2, 30.6, 3);
+addBuildingCore(31, 34, 22.2, 30.6, 3);
 addCorridor(-53, 46, 30.6, 32.4, 3, 'S', [-11.5, 1.5]);
 // Special open-colonnade treatment for 川堂 (2F & 3F bridge above open 1F breezeway)
 for (const px of [-10.2, -6.5, -3.5, 0.2]) {
@@ -2323,7 +2317,7 @@ addCorridor(-37.5, -36.0, -7.0, 21.0, 2, 'E');
 addBuildingRoof(-46, -36.0, -7.0, 21.0, 2);
 
 // 3. 西北靜思閱覽棟 (3F)
-addBuildingCore(-46, -38, -17.0, -9.5, 3);
+addBuildingCore(-42, -38, -17.0, -9.5, 3);
 addCorridor(-46, -16, -9.5, -8.2, 3, 'S');
 addBuildingRoof(-46, -16, -17.0, -8.2, 3);
 
@@ -2338,7 +2332,7 @@ addCorridor(2.5, 27.5, -9.5, -8.2, 3, 'S');
 addBuildingRoof(2.5, 27.5, -17.0, -8.2, 3);
 
 // 6. 東側實驗與一年級棟 (3F)
-addBuildingCore(30.5, 39.5, -4.8, 0.8, 3);
+addBuildingCore(30.5, 39.5, -2.0, 0.8, 3);
 addCorridor(29.0, 30.5, -17.0, 21.5, 3, 'W');
 addBuildingRoof(29.0, 39.5, -17.0, 21.5, 3);
 
@@ -2389,7 +2383,7 @@ SPACES.forEach((sp) => {
   }
 
   // Solid architectural volume for enclosed rooms & standalone pavilions
-  const fillHex = PALETTE.wallCream;
+  const fillHex = (sp.category === 'restroom' && sp.id !== 'wc-auditorium-1f') ? PALETTE.wallCore : PALETTE.wallCream;
 
   const h = isOutdoor ? (sp.height || 2.7) : FLOOR_H;
   const geo = new THREE.BoxGeometry(sp.w - 0.08, h, sp.d - 0.08);
@@ -2546,13 +2540,10 @@ function applyMaterialStyling() {
 // ============================================================
 const infoCard = document.getElementById('info-card');
 const infoAccent = document.getElementById('info-accent');
-const infoBadges = document.getElementById('info-badges');
 const infoTitle = document.getElementById('info-title');
 const infoEn = document.getElementById('info-en');
 const infoDesc = document.getElementById('info-desc');
-const infoRoute = document.getElementById('info-route');
-const infoChips = document.getElementById('info-chips');
-const infoNeighborsWrap = document.getElementById('info-neighbors-wrap');
+const infoPhone = document.getElementById('info-phone');
 
 // Lights up the given spaces; the camera is never moved
 function highlightSpaces(spaces) {
@@ -2584,10 +2575,18 @@ function closeInfoCard() {
   document.body.classList.remove('has-selection');
 }
 
+const hudTopEl = document.querySelector('.hud-top');
+function syncInfoTop() {
+  if (!hudTopEl) return;
+  const top = Math.max(72, Math.ceil(hudTopEl.getBoundingClientRect().bottom + 10));
+  document.documentElement.style.setProperty('--info-top', `${top}px`);
+}
+
 function selectSpace(sp) {
   highlightSpaces([sp]);
   setActiveGroup(groupOf(sp));
   closeGroupMenu();
+  syncInfoTop();
 
   // Update selection outline mesh
   if (spaceMeshMap.has(sp.id)) {
@@ -2599,42 +2598,40 @@ function selectSpace(sp) {
     selectionOutline.visible = true;
   }
 
-  // Render Info Card
-  const cat = CAT_META[sp.category];
+  // Render Simplified Info Card
+  const cat = CAT_META[sp.category] || CAT_META.outdoor;
   infoAccent.style.background = cat.color;
 
-  const isOutdoor = sp.category === 'outdoor';
-  infoBadges.innerHTML = `
-    <span class="badge ${cat.badgeClass}">${cat.label}</span>
-    <span class="badge badge-building">${sp.building}</span>
-    ${isOutdoor ? '' : `<span class="badge badge-floor">${sp.floor}F</span>`}
-  `;
   infoTitle.textContent = sp.name;
+  if (sp.category !== 'outdoor' || sp.id === 'auditorium') {
+    const flSpan = document.createElement('span');
+    flSpan.className = 'info-floor';
+    flSpan.textContent = `-${sp.floor}F`;
+    infoTitle.appendChild(flSpan);
+  }
+
   infoEn.textContent = sp.en || '';
-  infoDesc.textContent = sp.desc;
-  infoRoute.innerHTML = `<strong>導覽路線</strong>${sp.route}`;
+  infoEn.hidden = !sp.en;
 
-  // Nearby same-building / same-floor quick chips
-  const neighbors = SPACES.filter((o) =>
-    o.id !== sp.id && (
-      (o.building === sp.building && o.floor === sp.floor) ||
-      (o.building === sp.building && Math.hypot(o.cx - sp.cx, o.cz - sp.cz) < 20)
-    )
-  ).slice(0, 6);
-
-  infoChips.innerHTML = '';
-  if (neighbors.length > 0) {
-    infoNeighborsWrap.style.display = 'block';
-    neighbors.forEach((nb) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'chip-btn';
-      btn.textContent = `${nb.name}${nb.category === 'outdoor' ? '' : ` (${nb.floor}F)`}`;
-      btn.addEventListener('click', () => selectSpace(nb));
-      infoChips.appendChild(btn);
-    });
+  if (sp.desc) {
+    infoDesc.textContent = sp.desc;
+    infoDesc.hidden = false;
   } else {
-    infoNeighborsWrap.style.display = 'none';
+    infoDesc.textContent = '';
+    infoDesc.hidden = true;
+  }
+
+  infoPhone.innerHTML = '';
+  if (sp.phone) {
+    const lbl = document.createElement('span');
+    lbl.className = 'info-phone-label';
+    lbl.textContent = '分機';
+    const num = document.createElement('span');
+    num.textContent = sp.phone;
+    infoPhone.append(lbl, num);
+    infoPhone.hidden = false;
+  } else {
+    infoPhone.hidden = true;
   }
 
   infoCard.classList.add('open');
@@ -2789,15 +2786,17 @@ function updateLabelCollisions() {
 // 14. UI Event Wiring (Category Dropdown, Reset)
 // ============================================================
 const GROUP_META = {
-  admin:   '行政處室',
-  g1:      '國一教室',
-  g2:      '國二教室',
-  g3:      '國三教室',
-  special: '專科教室',
-  other:   '其它空間'
+  admin:    '行政處室',
+  g1:       '國一教室',
+  g2:       '國二教室',
+  g3:       '國三教室',
+  special:  '專科教室',
+  restroom: '廁所',
+  other:    '其它空間'
 };
 
 function groupOf(sp) {
+  if (sp.category === 'restroom') return 'restroom';
   if (sp.category === 'admin') return 'admin';
   if (sp.category === 'special') return 'special';
   const grade = /^room-([123])\d\d$/.exec(sp.id);
@@ -2836,6 +2835,7 @@ function addMenuItem(label, note, onClick, extraClass = '') {
 function openGroupMenu(key) {
   const members = SPACES.filter((sp) => groupOf(sp) === key);
   if (key === 'g1' || key === 'g2' || key === 'g3') members.sort((a, b) => a.id.localeCompare(b.id));
+  if (key === 'restroom') members.sort((a, b) => a.floor - b.floor);
   const showAll = () => {
     closeInfoCard();
     highlightSpaces(members);
@@ -2850,7 +2850,8 @@ function openGroupMenu(key) {
     closeGroupMenu();
   }, 'active');
   members.forEach((sp) => {
-    addMenuItem(sp.name, sp.category === 'outdoor' ? '' : `${sp.floor}F`, () => selectSpace(sp));
+    const note = sp.locTag ? `${sp.locTag} · ${sp.floor}F` : (sp.category === 'outdoor' ? '' : `${sp.floor}F`);
+    addMenuItem(sp.name, note, () => selectSpace(sp));
   });
   addMenuItem('清除選取', '', clearSelection, 'group-clear');
   groupMenu.scrollTop = 0;
@@ -2878,6 +2879,7 @@ document.getElementById('btn-reset').addEventListener('click', () => {
 // ============================================================
 // 15. Resize & High-FPS Animation Loop
 // ============================================================
+syncInfoTop();
 window.addEventListener('resize', () => {
   const w = window.innerWidth;
   const h = window.innerHeight;
@@ -2885,6 +2887,7 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
   labelRenderer.setSize(w, h);
+  syncInfoTop();
   layoutLabelsDirty = true;
 });
 
@@ -2953,6 +2956,7 @@ window.__verifyCampusLayout = function () {
     for (let i = 0; i < list.length; i++) {
       for (let j = i + 1; j < list.length; j++) {
         const a = list[i], b = list[j];
+        if ((a.id === 'auditorium' && b.building === '育樂堂') || (b.id === 'auditorium' && a.building === '育樂堂')) continue;
         const ox = (a.x1 + eps < b.x2) && (a.x2 - eps > b.x1);
         const oz = (a.z1 + eps < b.z2) && (a.z2 - eps > b.z1);
         if (ox && oz) overlaps.push({ floor: fl, a: a.id, b: b.id });
