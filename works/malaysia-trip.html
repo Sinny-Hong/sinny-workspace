@@ -625,6 +625,23 @@ const PACK = [...EXTRA_PACK, ...prepChecklistData];
 const SPOTS = [];
 const AREAS = clustersData.map((c) => ({ id: c.id, title: c.title, summary: c.summary }));
 clustersData.forEach((c) => c.spots.forEach((s) => SPOTS.push({ ...s, area: c.id, city: s.name.includes("布城") ? "布城" : c.city === "penang" ? "檳城" : "吉隆坡" })));
+/* 2026/12/13 新增景點（座標為約略位置） */
+SPOTS.push(
+  {"id": "s-wonderfood", "city": "檳城", "name": "食物狂想館", "localName": "Wonderfood Museum Penang", "category": "culture", "weather": "indoor", "weatherLabel": "☔ 室內雨備", "nearby": "喬治敦古蹟區（Lebuh Pantai）", "transport": "", "kidNote": "比人還高的巨大馬來西亞美食模型，先認識叻沙、炒粿條、煎蕊，晚上到夜市找本尊！", "lat": 5.418, "lng": 100.342, "area": ""},
+  {"id": "s-komtar-skywalk", "city": "檳城", "name": "光大 The TOP 彩虹天空步道", "localName": "Rainbow Skywalk The TOP Komtar Penang", "category": "culture", "weather": "sunny", "weatherLabel": "☀️ 傍晚看夕陽", "nearby": "喬治敦市中心光大 68 樓；下雨時步道暫停開放", "transport": "", "kidNote": "走上高空透明弧形步道看整個檳城，敢不敢往腳下看？", "lat": 5.4145, "lng": 100.3292, "area": ""},
+  {"id": "s-chendul", "city": "檳城", "name": "檳城律潮州煎蕊", "localName": "Penang Road Famous Teochew Chendul", "category": "food", "weather": "sunny", "weatherLabel": "☀️ 街邊小吃", "nearby": "檳城律旁巷口，旁邊是愉園茶室", "transport": "", "kidNote": "綠色粉條配椰漿、椰糖和刨冰，天氣熱時一人一碗。", "lat": 5.417, "lng": 100.3307, "area": ""},
+  {"id": "s-joo-hooi", "city": "檳城", "name": "愉園茶室", "localName": "Joo Hooi Cafe Penang", "category": "food", "weather": "", "weatherLabel": "🍜 老茶室", "nearby": "檳城律 475 號，潮州煎蕊旁", "transport": "", "kidNote": "亞參叻沙是酸辣魚湯，怕辣的孩子可改點炒粿條。", "lat": 5.4171, "lng": 100.331, "area": ""},
+  {"id": "s-moh-teng", "city": "檳城", "name": "莫定標娘惹粿廠", "localName": "Moh Teng Pheow Nyonya Koay", "category": "food", "weather": "", "weatherLabel": "🍡 娘惹糕", "nearby": "Lebuh Chulia 旁巷內；每天 10:00–17:00。米其林必比登推介", "transport": "", "kidNote": "五顏六色的娘惹糕，猜猜哪個顏色來自蝶豆花、哪個來自班蘭葉？", "lat": 5.4187, "lng": 100.3352, "area": ""},
+  {"id": "s-toh-soon", "city": "檳城", "name": "多春茶座", "localName": "Toh Soon Cafe Campbell Street Penang", "category": "food", "weather": "", "weatherLabel": "🍞 傳統早餐", "nearby": "Lebuh Campbell；週日公休", "transport": "", "kidNote": "炭烤咖椰吐司配半熟蛋和冰美祿，體驗馬來西亞早餐。", "lat": 5.4182, "lng": 100.3326, "area": ""},
+  {"id": "s-flower-mulan", "city": "檳城", "name": "花木蘭娘惹餐廳", "localName": "Flower Mulan 48 Jalan Burma Penang", "category": "food", "weather": "indoor", "weatherLabel": "☔ 室內用餐", "nearby": "48 Jalan Burma；週三公休（D5 1/27 是週三）。米其林指南收錄", "transport": "", "kidNote": "在滿是花朵的老派娘惹風餐廳裡，吃一頓娘惹家常菜。", "lat": 5.4206, "lng": 100.3268, "area": ""},
+  {"id": "s-bird-park", "city": "吉隆坡", "name": "吉隆坡飛禽公園", "localName": "KL Bird Park", "category": "nature", "weather": "sunny", "weatherLabel": "☀️ 晴天戶外", "nearby": "湖濱公園區，離國家清真寺很近；每天 9:00–17:30", "transport": "", "kidNote": "走進巨網罩住的大鳥園，孔雀、犀鳥就在步道旁！", "lat": 3.1431, "lng": 101.6884, "area": ""},
+  {"id": "s-aquaria", "city": "吉隆坡", "name": "吉隆坡城中城水族館", "localName": "Aquaria KLCC", "category": "nature", "weather": "indoor", "weatherLabel": "☔ 室內雨備", "nearby": "KLCC 城中城公園旁，午後下雨可轉進來", "transport": "", "kidNote": "站在海底隧道的電動步道上，看鯊魚和魔鬼魚從頭頂游過。", "lat": 3.1537, "lng": 101.7133, "area": ""},
+  {"id": "s-planetarium", "city": "吉隆坡", "name": "國家天文館", "localName": "Planetarium Negara Kuala Lumpur", "category": "culture", "weather": "indoor", "weatherLabel": "☔ 室內雨備", "nearby": "湖濱公園區；每天 9:00–17:00", "transport": "", "kidNote": "到天文館認識太空，找找看有哪些可以動手玩的展品。", "lat": 3.1414, "lng": 101.6896, "area": ""},
+  {"id": "s-muzium", "city": "吉隆坡", "name": "馬來西亞國家博物館", "localName": "Muzium Negara Kuala Lumpur", "category": "culture", "weather": "indoor", "weatherLabel": "☔ 室內雨備", "nearby": "KL Sentral 附近；每天 9:00–17:00", "transport": "", "kidNote": "看看馬來西亞從古到今的故事和傳統文化。", "lat": 3.1378, "lng": 101.6874, "area": ""},
+  {"id": "s-lot10", "city": "吉隆坡", "name": "十號胡同美食街", "localName": "Lot 10 Hutong Kuala Lumpur", "category": "food", "weather": "indoor", "weatherLabel": "☔ 冷氣美食街", "nearby": "武吉免登 Lot 10 商場地下樓", "transport": "", "kidNote": "很多老字號小吃集中在一起，全家可以各點各的。", "lat": 3.1467, "lng": 101.7118, "area": ""},
+  {"id": "s-anak-baba", "city": "吉隆坡", "name": "Anak Baba 娘惹餐館", "localName": "Anak Baba Brickfields", "category": "food", "weather": "indoor", "weatherLabel": "🍛 早餐／正餐", "nearby": "159 Jalan Sultan Abdul Samad，Brickfields；每天 7:00–22:00。米其林必比登推介", "transport": "", "kidNote": "嘗嘗椰漿飯配薑黃炸雞。", "lat": 3.1291, "lng": 101.6868, "area": ""},
+  {"id": "s-kampung-baru", "city": "吉隆坡", "name": "甘榜峇魯沙嗲小吃", "localName": "Kampung Baru Kuala Lumpur", "category": "food", "weather": "sunny", "weatherLabel": "🌆 傍晚覓食", "nearby": "傳統馬來村落，抬頭可看到雙子星塔", "transport": "", "kidNote": "炭烤沙嗲沾花生醬，再找找高腳屋和雙子星塔同框。", "lat": 3.1635, "lng": 101.7073, "area": ""}
+);
 const HUB_IDS = ["h-klsentral", "h-butterworth", "h-klia"];
 hubs.forEach((h, i) => SPOTS.push({ ...h, id: HUB_IDS[i], category: "hub", weather: "", area: "", city: i === 1 ? "檳城" : "吉隆坡" }));
 const BY_ID = Object.fromEntries(SPOTS.map((s) => [s.id, s]));
@@ -635,7 +652,8 @@ const PLACES = {
   "s-chew-jetty": "喬治敦海濱", "s-kimberley": "喬治敦汕頭街", "s-gurney": "新關仔角海濱", "s-klcc-park": "KLCC 雙子星",
   "s-petrosains": "Suria KLCC 商場", "s-national-mosque": "吉隆坡舊城區", "s-central-market": "吉隆坡舊城區", "s-jamek-mosque": "獨立廣場旁",
   "s-merdeka": "占美清真寺對面", "s-batu-caves": "北郊黑風洞", "s-putra-mosque": "Putrajaya 湖畔", "s-bukit-bintang": "武吉免登",
-  "s-jalan-alor": "武吉免登亞羅街", "s-mr-diy": "武吉免登", "h-klsentral": "KL Sentral", "h-butterworth": "北海 Butterworth", "h-klia": "KLIA2 機場"
+  "s-jalan-alor": "武吉免登亞羅街", "s-mr-diy": "武吉免登", "h-klsentral": "KL Sentral", "h-butterworth": "北海 Butterworth", "h-klia": "KLIA2 機場",
+  "s-wonderfood": "喬治敦 Lebuh Pantai", "s-komtar-skywalk": "光大 KOMTAR", "s-chendul": "檳城律", "s-joo-hooi": "檳城律", "s-moh-teng": "喬治敦 Lebuh Chulia", "s-toh-soon": "喬治敦 Campbell 街", "s-flower-mulan": "喬治敦 Jalan Burma", "s-bird-park": "湖濱公園", "s-aquaria": "KLCC 會展中心", "s-planetarium": "湖濱公園", "s-muzium": "KL Sentral 旁", "s-lot10": "武吉免登 Lot 10", "s-anak-baba": "Brickfields 小印度", "s-kampung-baru": "甘榜峇魯"
 };
 const spotLabel = (s) => s.name + "（" + s.city + "／" + PLACES[s.id] + "）";
 const DAYS = skeletonDays.map((d) => ({ ...d, label: "D" + d.day, dateText: d.date + "（" + d.weekday.slice(-1) + "）" }));
