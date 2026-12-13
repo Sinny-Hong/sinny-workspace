@@ -419,25 +419,10 @@
   .info-desc[hidden], .info-phone[hidden] { display: none; }
 
   .info-phone {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: #f9f3e2;
-    border: 1.5px solid var(--line);
-    border-radius: 12px;
-    padding: 7px 12px;
     font-size: 13px;
-    font-weight: 800;
-    color: var(--navy-deep);
-  }
-  .info-phone-label {
-    font-size: 11px;
-    font-weight: 800;
-    color: var(--navy);
-    background: #e8f5ee;
-    padding: 2px 7px;
-    border-radius: 99px;
-    flex: none;
+    font-weight: 700;
+    color: var(--muted);
+    line-height: 1.5;
   }
 
   /* ===== CSS2DRenderer Capsule Labels ===== */
@@ -2621,16 +2606,11 @@ function selectSpace(sp) {
     infoDesc.hidden = true;
   }
 
-  infoPhone.innerHTML = '';
   if (sp.phone) {
-    const lbl = document.createElement('span');
-    lbl.className = 'info-phone-label';
-    lbl.textContent = '分機';
-    const num = document.createElement('span');
-    num.textContent = sp.phone;
-    infoPhone.append(lbl, num);
+    infoPhone.textContent = `分機：${sp.phone}`;
     infoPhone.hidden = false;
   } else {
+    infoPhone.textContent = '';
     infoPhone.hidden = true;
   }
 
