@@ -15,5 +15,6 @@ window.WORKSPACE_WORKS = [
   { id: "cat-playground", title: "Where's the Cat?｜貓咪樂園", category: "teaching", url: "works/where_is_the_cat_index.html", description: "介係詞互動遊戲", status: "", displayMode: "iframe" },
   { id: "cat-v2", title: "Where's the Cat? v2｜單箱側視圖", category: "teaching", url: "works/where_is_the_cat_v2.html", description: "介係詞互動遊戲", status: "v2", displayMode: "iframe" },
   { id: "taiwan-map", title: "台灣 3D 立體紙地圖", category: "hobby", url: "works/map.html", description: "", status: "", displayMode: "iframe" },
-  { id: "campus-3d", title: "新市國中 3D 互動校園導覽圖", category: "hobby", url: "works/ssjhs-campus-3d.html", description: "", status: "", displayMode: "iframe" }
+  { id: "campus-3d", title: "新市國中 3D 互動校園導覽圖", category: "hobby", url: "works/ssjhs-campus-3d.html", description: "", status: "", displayMode: "iframe" },
+  { id: "christmas-tree-3d", title: "Merry Christmas｜3D 互動聖誕樹", category: "hobby", url: "works/christmas-tree-3d.html", description: "發光粒子與螺旋光帶、自由掛飾品與音樂盒", status: "", displayMode: "iframe" }
 ];
