@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="異想教室 × 外星聖誕星球 Q 版 3D 互動聖誕樹，支援月球場景、可愛外星人、多色發光小燈泡、日夜切換與音樂盒旋律。" />
+  <meta name="description" content="異想教室 × 外星聖誕星球 Q 版 3D 互動聖誕樹，支援月球場景、可愛太空人、多色發光小燈泡、日夜切換與音樂盒旋律。" />
   <title>異想教室 × 外星聖誕星球 — 3D 互動聖誕樹</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23123f77'/><circle cx='16' cy='13' r='7.5' fill='%23ffe066'/><rect x='13' y='21' width='6' height='4' rx='1.5' fill='%23f59e0b'/><ellipse cx='16' cy='14' rx='12' ry='3.5' fill='none' stroke='%23ffffff' stroke-width='1.8' transform='rotate(-15 16 14)'/></svg>" />
   <style>
@@ -602,6 +602,80 @@
         font-size: 11px;
       }
     }
+
+    /* ===== 圓潤手繪風介面 ===== */
+    :root { --ink: #40294d; --cream: #fff8ea; }
+    .frosted-bar, body.day-mode .frosted-bar {
+      background: var(--cream);
+      border: 2.5px solid var(--ink);
+      border-radius: 22px;
+      box-shadow: 0 4px 0 rgba(64, 41, 77, 0.35);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    .ui-btn, .ornament-btn, .mini-btn { border-radius: 999px; color: var(--ink); }
+    .placement-hint { color: var(--ink); }
+    .ui-btn:hover, .ornament-btn:hover, .mini-btn:hover { background: #ffedc2; color: var(--ink); border-color: transparent; }
+    .ui-btn.is-active, .ornament-btn.is-selected { background: #ffd75e; border-color: var(--ink); color: var(--ink); }
+    .ui-btn.is-danger:hover, .mini-btn.is-danger:hover { background: #ffd3de; color: var(--ink); }
+    .mini-btn { background: #f3eaff; }
+    .mini-divider, .dock-divider { background: rgba(64, 41, 77, 0.2); }
+    .bulb-swatch, .bulb-swatch:hover { border-color: var(--ink); }
+    .bulb-swatch.is-selected { border-color: var(--ink); box-shadow: 0 0 0 3px #ffd75e; }
+    .bulb-subbar { padding: 7px 14px; }
+    .brand h1 { text-shadow: 0 2px 0 rgba(64, 41, 77, 0.6); }
+    .bottom-wrap[hidden] { display: none; }
+    .fab {
+      position: fixed;
+      right: max(14px, env(safe-area-inset-right));
+      bottom: max(14px, env(safe-area-inset-bottom));
+      z-index: 11;
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      border: 2.5px solid var(--ink);
+      background: var(--cream);
+      color: var(--ink);
+      box-shadow: 0 4px 0 rgba(64, 41, 77, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font: 700 11.5px var(--font-sans);
+      cursor: pointer;
+    }
+    .fab svg { width: 28px; height: 28px; }
+    .fab:active { transform: translateY(2px); }
+
+    @media (min-width: 769px) and (max-width: 1100px) {
+      .bottom-wrap { bottom: 88px; }
+    }
+    @media (max-width: 768px) {
+      .bottom-wrap { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 74px); width: calc(100vw - 20px); max-width: 440px; }
+      .bulb-subbar { flex-wrap: wrap; justify-content: center; overflow: visible; width: 100%; }
+      .bulb-subbar .mini-divider { display: none; }
+      .placement-hint { width: 100%; text-align: center; }
+      .bottom-dock { flex-direction: column; width: 100%; padding: 8px; }
+      .ornament-scroll { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; overflow: visible; }
+      .ornament-btn { justify-content: center; }
+      .dock-divider { display: none; }
+    }
+    @media (max-width: 540px) {
+      .top-bar { flex-direction: row; align-items: center; }
+      .brand { justify-content: flex-start; }
+      .brand h1 { font-size: 0.86rem; }
+      .top-controls { width: auto; gap: 2px; padding: 3px; }
+      .top-controls .ui-btn { flex: 0 0 auto; width: 34px; min-height: 34px; padding: 0; }
+      .top-controls .ui-btn span { display: none; }
+    }
+    @media (max-height: 500px) {
+      .bottom-wrap { bottom: 6px; width: auto; max-width: calc(100vw - 100px); left: calc(50% - 36px); }
+      .bottom-dock { flex-direction: row; }
+      .ornament-scroll { display: flex; overflow-x: auto; }
+      .bulb-subbar { flex-wrap: nowrap; overflow-x: auto; }
+      .placement-hint { width: auto; }
+      .fab { width: 52px; height: 52px; }
+    }
   </style>
   <script type="importmap">
     {
@@ -662,7 +736,7 @@
     </nav>
   </header>
 
-  <div class="bottom-wrap">
+  <div id="deco-panel" class="bottom-wrap">
     <div id="bulb-subbar" class="frosted-bar bulb-subbar" aria-label="燈泡顏色與快捷操作">
       <div class="bulb-swatches" role="group" aria-label="選擇燈泡顏色">
         <button class="bulb-swatch is-selected" type="button" data-bulb-color="rainbow" title="彩色循環" aria-label="彩色燈泡" aria-pressed="true"></button>
@@ -683,7 +757,7 @@
       <div id="ornament-palette" class="ornament-scroll">
         <button class="ornament-btn is-selected" type="button" data-ornament="bulb" aria-pressed="true">
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 3.2a5.4 5.4 0 0 0-3.5 9.5c.7.6 1.2 1.4 1.3 2.5h4.4c.1-1.1.6-1.9 1.3-2.5A5.4 5.4 0 0 0 12 3.2Z" fill="#ffe047" />
+            <path d="M12 3.2a5.4 5.4 0 0 0-3.5 9.5c.7.6 1.2 1.4 1.3 2.5h4.4c.1-1.1.6-1.9 1.3-2.5A5.4 5.4 0 0 0 12 3.2Z" fill="#ffe047" stroke="#40294d" stroke-width="1.6" />
             <rect x="9.8" y="15.8" width="4.4" height="3.4" rx="1.1" fill="#123f77" />
             <circle cx="10.3" cy="7.6" r="1.4" fill="rgba(255,255,255,0.75)" />
           </svg>
@@ -699,15 +773,6 @@
           <span>紅彩球</span>
         </button>
 
-        <button class="ornament-btn" type="button" data-ornament="gold-bauble" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="10.2" y="3" width="3.6" height="2.6" rx="0.8" fill="#fff099" />
-            <circle cx="12" cy="13.5" r="7.5" fill="#ffd43b" />
-            <ellipse cx="9.6" cy="10.8" rx="2.1" ry="1.2" transform="rotate(-30 9.6 10.8)" fill="rgba(255,255,245,0.78)" />
-          </svg>
-          <span>亮金球</span>
-        </button>
-
         <button class="ornament-btn" type="button" data-ornament="blue-bauble" aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <rect x="10.2" y="3" width="3.6" height="2.6" rx="0.8" fill="#ffd43b" />
@@ -715,15 +780,6 @@
             <ellipse cx="9.6" cy="10.8" rx="2.1" ry="1.2" transform="rotate(-30 9.6 10.8)" fill="rgba(255,255,255,0.75)" />
           </svg>
           <span>藍彩球</span>
-        </button>
-
-        <button class="ornament-btn" type="button" data-ornament="pink-bauble" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="10.2" y="3" width="3.6" height="2.6" rx="0.8" fill="#ffd43b" />
-            <circle cx="12" cy="13.5" r="7.5" fill="#ff66c4" />
-            <ellipse cx="9.6" cy="10.8" rx="2.1" ry="1.2" transform="rotate(-30 9.6 10.8)" fill="rgba(255,245,252,0.78)" />
-          </svg>
-          <span>粉紅球</span>
         </button>
 
         <button class="ornament-btn" type="button" data-ornament="candy-cane" aria-pressed="false">
@@ -748,25 +804,6 @@
             <circle cx="10.2" cy="10" r="1.4" fill="rgba(255,255,255,0.65)" />
           </svg>
           <span>外星球</span>
-        </button>
-
-        <button class="ornament-btn" type="button" data-ornament="gold-bell" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 4.2a5.2 5.2 0 0 0-5.2 5.2v4.3L5 16.8h14l-1.8-3.1V9.4A5.2 5.2 0 0 0 12 4.2Z" fill="#ffd43b" />
-            <circle cx="12" cy="18.6" r="1.7" fill="#f59e0b" />
-            <path d="M9.6 4.4c.6-.7 4.2-.7 4.8 0" stroke="#ff3b5c" stroke-width="2" stroke-linecap="round" />
-          </svg>
-          <span>金鈴鐺</span>
-        </button>
-
-        <button class="ornament-btn" type="button" data-ornament="mini-gift" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="5" y="9" width="14" height="11" rx="2" fill="#fff0f7" />
-            <rect x="4.2" y="7" width="15.6" height="3.2" rx="1.2" fill="#ffffff" />
-            <rect x="10.8" y="7" width="2.4" height="13" fill="#ff4769" />
-            <path d="M12 7c-2.2-2.8-4.5-1.4-2.8 0M12 7c2.2-2.8 4.5-1.4 2.8 0" stroke="#ff4769" stroke-width="1.6" fill="none" stroke-linecap="round" />
-          </svg>
-          <span>小禮盒</span>
         </button>
       </div>
 
@@ -793,6 +830,15 @@
     </div>
   </div>
 
+  <button id="btn-panel" class="fab" type="button" aria-controls="deco-panel" aria-expanded="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="9.8" y="2.6" width="4.4" height="3.4" rx="1" fill="#ffd43b" stroke="#40294d" stroke-width="1.6"/>
+      <circle cx="12" cy="13.8" r="8" fill="#ff6f91" stroke="#40294d" stroke-width="1.6"/>
+      <ellipse cx="9.2" cy="11" rx="2.2" ry="1.4" transform="rotate(-30 9.2 11)" fill="#fff"/>
+    </svg>
+    <span id="label-panel">裝飾</span>
+  </button>
+
   <div id="error-banner" role="alert">
     <div class="error-card">
       <h2>無法啟動 3D 聖誕樹場景</h2>
@@ -803,6 +849,7 @@
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
     const container = document.getElementById('canvas-container');
     const errorBanner = document.getElementById('error-banner');
@@ -837,11 +884,8 @@
     const QUALITY = {
       pixelRatio: Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2),
       shadowMapSize: 1024,
-      snowCount: isMobile ? 220 : 480,
-      starCount: isMobile ? 180 : 380,
-      ribbonParticleCount: isMobile ? 200 : 440,
-      ambientDustCount: isMobile ? 60 : 120,
-      bulbCount: isMobile ? 68 : 115,
+      snowCount: isMobile ? 80 : 150,
+      starCount: isMobile ? 90 : 180,
       maxUserBulbs: 120,
       maxUserOrnaments: 120
     };
@@ -849,14 +893,10 @@
     const ORNAMENT_LABELS = {
       'bulb': '圓潤燈泡',
       'red-bauble': '紅彩球',
-      'gold-bauble': '亮金球',
       'blue-bauble': '藍彩球',
-      'pink-bauble': '粉紅球',
       'candy-cane': '枴杖糖',
       'star-charm': '小星星',
-      'mini-planet': '外星球',
-      'gold-bell': '金鈴鐺',
-      'mini-gift': '小禮盒'
+      'mini-planet': '外星球'
     };
 
     const BULB_COLOR_LABELS = {
@@ -913,13 +953,79 @@
 
     const rand = createSeededRandom(20261225);
 
+    // ---- 手繪卡通風：兩三階色塊 + 深色外框線 ----
+    const toonRamp = new THREE.DataTexture(new Uint8Array([150, 215, 255]), 3, 1, THREE.RedFormat);
+    toonRamp.minFilter = toonRamp.magFilter = THREE.NearestFilter;
+    toonRamp.needsUpdate = true;
+    trackTex(toonRamp);
+
+    function toonMat(params) {
+      const { roughness, metalness, ...rest } = params;
+      return new THREE.MeshToonMaterial({ gradientMap: toonRamp, ...rest });
+    }
+
+    const outlineMats = new Map();
+    function outlineMat(thickness) {
+      if (!outlineMats.has(thickness)) {
+        outlineMats.set(thickness, trackMat(new THREE.ShaderMaterial({
+          uniforms: { uT: { value: thickness } },
+          side: THREE.BackSide,
+          vertexShader: `
+            attribute vec3 smoothNormal;
+            uniform float uT;
+            void main() {
+              vec4 mv = modelViewMatrix * vec4(position, 1.0);
+              mv.xyz += normalize(normalMatrix * smoothNormal) * uT;
+              gl_Position = projectionMatrix * mv;
+            }
+          `,
+          fragmentShader: 'void main() { gl_FragColor = vec4(0.25, 0.17, 0.30, 1.0); }'
+        })));
+      }
+      return outlineMats.get(thickness);
+    }
+
+    // 同一位置的法線取平均，外框線與陰影才不會裂開
+    function smoothGeometry(geo, alsoShading = false) {
+      if (geo.attributes.smoothNormal) return geo;
+      const pos = geo.attributes.position;
+      const nor = geo.attributes.normal;
+      const sums = new Map();
+      const keys = [];
+      for (let i = 0; i < pos.count; i++) {
+        const k = `${pos.getX(i).toFixed(3)},${pos.getY(i).toFixed(3)},${pos.getZ(i).toFixed(3)}`;
+        keys.push(k);
+        if (!sums.has(k)) sums.set(k, new THREE.Vector3());
+        sums.get(k).add(new THREE.Vector3(nor.getX(i), nor.getY(i), nor.getZ(i)));
+      }
+      const out = new Float32Array(pos.count * 3);
+      keys.forEach((k, i) => sums.get(k).clone().normalize().toArray(out, i * 3));
+      geo.setAttribute('smoothNormal', new THREE.BufferAttribute(out, 3));
+      if (alsoShading) geo.setAttribute('normal', new THREE.BufferAttribute(out.slice(), 3));
+      return geo;
+    }
+
+    function outlineAll(root, thickness) {
+      const targets = [];
+      root.traverse((o) => {
+        if (!o.isMesh || o.userData.noOutline || !o.material.isMeshToonMaterial || o.material.transparent) return;
+        if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+        if (o.geometry.boundingSphere.radius >= 0.045) targets.push(o);
+      });
+      targets.forEach((o) => {
+        const line = new THREE.Mesh(smoothGeometry(o.geometry), outlineMat(thickness));
+        line.userData.noOutline = true;
+        o.add(line);
+      });
+    }
+
     // =========================================================================
     // 2. Scene, Camera, Renderer & OrbitControls
     // =========================================================================
     const scene = new THREE.Scene();
     const fogColorNight = new THREE.Color(0x2a357a);
     const fogColorDay = new THREE.Color(0xc8ddff);
-    scene.fog = new THREE.FogExp2(fogColorNight.getHex(), 0.011);
+    scene.fog = new THREE.FogExp2(fogColorNight.getHex(), 0.004);
 
     const aspect = window.innerWidth / Math.max(1, window.innerHeight);
     const camera = new THREE.PerspectiveCamera(42, aspect, 0.1, 130);
@@ -939,10 +1045,9 @@
 
     renderer.setPixelRatio(QUALITY.pixelRatio);
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = false;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    renderer.toneMapping = THREE.NoToneMapping;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
 
@@ -1052,12 +1157,58 @@
       'rgba(255, 198, 110, 0.18)'
     );
 
-    const snowTex = createRadialGlowTexture(
-      'rgba(255, 255, 255, 0.98)',
-      'rgba(232, 244, 255, 0.72)',
-      'rgba(210, 232, 255, 0.12)',
-      64
-    );
+    // 圓胖手繪雪花
+    function createSnowflakeTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      ctx.translate(64, 64);
+      ctx.lineCap = 'round';
+      const arms = () => {
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3;
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(a) * 44, Math.sin(a) * 44);
+        }
+        ctx.stroke();
+      };
+      const dots = (r, color) => {
+        ctx.fillStyle = color;
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3;
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * 44, Math.sin(a) * 44, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      };
+      ctx.strokeStyle = '#7f95e6'; ctx.lineWidth = 22; arms(); dots(16, '#7f95e6');
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 12; arms(); dots(11, '#ffffff');
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill();
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return trackTex(tex);
+    }
+    const snowTex = createSnowflakeTexture();
+
+    // 圓角四芒星
+    function createSparkleTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(32, 4);
+      ctx.quadraticCurveTo(38, 26, 60, 32);
+      ctx.quadraticCurveTo(38, 38, 32, 60);
+      ctx.quadraticCurveTo(26, 38, 4, 32);
+      ctx.quadraticCurveTo(26, 26, 32, 4);
+      ctx.fill();
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return trackTex(tex);
+    }
 
     const starRayTex = createStarRayTexture(256);
     const candyStripeTex = createCandyStripeTexture();
@@ -1066,9 +1217,9 @@
     // 4. Sky Dome, Starfield, Distant Planets & Bright Cartoon Lighting
     // =========================================================================
     const skyColorsNight = {
-      top: new THREE.Color(0x182058),
-      mid: new THREE.Color(0x2e3d8f),
-      bottom: new THREE.Color(0x5c6bc9)
+      top: new THREE.Color(0x3a429a),
+      mid: new THREE.Color(0x5b68c4),
+      bottom: new THREE.Color(0x9aa4ee)
     };
     const skyColorsDay = {
       top: new THREE.Color(0x67a3f8),
@@ -1107,6 +1258,7 @@
           vec3 col = mix(uBottomColor, uMidColor, t1);
           col = mix(col, uTopColor, t2);
           gl_FragColor = vec4(col, 1.0);
+          #include <colorspace_fragment>
         }
       `
     }));
@@ -1141,12 +1293,11 @@
     starfieldGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
     starfieldGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
     const starfieldMat = trackMat(new THREE.PointsMaterial({
-      size: 0.65,
-      map: softGlowTex,
+      size: 0.7,
+      map: createSparkleTexture(),
       vertexColors: true,
       transparent: true,
       opacity: 0.92,
-      blending: THREE.AdditiveBlending,
       depthWrite: false,
       sizeAttenuation: true
     }));
@@ -1160,7 +1311,7 @@
     // Coral-Pink Saturn Planet (upper-left sky)
     const saturnGroup = new THREE.Group();
     saturnGroup.position.set(-13.5, 9.6, -22);
-    const saturnBodyMat = trackMat(new THREE.MeshStandardMaterial({
+    const saturnBodyMat = trackMat(toonMat({
       color: 0xff7aa2,
       emissive: 0xff4f86,
       emissiveIntensity: 0.28,
@@ -1171,7 +1322,7 @@
     const saturnBody = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(2.05, 28, 22)), saturnBodyMat);
     saturnGroup.add(saturnBody);
 
-    const saturnStripeMat = trackMat(new THREE.MeshStandardMaterial({
+    const saturnStripeMat = trackMat(toonMat({
       color: 0xffe0eb,
       emissive: 0xffb3cd,
       emissiveIntensity: 0.22,
@@ -1182,7 +1333,7 @@
     saturnStripe.rotation.x = Math.PI * 0.5;
     saturnGroup.add(saturnStripe);
 
-    const saturnRingMat = trackMat(new THREE.MeshStandardMaterial({
+    const saturnRingMat = trackMat(toonMat({
       color: 0xffe066,
       emissive: 0xffc83d,
       emissiveIntensity: 0.32,
@@ -1199,7 +1350,7 @@
     // Aqua-Mint Crater Planet & Lemon Moonlet (upper-right sky)
     const mintPlanetGroup = new THREE.Group();
     mintPlanetGroup.position.set(14.2, 8.6, -20);
-    const mintPlanetMat = trackMat(new THREE.MeshStandardMaterial({
+    const mintPlanetMat = trackMat(toonMat({
       color: 0x5eead4,
       emissive: 0x2dd4bf,
       emissiveIntensity: 0.28,
@@ -1209,7 +1360,7 @@
     const mintPlanetMesh = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(1.38, 24, 20)), mintPlanetMat);
     mintPlanetGroup.add(mintPlanetMesh);
 
-    const mintCraterMat = trackMat(new THREE.MeshStandardMaterial({
+    const mintCraterMat = trackMat(toonMat({
       color: 0x99f6e4,
       emissive: 0x5eead4,
       emissiveIntensity: 0.2,
@@ -1225,7 +1376,7 @@
     mintPlanetGroup.add(mc1, mc2);
 
     const moonletOrbit = new THREE.Group();
-    const moonletMat = trackMat(new THREE.MeshStandardMaterial({
+    const moonletMat = trackMat(toonMat({
       color: 0xffe45e,
       emissive: 0xffd23f,
       emissiveIntensity: 0.35,
@@ -1238,43 +1389,13 @@
     mintPlanetGroup.add(moonletOrbit);
     distantPlanetsGroup.add(mintPlanetGroup);
 
-    // Bright Cartoon Lighting (strictly balanced: hemi + ambient + 2 directional + 3 PointLights)
-    const hemiLight = new THREE.HemisphereLight(0x9bb2ff, 0x5c5296, 1.08);
-    scene.add(hemiLight);
-
-    const ambientLight = new THREE.AmbientLight(0x7682cc, 0.74);
+    // 平面卡通打光：大量柔和環境光 + 一盞主光
+    const ambientLight = new THREE.AmbientLight(0xffffff, 2.2);
     scene.add(ambientLight);
 
-    const mainDirLight = new THREE.DirectionalLight(0xfff6e0, 1.38);
-    mainDirLight.position.set(6.5, 11.5, 7.5);
-    mainDirLight.castShadow = true;
-    mainDirLight.shadow.mapSize.set(QUALITY.shadowMapSize, QUALITY.shadowMapSize);
-    mainDirLight.shadow.camera.near = 2;
-    mainDirLight.shadow.camera.far = 28;
-    mainDirLight.shadow.camera.left = -5.5;
-    mainDirLight.shadow.camera.right = 5.5;
-    mainDirLight.shadow.camera.top = 7.5;
-    mainDirLight.shadow.camera.bottom = -2.2;
-    mainDirLight.shadow.bias = -0.0005;
-    mainDirLight.shadow.normalBias = 0.02;
+    const mainDirLight = new THREE.DirectionalLight(0xfff6e8, 1.15);
+    mainDirLight.position.set(5.5, 9.5, 8.5);
     scene.add(mainDirLight);
-
-    const rimDirLight = new THREE.DirectionalLight(0x9be7ff, 0.78);
-    rimDirLight.position.set(-6.5, 5.2, -6.8);
-    scene.add(rimDirLight);
-
-    // Only 3 PointLights for warm tree illumination (no per-bulb PointLights!)
-    const starPointLight = new THREE.PointLight(0xffe07d, 2.25, 8.5, 1.7);
-    starPointLight.position.set(0, 6.08, 0);
-    scene.add(starPointLight);
-
-    const upperTreeLight = new THREE.PointLight(0xffd26e, 1.65, 7.0, 1.7);
-    upperTreeLight.position.set(0.45, 4.0, 0.55);
-    scene.add(upperTreeLight);
-
-    const lowerTreeLight = new THREE.PointLight(0xffca68, 1.65, 7.5, 1.7);
-    lowerTreeLight.position.set(-0.55, 2.1, 0.65);
-    scene.add(lowerTreeLight);
 
     // =========================================================================
     // 5. Christmas Tree Assembly (Lunar Surface + Craters, Trunk, Plump Q-Crown,
@@ -1286,14 +1407,14 @@
     const crownHitTargets = [];
 
     // 5.1 Curved Lunar Surface with Cute Rounded Craters
-    const MOON_R = 9.0;
-    const MOON_CENTER_Y = -8.86;
+    const MOON_R = 22.0;
+    const MOON_CENTER_Y = -21.86;
     function getMoonSurfaceY(x, z) {
       return Math.sqrt(Math.max(0, MOON_R * MOON_R - (x * x + z * z))) + MOON_CENTER_Y;
     }
 
-    const moonDomeGeo = trackGeo(new THREE.SphereGeometry(MOON_R, 56, 32, 0, Math.PI * 2, 0, Math.PI * 0.44));
-    const moonGroundMat = trackMat(new THREE.MeshStandardMaterial({
+    const moonDomeGeo = trackGeo(new THREE.SphereGeometry(MOON_R, 120, 60, 0, Math.PI * 2, 0, Math.PI * 0.5));
+    const moonGroundMat = trackMat(toonMat({
       color: 0xdad5f5,
       roughness: 0.82,
       metalness: 0.04
@@ -1303,22 +1424,23 @@
     moonDomeMesh.receiveShadow = true;
     treeGroup.add(moonDomeMesh);
 
-    const craterInnerMat = trackMat(new THREE.MeshStandardMaterial({
+    const craterInnerMat = trackMat(toonMat({
       color: 0xb6aee3,
       roughness: 0.90,
       metalness: 0.02
     }));
+    const craterRimMat = trackMat(new THREE.MeshBasicMaterial({ color: 0x8c82c8 }));
     const upVec = new THREE.Vector3(0, 1, 0);
     const craterSpecs = [
-      { x: -3.25, z: 2.05, r: 0.50 },
-      { x: 3.35,  z: 1.85, r: 0.45 },
-      { x: -0.45, z: 2.95, r: 0.40 },
-      { x: 1.65,  z: 3.10, r: 0.36 },
-      { x: -3.85, z: -0.95, r: 0.56 },
-      { x: 3.75,  z: -1.35, r: 0.48 },
-      { x: -1.85, z: -3.15, r: 0.46 },
-      { x: 1.55,  z: -3.25, r: 0.42 },
-      { x: 0.25,  z: -2.45, r: 0.34 }
+      { x: -3.3,  z: 2.4,  r: 0.62 },
+      { x: 3.5,   z: 2.2,  r: 0.52 },
+      { x: -0.6,  z: 3.7,  r: 0.46 },
+      { x: 2.0,   z: 4.4,  r: 0.34 },
+      { x: -5.6,  z: -1.2, r: 0.80 },
+      { x: 5.2,   z: -2.0, r: 0.66 },
+      { x: -2.6,  z: -4.6, r: 0.60 },
+      { x: 2.2,   z: -5.2, r: 0.70 },
+      { x: 0.2,   z: -3.0, r: 0.40 }
     ];
     craterSpecs.forEach(({ x, z, r }) => {
       const craterGroup = new THREE.Group();
@@ -1327,26 +1449,24 @@
       const normal = new THREE.Vector3(x, y - MOON_CENTER_Y, z).normalize();
       craterGroup.quaternion.setFromUnitVectors(upVec, normal);
 
-      const rimGeo = trackGeo(new THREE.TorusGeometry(r, r * 0.25, 12, 26));
+      const rimGeo = trackGeo(new THREE.TorusGeometry(r, 0.028, 8, 40));
       rimGeo.rotateX(Math.PI * 0.5);
-      const rim = new THREE.Mesh(rimGeo, moonGroundMat);
-      rim.position.y = r * 0.06;
-      rim.receiveShadow = true;
-      rim.castShadow = true;
+      const rim = new THREE.Mesh(rimGeo, craterRimMat);
+      rim.position.y = 0.035;
+      rim.userData.noOutline = true;
 
-      const pitGeo = trackGeo(new THREE.CylinderGeometry(r * 0.86, r * 0.86, 0.04, 24));
-      const pit = new THREE.Mesh(pitGeo, craterInnerMat);
-      pit.position.y = -0.01;
-      pit.receiveShadow = true;
+      const pit = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(r, r, 0.04, 40)), craterInnerMat);
+      pit.position.y = 0.012;
+      pit.userData.noOutline = true;
 
       craterGroup.add(rim, pit);
       treeGroup.add(craterGroup);
     });
 
     // 5.2 Chubby Warm-Caramel Cartoon Trunk
-    const trunkGeo = trackGeo(new THREE.CylinderGeometry(0.27, 0.44, 1.48, 22, 4));
-    const trunkMat = trackMat(new THREE.MeshStandardMaterial({
-      color: 0x915836,
+    const trunkGeo = trackGeo(new THREE.CylinderGeometry(0.38, 0.56, 1.4, 28, 1));
+    const trunkMat = trackMat(toonMat({
+      color: 0xc98a55,
       roughness: 0.82,
       metalness: 0.04
     }));
@@ -1356,98 +1476,46 @@
     trunkMesh.receiveShadow = true;
     treeGroup.add(trunkMesh);
 
-    // 5.3 Plump, Fluffy, Vibrant Emerald Q-Tree Crown (10 rounded tiers)
-    const foliageMat = trackMat(new THREE.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.68,
-      metalness: 0.04,
-      emissive: 0x0b3d28,
-      emissiveIntensity: 0.24
-    }));
-
+    // 5.3 圓胖雲朵樹冠（4 層）
     const tierConfigs = [
-      { y: 1.84, height: 1.32, radius: 2.40, lobes: 11, phase: 0.2, droop: 0.16 },
-      { y: 2.28, height: 1.24, radius: 2.14, lobes: 10, phase: 1.0, droop: 0.15 },
-      { y: 2.70, height: 1.18, radius: 1.88, lobes: 10, phase: 1.8, droop: 0.14 },
-      { y: 3.10, height: 1.12, radius: 1.63, lobes: 9,  phase: 2.7, droop: 0.13 },
-      { y: 3.49, height: 1.06, radius: 1.38, lobes: 9,  phase: 0.6, droop: 0.12 },
-      { y: 3.87, height: 1.00, radius: 1.15, lobes: 8,  phase: 1.5, droop: 0.10 },
-      { y: 4.24, height: 0.94, radius: 0.93, lobes: 8,  phase: 2.4, droop: 0.09 },
-      { y: 4.60, height: 0.88, radius: 0.72, lobes: 7,  phase: 0.9, droop: 0.08 },
-      { y: 4.95, height: 0.80, radius: 0.52, lobes: 7,  phase: 1.9, droop: 0.06 },
-      { y: 5.32, height: 0.72, radius: 0.34, lobes: 6,  phase: 0.4, droop: 0.04 }
+      { y: 1.22, height: 1.72, radius: 2.30, lobes: 11, color: 0x4fc476 },
+      { y: 2.30, height: 1.58, radius: 1.88, lobes: 9,  color: 0x62d183 },
+      { y: 3.34, height: 1.44, radius: 1.45, lobes: 8,  color: 0x76dc90 },
+      { y: 4.34, height: 1.36, radius: 1.02, lobes: 7,  color: 0x8ae69d }
+    ];
+    const tierProfile = [
+      [0.02, 0.14], [0.55, 0.04], [0.90, 0.02], [1.00, 0.14], [0.93, 0.30],
+      [0.72, 0.52], [0.48, 0.74], [0.26, 0.92], [0.001, 1.0]
     ];
 
-    const cDeep = new THREE.Color(0x107850);
-    const cMid = new THREE.Color(0x1eb874);
-    const cTip = new THREE.Color(0x4ee396);
-    const cFrost = new THREE.Color(0xbefce2);
-    const tempCol = new THREE.Color();
-
     tierConfigs.forEach((tier, tIdx) => {
-      const geo = trackGeo(new THREE.ConeGeometry(tier.radius, tier.height, 64, 14, false));
+      const curve = new THREE.SplineCurve(
+        tierProfile.map(([r, h]) => new THREE.Vector2(r * tier.radius, h * tier.height))
+      );
+      const profile = curve.getPoints(40);
+      profile.forEach((p) => { p.x = Math.max(0.001, p.x); });
+      const geo = trackGeo(new THREE.LatheGeometry(profile, 96));
       const pos = geo.attributes.position;
-      const colors = new Float32Array(pos.count * 3);
 
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i);
         const y = pos.getY(i);
         const z = pos.getZ(i);
-        const r = Math.hypot(x, z);
-        const yNorm = THREE.MathUtils.clamp((y + tier.height * 0.5) / tier.height, 0, 1);
-        const expectedR = tier.radius * (1 - yNorm);
-
-        if (r > 0.002) {
-          const theta = Math.atan2(z, x);
-          const radialRatio = expectedR > 0.002 ? THREE.MathUtils.clamp(r / expectedR, 0, 1) : 1;
-
-          // Chubby Q-version belly + soft rounded puff scallops
-          const belly = Math.sin(yNorm * Math.PI) * 0.16;
-          const puffLobe = 0.5 + 0.5 * Math.sin(theta * tier.lobes + tier.phase);
-          const softRipple = Math.sin(yNorm * Math.PI * 2.0 + theta * 2.0) * 0.025;
-          const puffScale = (0.14 * puffLobe + softRipple) * Math.pow(1 - yNorm * 0.45, 0.65) * radialRatio;
-          const flare = 1 + belly + puffScale;
-
-          pos.setX(i, x * flare);
-          pos.setZ(i, z * flare);
-
-          // Soft rounded bough puffiness instead of sharp spikes
-          const droopAmt = Math.pow(1 - yNorm * 0.5, 1.6) * Math.pow(radialRatio, 1.8) * tier.droop;
-          const puffLift = puffLobe * Math.pow(radialRatio, 2.2) * tier.droop * 0.45;
-          pos.setY(i, y - droopAmt + puffLift);
-
-          // Cheerful vibrant emerald-mint shading
-          const tipFactor = THREE.MathUtils.clamp(
-            (1 - yNorm) * 0.50 + puffLobe * 0.38 + (tIdx / tierConfigs.length) * 0.14,
-            0,
-            1
-          );
-          if (tipFactor < 0.45) {
-            tempCol.copy(cDeep).lerp(cMid, tipFactor / 0.45);
-          } else {
-            tempCol.copy(cMid).lerp(cTip, (tipFactor - 0.45) / 0.55);
-          }
-
-          const highlightMix = Math.max(0, puffLobe - 0.62) * (1 - yNorm * 0.35) * 0.42;
-          tempCol.lerp(cFrost, highlightMix);
-        } else {
-          tempCol.copy(cDeep);
-        }
-
-        colors[i * 3] = tempCol.r;
-        colors[i * 3 + 1] = tempCol.g;
-        colors[i * 3 + 2] = tempCol.b;
+        const theta = Math.atan2(z, x);
+        // 越靠近下緣，圓弧花邊越明顯
+        const edge = Math.pow(1 - THREE.MathUtils.clamp(y / (tier.height * 0.6), 0, 1), 1.5);
+        const lobe = Math.abs(Math.sin((theta * tier.lobes) / 2 + tIdx));
+        const flare = 1 + (lobe * 0.13 - 0.05) * edge;
+        pos.setXYZ(i, x * flare, y - lobe * 0.17 * edge, z * flare);
       }
 
-      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
       geo.computeVertexNormals();
+      smoothGeometry(geo, true);
       geo.computeBoundingBox();
       geo.computeBoundingSphere();
 
-      const mesh = new THREE.Mesh(geo, foliageMat);
+      const mesh = new THREE.Mesh(geo, trackMat(toonMat({ color: tier.color })));
       mesh.position.y = tier.y;
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
       treeGroup.add(mesh);
       crownHitTargets.push(mesh);
     });
@@ -1474,15 +1542,15 @@
     starShape.closePath();
 
     const starGeo = trackGeo(new THREE.ExtrudeGeometry(starShape, {
-      depth: 0.055,
+      depth: 0.06,
       bevelEnabled: true,
-      bevelThickness: 0.025,
-      bevelSize: 0.02,
-      bevelSegments: 3
+      bevelThickness: 0.05,
+      bevelSize: 0.045,
+      bevelSegments: 6
     }));
     starGeo.center();
 
-    const starMat = trackMat(new THREE.MeshStandardMaterial({
+    const starMat = trackMat(toonMat({
       color: 0xffd43b,
       metalness: 0.42,
       roughness: 0.22,
@@ -1506,7 +1574,7 @@
       new THREE.Vector2(0.001, 0.41)
     ];
     const topperGlobeGeo = trackGeo(new THREE.LatheGeometry(topperGlobeProfile, 28));
-    const topperGlobeMat = trackMat(new THREE.MeshStandardMaterial({
+    const topperGlobeMat = trackMat(toonMat({
       color: 0xfff6d4,
       emissive: 0xffd24d,
       emissiveIntensity: 0.35,
@@ -1521,7 +1589,7 @@
     starGroup.add(topperGlobeMesh);
 
     // Spedu Labs Navy screw socket base & golden threads
-    const topperSocketMat = trackMat(new THREE.MeshStandardMaterial({
+    const topperSocketMat = trackMat(toonMat({
       color: 0x123f77,
       roughness: 0.42,
       metalness: 0.35
@@ -1534,7 +1602,7 @@
     topperSocketMesh.castShadow = true;
     starGroup.add(topperSocketMesh);
 
-    const topperThreadMat = trackMat(new THREE.MeshStandardMaterial({
+    const topperThreadMat = trackMat(toonMat({
       color: 0xffb52b,
       roughness: 0.3,
       metalness: 0.55
@@ -1593,194 +1661,43 @@
     const starRaySprite = new THREE.Sprite(starRayMat);
     starRaySprite.position.y = 0.06;
     starRaySprite.scale.set(2.2, 2.2, 1);
-    starGroup.add(starRaySprite);
+    starRaySprite.visible = false;
 
-    // 5.5 Dreamy Spiral Light Ribbon & Candy Stardust Particles
-    const spiralTurns = 5.4;
-    const spiralPts = [];
-    const spiralPtsFine = [];
-    const spiralSteps = 160;
-    for (let i = 0; i <= spiralSteps; i++) {
-      const t = i / spiralSteps;
-      const angle = t * Math.PI * 2 * spiralTurns;
-      const y = THREE.MathUtils.lerp(1.25, 5.58, t) + Math.sin(angle * 4) * 0.024 * (1 - t);
-      const r = THREE.MathUtils.lerp(2.44, 0.28, Math.pow(t, 0.95)) + Math.cos(angle * 4) * 0.026 * (1 - t);
-      spiralPts.push(new THREE.Vector3(Math.cos(angle) * r, y, Math.sin(angle) * r));
-
-      const r2 = r + 0.044 * (1 - t * 0.5);
-      const y2 = y - 0.042;
-      spiralPtsFine.push(new THREE.Vector3(Math.cos(angle + 0.06) * r2, y2, Math.sin(angle + 0.06) * r2));
-    }
-
-    const spiralCurve = new THREE.CatmullRomCurve3(spiralPts);
-    const spiralCurveFine = new THREE.CatmullRomCurve3(spiralPtsFine);
-
-    const ribbonGeo = trackGeo(new THREE.TubeGeometry(spiralCurve, 180, 0.02, 8, false));
-    const ribbonFineGeo = trackGeo(new THREE.TubeGeometry(spiralCurveFine, 160, 0.01, 6, false));
-
-    const ribbonMat = trackMat(new THREE.MeshStandardMaterial({
-      color: 0xffe066,
-      metalness: 0.55,
-      roughness: 0.24,
-      emissive: 0xffc83d,
-      emissiveIntensity: 1.1
-    }));
-    const ribbonMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
-    const ribbonFineMesh = new THREE.Mesh(ribbonFineGeo, ribbonMat);
-    treeGroup.add(ribbonMesh);
-    treeGroup.add(ribbonFineMesh);
-
-    // Spiral Stardust Particles flowing along the light ribbon
-    const rpCount = QUALITY.ribbonParticleCount;
-    const rpPos = new Float32Array(rpCount * 3);
-    const rpCol = new Float32Array(rpCount * 3);
-    const rpMeta = [];
-    for (let i = 0; i < rpCount; i++) {
-      const tBase = rand();
-      const speed = 0.012 + rand() * 0.016;
-      const radialJitter = (rand() - 0.5) * 0.18;
-      const yJitter = (rand() - 0.5) * 0.14;
-      const phase = rand() * Math.PI * 2;
-      rpMeta.push({ tBase, speed, radialJitter, yJitter, phase });
-
-      const tint = rand();
-      const c = tint > 0.55
-        ? new THREE.Color(0xfff07c)
-        : tint > 0.25
-          ? new THREE.Color(0xff9ee2)
-          : new THREE.Color(0x98ecff);
-      rpCol[i * 3] = c.r;
-      rpCol[i * 3 + 1] = c.g;
-      rpCol[i * 3 + 2] = c.b;
-    }
-
-    const rpGeo = trackGeo(new THREE.BufferGeometry());
-    rpGeo.setAttribute('position', new THREE.BufferAttribute(rpPos, 3));
-    rpGeo.setAttribute('color', new THREE.BufferAttribute(rpCol, 3));
-    const rpMat = trackMat(new THREE.PointsMaterial({
-      size: isMobile ? 0.19 : 0.16,
-      map: softGlowTex,
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.92,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    }));
-    const ribbonParticles = new THREE.Points(rpGeo, rpMat);
-    treeGroup.add(ribbonParticles);
-
-    // Ambient floating candy dust motes around the tree
-    const dustCount = QUALITY.ambientDustCount;
-    const dustPos = new Float32Array(dustCount * 3);
-    const dustMeta = [];
-    for (let i = 0; i < dustCount; i++) {
-      const a = rand() * Math.PI * 2;
-      const rad = 0.9 + rand() * 2.8;
-      const y = 0.6 + rand() * 5.6;
-      dustPos[i * 3] = Math.cos(a) * rad;
-      dustPos[i * 3 + 1] = y;
-      dustPos[i * 3 + 2] = Math.sin(a) * rad;
-      dustMeta.push({
-        baseAngle: a,
-        radius: rad,
-        baseY: y,
-        bobSpeed: 0.4 + rand() * 0.6,
-        orbitSpeed: (rand() - 0.5) * 0.14,
-        phase: rand() * Math.PI * 2
-      });
-    }
-    const dustGeo = trackGeo(new THREE.BufferGeometry());
-    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
-    const dustMat = trackMat(new THREE.PointsMaterial({
-      size: 0.14,
-      color: 0xffea8a,
-      map: softGlowTex,
-      transparent: true,
-      opacity: 0.65,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    }));
-    const ambientDustPoints = new THREE.Points(dustGeo, dustMat);
-    treeGroup.add(ambientDustPoints);
-
-    // 5.6 Naturally Distributed Pastel Micro Fairy Dots (raycast onto Q-crown surface)
-    const bulbGeo = trackGeo(new THREE.SphereGeometry(0.036, 10, 10));
-    const bulbMat = trackMat(new THREE.MeshStandardMaterial({
-      color: 0xfff8e6,
-      roughness: 0.22,
-      metalness: 0.12,
-      emissive: 0xffde7a,
-      emissiveIntensity: 1.35
-    }));
-    const bulbInstanced = new THREE.InstancedMesh(bulbGeo, bulbMat, QUALITY.bulbCount);
-    const bulbHaloPositions = new Float32Array(QUALITY.bulbCount * 3);
-    const bulbHaloColors = new Float32Array(QUALITY.bulbCount * 3);
-
-    const initRaycaster = new THREE.Raycaster();
-    const dummyObj = new THREE.Object3D();
-    const bulbPalette = [
-      new THREE.Color(0xfff07c),
-      new THREE.Color(0xff87c2),
-      new THREE.Color(0x7ce8ff),
-      new THREE.Color(0xa2ffbe)
-    ];
-
-    let placedBulbs = 0;
+    // 5.5 布彩帶：沿樹冠螺旋垂掛，不發光
     const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-    for (let attempt = 0; attempt < QUALITY.bulbCount * 3 && placedBulbs < QUALITY.bulbCount; attempt++) {
-      const y = THREE.MathUtils.lerp(1.22, 5.42, (placedBulbs + rand() * 0.6) / QUALITY.bulbCount);
-      const angle = attempt * goldenAngle + (rand() - 0.5) * 0.35;
-      const origin = new THREE.Vector3(Math.cos(angle) * 4.2, y, Math.sin(angle) * 4.2);
-      const dir = new THREE.Vector3(-Math.cos(angle), -0.05, -Math.sin(angle)).normalize();
-      initRaycaster.set(origin, dir);
-      const hits = initRaycaster.intersectObjects(crownHitTargets, false);
-      if (hits.length > 0) {
-        const hit = hits[0];
-        const radialOut = new THREE.Vector3(hit.point.x, 0, hit.point.z).normalize();
-        const pos = hit.point.clone().addScaledVector(radialOut, 0.028);
-
-        dummyObj.position.copy(pos);
-        const s = 0.85 + rand() * 0.40;
-        dummyObj.scale.setScalar(s);
-        dummyObj.updateMatrix();
-        bulbInstanced.setMatrixAt(placedBulbs, dummyObj.matrix);
-
-        const c = bulbPalette[placedBulbs % bulbPalette.length];
-        bulbInstanced.setColorAt(placedBulbs, c);
-        bulbHaloPositions[placedBulbs * 3] = pos.x;
-        bulbHaloPositions[placedBulbs * 3 + 1] = pos.y;
-        bulbHaloPositions[placedBulbs * 3 + 2] = pos.z;
-        bulbHaloColors[placedBulbs * 3] = c.r;
-        bulbHaloColors[placedBulbs * 3 + 1] = c.g;
-        bulbHaloColors[placedBulbs * 3 + 2] = c.b;
-        placedBulbs++;
-      }
+    const ribbonSteps = 260;
+    const ribbonTop = [];
+    const ribbonBottom = [];
+    for (let i = 0; i <= ribbonSteps; i++) {
+      const t = i / ribbonSteps;
+      const angle = t * Math.PI * 2 * 3 + 0.6;
+      const baseY = THREE.MathUtils.lerp(1.55, 5.0, t);
+      const r = 2.50 - (baseY - 1.35) * 0.44;
+      const y = baseY - Math.abs(Math.sin(angle * 2.5)) * 0.16 * (1 - t * 0.5);
+      const half = THREE.MathUtils.lerp(0.11, 0.065, t);
+      ribbonTop.push(new THREE.Vector3(Math.cos(angle) * r * 0.985, y + half, Math.sin(angle) * r * 0.985));
+      ribbonBottom.push(new THREE.Vector3(Math.cos(angle) * r * 1.015, y - half, Math.sin(angle) * r * 1.015));
     }
-    bulbInstanced.count = placedBulbs;
-    bulbInstanced.instanceMatrix.needsUpdate = true;
-    if (bulbInstanced.instanceColor) bulbInstanced.instanceColor.needsUpdate = true;
-    treeGroup.add(bulbInstanced);
-
-    const bulbHaloGeo = trackGeo(new THREE.BufferGeometry());
-    bulbHaloGeo.setAttribute('position', new THREE.BufferAttribute(bulbHaloPositions.slice(0, placedBulbs * 3), 3));
-    bulbHaloGeo.setAttribute('color', new THREE.BufferAttribute(bulbHaloColors.slice(0, placedBulbs * 3), 3));
-    const bulbHaloMat = trackMat(new THREE.PointsMaterial({
-      size: 0.24,
-      map: softGlowTex,
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.72,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    }));
-    const bulbHaloPoints = new THREE.Points(bulbHaloGeo, bulbHaloMat);
-    treeGroup.add(bulbHaloPoints);
+    const ribbonVerts = [];
+    for (let i = 0; i < ribbonSteps; i++) {
+      const a = ribbonTop[i], b = ribbonBottom[i], c = ribbonTop[i + 1], d = ribbonBottom[i + 1];
+      [a, b, c, c, b, d].forEach((v) => ribbonVerts.push(v.x, v.y, v.z));
+    }
+    const ribbonGeo = trackGeo(new THREE.BufferGeometry());
+    ribbonGeo.setAttribute('position', new THREE.Float32BufferAttribute(ribbonVerts, 3));
+    const ribbonMat = trackMat(new THREE.MeshBasicMaterial({ color: 0xff7d9c, side: THREE.DoubleSide }));
+    treeGroup.add(new THREE.Mesh(ribbonGeo, ribbonMat));
+    const ribbonEdgeMat = trackMat(new THREE.MeshBasicMaterial({ color: 0x6b3a66 }));
+    [ribbonTop, ribbonBottom].forEach((pts) => {
+      const edgeGeo = trackGeo(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 420, 0.017, 6, false));
+      treeGroup.add(new THREE.Mesh(edgeGeo, ribbonEdgeMat));
+    });
 
     // 5.7 Candy-Colored Gift Boxes on the Moon Surface
     function createGiftBox({ w, h, d, boxColor, ribbonColor, pos, rotY }) {
       const group = new THREE.Group();
-      const boxGeo = trackGeo(new THREE.BoxGeometry(w, h, d));
-      const boxMat = trackMat(new THREE.MeshStandardMaterial({
+      const boxGeo = trackGeo(new RoundedBoxGeometry(w, h, d, 4, 0.09));
+      const boxMat = trackMat(toonMat({
         color: boxColor,
         roughness: 0.48,
         metalness: 0.06
@@ -1791,14 +1708,14 @@
       box.receiveShadow = true;
       group.add(box);
 
-      const lidGeo = trackGeo(new THREE.BoxGeometry(w * 1.06, h * 0.22, d * 1.06));
+      const lidGeo = trackGeo(new RoundedBoxGeometry(w * 1.1, h * 0.24, d * 1.1, 4, 0.05));
       const lid = new THREE.Mesh(lidGeo, boxMat);
       lid.position.y = h * 0.92;
       lid.castShadow = true;
       lid.receiveShadow = true;
       group.add(lid);
 
-      const ribMat = trackMat(new THREE.MeshStandardMaterial({
+      const ribMat = trackMat(toonMat({
         color: ribbonColor,
         roughness: 0.30,
         metalness: 0.25
@@ -1840,178 +1757,119 @@
       treeGroup.add(createGiftBox({ ...spec, pos }));
     });
 
-    // 5.8 Two Cute Q-Version Little Aliens on the Moon
+    // 5.8 兩位 Q 版太空人
     const aliensGroup = new THREE.Group();
     treeGroup.add(aliensGroup);
 
-    const alienEyeMat = trackMat(new THREE.MeshStandardMaterial({
-      color: 0x161d3a,
-      roughness: 0.14,
-      metalness: 0.12
-    }));
-    const alienWhiteMat = trackMat(new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.3,
-      emissive: 0xffffff,
-      emissiveIntensity: 0.25
-    }));
-    const alienCheekMat = trackMat(new THREE.MeshStandardMaterial({
-      color: 0xff75a8,
-      roughness: 0.65
-    }));
+    const inkMat = trackMat(toonMat({ color: 0x3b2a4d }));
+    const whiteMat = trackMat(toonMat({ color: 0xffffff }));
+    const cheekMat = trackMat(toonMat({ color: 0xff8fae }));
+    const skinMat = trackMat(toonMat({ color: 0xffdcc2 }));
+    const suitMat = trackMat(toonMat({ color: 0xf7f7ff }));
 
-    const alienBobbleMatA = trackMat(new THREE.MeshStandardMaterial({
-      color: 0xffe047,
-      emissive: 0xffcc29,
-      emissiveIntensity: 1.05,
-      roughness: 0.25
-    }));
-    const alienBobbleMatB = trackMat(new THREE.MeshStandardMaterial({
-      color: 0x5eead4,
-      emissive: 0x2dd4bf,
-      emissiveIntensity: 1.05,
-      roughness: 0.25
-    }));
+    function createBubbleTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      ctx.beginPath();
+      ctx.arc(128, 128, 120, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(200, 235, 255, 0.20)';
+      ctx.fill();
+      ctx.lineWidth = 9;
+      ctx.strokeStyle = '#40294d';
+      ctx.stroke();
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.arc(128, 128, 96, Math.PI * 1.08, Math.PI * 1.38);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(128, 128, 96, Math.PI * 1.48, Math.PI * 1.52);
+      ctx.stroke();
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return trackTex(tex);
+    }
+    const bubbleMat = trackMat(new THREE.SpriteMaterial({ map: createBubbleTexture(), depthWrite: false }));
 
-    function createCuteAlien({ bodyColor, bellyColor, bobbleMat, santaHat = false, twoAntennae = false }) {
+    function createAstronaut({ accent, hair, santaHat = false }) {
       const g = new THREE.Group();
-      const bodyMat = trackMat(new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.56 }));
-      const bellyMat = trackMat(new THREE.MeshStandardMaterial({ color: bellyColor, roughness: 0.64 }));
+      const accentMat = trackMat(toonMat({ color: accent }));
+      const hairMat = trackMat(toonMat({ color: hair }));
+      const add = (geo, mat, x, y, z) => {
+        const m = new THREE.Mesh(trackGeo(geo), mat);
+        m.position.set(x, y, z);
+        g.add(m);
+        return m;
+      };
 
-      // Chubby round body
-      const torso = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.28, 22, 18)), bodyMat);
-      torso.scale.set(1.0, 1.12, 0.92);
-      torso.position.y = 0.34;
-      torso.castShadow = true;
-      torso.receiveShadow = true;
-      g.add(torso);
-
-      const belly = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.19, 18, 14)), bellyMat);
-      belly.scale.set(1.0, 1.05, 0.55);
-      belly.position.set(0, 0.33, 0.19);
-      g.add(belly);
-
-      // Stubby cute feet
-      const footGeo = trackGeo(new THREE.SphereGeometry(0.105, 14, 12));
-      const footL = new THREE.Mesh(footGeo, bodyMat);
-      footL.scale.set(1.0, 0.68, 1.25);
-      footL.position.set(-0.13, 0.06, 0.05);
-      footL.castShadow = true;
-      const footR = new THREE.Mesh(footGeo, bodyMat);
-      footR.scale.set(1.0, 0.68, 1.25);
-      footR.position.set(0.13, 0.06, 0.05);
-      footR.castShadow = true;
-      g.add(footL, footR);
-
-      // Stubby arms (left arm waves happily)
-      const armGeo = trackGeo(new THREE.CapsuleGeometry(0.062, 0.14, 6, 10));
-      const armL = new THREE.Mesh(armGeo, bodyMat);
-      armL.position.set(-0.30, 0.44, 0.05);
-      armL.rotation.z = 2.25;
-      armL.castShadow = true;
-      const armR = new THREE.Mesh(armGeo, bodyMat);
-      armR.position.set(0.30, 0.36, 0.05);
-      armR.rotation.z = -0.58;
-      armR.castShadow = true;
-      g.add(armL, armR);
-
-      // Oversized Q-version head
-      const head = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.34, 24, 20)), bodyMat);
-      head.scale.set(1.1, 0.96, 1.0);
-      head.position.y = 0.78;
-      head.castShadow = true;
-      head.receiveShadow = true;
-      g.add(head);
-
-      // Big glossy eyes + white catchlight sparkles + pink cheeks + smile
-      const eyeGeo = trackGeo(new THREE.SphereGeometry(0.056, 14, 12));
-      const sparkGeo = trackGeo(new THREE.SphereGeometry(0.02, 10, 8));
-      const cheekGeo = trackGeo(new THREE.SphereGeometry(0.052, 12, 10));
+      add(new THREE.SphereGeometry(0.26, 24, 20), suitMat, 0, 0.36, 0).scale.set(1, 1.08, 0.9);
+      add(new RoundedBoxGeometry(0.34, 0.34, 0.18, 4, 0.08), accentMat, 0, 0.40, -0.24);
+      add(new RoundedBoxGeometry(0.19, 0.12, 0.06, 3, 0.025), accentMat, 0, 0.36, 0.23);
 
       [-1, 1].forEach((side) => {
-        const eye = new THREE.Mesh(eyeGeo, alienEyeMat);
-        eye.position.set(side * 0.13, 0.80, 0.305);
-        const spark = new THREE.Mesh(sparkGeo, alienWhiteMat);
-        spark.position.set(side * 0.13 + 0.018, 0.822, 0.352);
-        const cheek = new THREE.Mesh(cheekGeo, alienCheekMat);
-        cheek.scale.set(1.25, 0.72, 0.5);
-        cheek.position.set(side * 0.21, 0.72, 0.28);
-        g.add(eye, spark, cheek);
+        add(new THREE.CapsuleGeometry(0.095, 0.08, 6, 14), suitMat, side * 0.13, 0.12, 0.02);
+        add(new THREE.SphereGeometry(0.11, 16, 12), accentMat, side * 0.13, 0.04, 0.06).scale.set(1, 0.65, 1.2);
       });
+      const armL = add(new THREE.CapsuleGeometry(0.08, 0.15, 6, 14), suitMat, -0.31, 0.50, 0.04);
+      armL.rotation.z = 2.25;
+      const armR = add(new THREE.CapsuleGeometry(0.08, 0.15, 6, 14), suitMat, 0.31, 0.36, 0.04);
+      armR.rotation.z = 0.6;
+      add(new THREE.SphereGeometry(0.075, 14, 12), accentMat, -0.42, 0.60, 0.05);
+      add(new THREE.SphereGeometry(0.075, 14, 12), accentMat, 0.39, 0.25, 0.05);
 
-      const smileGeo = trackGeo(new THREE.TorusGeometry(0.055, 0.013, 8, 16, Math.PI));
-      const smile = new THREE.Mesh(smileGeo, alienEyeMat);
-      smile.position.set(0, 0.73, 0.325);
+      add(new THREE.TorusGeometry(0.24, 0.05, 12, 30), accentMat, 0, 0.62, 0).rotation.x = Math.PI * 0.5;
+
+      // 頭、瀏海與表情
+      add(new THREE.SphereGeometry(0.30, 28, 22), skinMat, 0, 0.93, 0);
+      const cap = add(new THREE.SphereGeometry(0.318, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.40), hairMat, 0, 0.93, 0);
+      cap.rotation.x = -0.28;
+      [-1, 1].forEach((side) => {
+        add(new THREE.SphereGeometry(0.043, 14, 12), inkMat, side * 0.11, 0.93, 0.28);
+        add(new THREE.SphereGeometry(0.015, 8, 8), whiteMat, side * 0.11 + 0.016, 0.948, 0.318);
+        add(new THREE.SphereGeometry(0.047, 12, 10), cheekMat, side * 0.185, 0.855, 0.235).scale.set(1.2, 0.7, 0.45);
+      });
+      const smile = add(new THREE.TorusGeometry(0.045, 0.012, 8, 16, Math.PI), inkMat, 0, 0.855, 0.292);
       smile.rotation.z = Math.PI;
-      g.add(smile);
+      smile.userData.noOutline = true;
 
-      // Antennae with glowing bobbles
-      const stalkGeo = trackGeo(new THREE.CylinderGeometry(0.018, 0.024, 0.18, 10));
-      const bobbleGeo = trackGeo(new THREE.SphereGeometry(0.055, 14, 12));
-      const antAngles = twoAntennae ? [-0.28, 0.28] : [0];
-      antAngles.forEach((tilt) => {
-        const ant = new THREE.Group();
-        ant.position.set(tilt * 0.35, 1.07, 0);
-        ant.rotation.z = -tilt;
-        const stalk = new THREE.Mesh(stalkGeo, bodyMat);
-        stalk.position.y = 0.09;
-        const bobble = new THREE.Mesh(bobbleGeo, bobbleMat);
-        bobble.position.y = 0.19;
-        ant.add(stalk, bobble);
-        g.add(ant);
-      });
+      const helmet = new THREE.Sprite(bubbleMat);
+      helmet.position.set(0, 0.95, 0);
+      helmet.scale.set(0.98, 0.98, 1);
+      g.add(helmet);
 
-      // Optional cute tilted mini Santa hat
       if (santaHat) {
-        const hatGroup = new THREE.Group();
-        hatGroup.position.set(-0.14, 1.03, 0.02);
-        hatGroup.rotation.z = 0.34;
-        const redHatMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xff3b5c, roughness: 0.55 }));
-        const hatCone = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.16, 0.28, 18)), redHatMat);
-        hatCone.position.y = 0.14;
-        const hatTrim = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.155, 0.042, 10, 22)), alienWhiteMat);
-        hatTrim.rotation.x = Math.PI * 0.5;
-        const hatPom = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.055, 12, 10)), alienWhiteMat);
-        hatPom.position.y = 0.28;
-        hatGroup.add(hatCone, hatTrim, hatPom);
-        g.add(hatGroup);
-      } else {
-        // Space collar ring
-        const collarMat = trackMat(new THREE.MeshStandardMaterial({
-          color: 0x38bdf8,
-          roughness: 0.35,
-          metalness: 0.2
-        }));
-        const collar = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.22, 0.032, 10, 24)), collarMat);
-        collar.rotation.x = Math.PI * 0.5;
-        collar.position.y = 0.53;
-        g.add(collar);
+        const hat = new THREE.Group();
+        hat.position.set(-0.13, 1.38, 0);
+        hat.rotation.z = 0.34;
+        const redMat = trackMat(toonMat({ color: 0xff4d6d }));
+        const cone = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.17, 0.3, 20)), redMat);
+        cone.position.y = 0.15;
+        const trim = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.165, 0.05, 10, 24)), whiteMat);
+        trim.rotation.x = Math.PI * 0.5;
+        const pom = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.065, 14, 12)), whiteMat);
+        pom.position.y = 0.31;
+        hat.add(cone, trim, pom);
+        g.add(hat);
       }
 
+      g.scale.setScalar(1.08);
       return g;
     }
 
-    const alien1 = createCuteAlien({
-      bodyColor: 0x6ef29a,
-      bellyColor: 0xfff6dc,
-      bobbleMat: alienBobbleMatA,
-      santaHat: true,
-      twoAntennae: false
-    });
-    alien1.position.set(-2.18, getMoonSurfaceY(-2.18, 1.18) - 0.03, 1.18);
-    alien1.rotation.y = 0.42;
+    const alien1 = createAstronaut({ accent: 0xffa04d, hair: 0x8a5a44, santaHat: true });
+    alien1.position.set(-1.92, getMoonSurfaceY(-1.92, 1.8) - 0.02, 1.8);
+    alien1.rotation.y = 0.35;
     aliensGroup.add(alien1);
 
-    const alien2 = createCuteAlien({
-      bodyColor: 0xff8ec7,
-      bellyColor: 0xffe885,
-      bobbleMat: alienBobbleMatB,
-      santaHat: false,
-      twoAntennae: true
-    });
-    alien2.position.set(2.16, getMoonSurfaceY(2.16, 1.02) - 0.03, 1.02);
-    alien2.rotation.y = -0.45;
+    const alien2 = createAstronaut({ accent: 0x5cc8ff, hair: 0x4a3566 });
+    alien2.position.set(1.92, getMoonSurfaceY(1.92, 1.7) - 0.02, 1.7);
+    alien2.rotation.y = -0.38;
     aliensGroup.add(alien2);
+
+    outlineAll(treeGroup, 0.028);
+    outlineAll(distantPlanetsGroup, 0.09);
 
     // =========================================================================
     // 6. 3D Falling Snowflakes
@@ -2020,11 +1878,11 @@
     const snowPositions = new Float32Array(snowCount * 3);
     const snowVel = [];
     for (let i = 0; i < snowCount; i++) {
-      snowPositions[i * 3] = (rand() - 0.5) * 26;
+      snowPositions[i * 3] = (rand() - 0.5) * 15;
       snowPositions[i * 3 + 1] = rand() * 14 - 0.4;
-      snowPositions[i * 3 + 2] = (rand() - 0.5) * 26;
+      snowPositions[i * 3 + 2] = (rand() - 0.5) * 15;
       snowVel.push({
-        speedY: 0.48 + rand() * 0.62,
+        speedY: 0.36 + rand() * 0.42,
         driftAmp: 0.18 + rand() * 0.35,
         driftFreq: 0.5 + rand() * 0.7,
         phase: rand() * Math.PI * 2
@@ -2033,11 +1891,12 @@
     const snowGeo = trackGeo(new THREE.BufferGeometry());
     snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
     const snowMat = trackMat(new THREE.PointsMaterial({
-      size: isMobile ? 0.18 : 0.15,
+      size: isMobile ? 0.34 : 0.3,
       map: snowTex,
       color: 0xffffff,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.96,
+      alphaTest: 0.05,
       depthWrite: false
     }));
     const snowPoints = new THREE.Points(snowGeo, snowMat);
@@ -2078,12 +1937,14 @@
     const hangBulbThreadGeo = trackGeo(new THREE.TorusGeometry(0.047, 0.008, 6, 16));
     const hangBulbLoopGeo = trackGeo(new THREE.TorusGeometry(0.022, 0.005, 6, 14));
 
-    const hangBulbSocketMat = trackMat(new THREE.MeshStandardMaterial({
-      color: 0x123f77,
-      roughness: 0.42,
-      metalness: 0.35
+    const hangBulbCordGeo = trackGeo(new THREE.CylinderGeometry(0.009, 0.009, 0.08, 6));
+    const shineGeo = trackGeo(new THREE.SphereGeometry(0.028, 10, 8));
+    const shineMat = trackMat(new THREE.MeshBasicMaterial({ color: 0xffffff }));
+
+    const hangBulbSocketMat = trackMat(toonMat({
+      color: 0x4a5a9c
     }));
-    const hangBulbGoldMat = trackMat(new THREE.MeshStandardMaterial({
+    const hangBulbGoldMat = trackMat(toonMat({
       color: 0xffd43b,
       roughness: 0.25,
       metalness: 0.65
@@ -2096,7 +1957,7 @@
       bulbMaterialsByColor[key] = [];
       bulbHaloMaterialsByColor[key] = [];
       for (let b = 0; b < 3; b++) {
-        bulbMaterialsByColor[key].push(trackMat(new THREE.MeshStandardMaterial({
+        bulbMaterialsByColor[key].push(trackMat(toonMat({
           color: spec.base,
           emissive: spec.glow,
           emissiveIntensity: 1.05,
@@ -2135,21 +1996,31 @@
 
       const halo = new THREE.Sprite(bulbHaloMaterialsByColor[resolvedKey][bucket]);
       halo.position.y = -0.055;
-      halo.scale.set(0.48, 0.48, 1);
+      halo.scale.set(0.42, 0.42, 1);
 
-      g.add(globe, socket, thread, loop, halo);
+      const cord = new THREE.Mesh(hangBulbCordGeo, hangBulbSocketMat);
+      cord.position.y = 0.155;
+      cord.userData.noOutline = true;
+
+      const shine = new THREE.Mesh(shineGeo, shineMat);
+      shine.position.set(-0.045, -0.015, 0.1);
+      shine.scale.set(0.75, 1.15, 0.45);
+
+      g.add(globe, socket, thread, loop, cord, halo);
+      outlineAll(g, 0.016);
+      g.add(shine);
       return g;
     }
 
     // 7.2 Upgraded Vivid Candy & Space Ornaments
     const ornamentPrototypes = (() => {
-      const capGoldMat = trackMat(new THREE.MeshStandardMaterial({
+      const capGoldMat = trackMat(toonMat({
         color: 0xffd43b,
         metalness: 0.72,
         roughness: 0.22
       }));
 
-      const redBaubleMat = trackMat(new THREE.MeshStandardMaterial({
+      const redBaubleMat = trackMat(toonMat({
         color: 0xff3b5c,
         metalness: 0.25,
         roughness: 0.16,
@@ -2157,15 +2028,7 @@
         emissiveIntensity: 0.25
       }));
 
-      const goldBaubleMat = trackMat(new THREE.MeshStandardMaterial({
-        color: 0xffd43b,
-        metalness: 0.68,
-        roughness: 0.18,
-        emissive: 0x4d3404,
-        emissiveIntensity: 0.25
-      }));
-
-      const blueBaubleMat = trackMat(new THREE.MeshStandardMaterial({
+      const blueBaubleMat = trackMat(toonMat({
         color: 0x2ec5ff,
         metalness: 0.28,
         roughness: 0.16,
@@ -2173,47 +2036,13 @@
         emissiveIntensity: 0.25
       }));
 
-      const pinkBaubleMat = trackMat(new THREE.MeshStandardMaterial({
-        color: 0xff66c4,
-        metalness: 0.22,
-        roughness: 0.16,
-        emissive: 0x4a0b34,
-        emissiveIntensity: 0.25
-      }));
-
-      const candyMat = trackMat(new THREE.MeshStandardMaterial({
+      const candyMat = trackMat(toonMat({
         map: candyStripeTex,
         roughness: 0.24,
         metalness: 0.06
       }));
 
-      const bellGoldMat = trackMat(new THREE.MeshStandardMaterial({
-        color: 0xffd43b,
-        metalness: 0.70,
-        roughness: 0.20,
-        emissive: 0x422d04,
-        emissiveIntensity: 0.22
-      }));
-
-      const bellClapperMat = trackMat(new THREE.MeshStandardMaterial({
-        color: 0xd98a16,
-        metalness: 0.65,
-        roughness: 0.30
-      }));
-
-      const miniGiftMat = trackMat(new THREE.MeshStandardMaterial({
-        color: 0xfff0f7,
-        roughness: 0.38,
-        metalness: 0.06
-      }));
-
-      const miniRibbonMat = trackMat(new THREE.MeshStandardMaterial({
-        color: 0xff4769,
-        metalness: 0.20,
-        roughness: 0.26
-      }));
-
-      const starCharmMat = trackMat(new THREE.MeshStandardMaterial({
+      const starCharmMat = trackMat(toonMat({
         color: 0xffe047,
         emissive: 0xffb703,
         emissiveIntensity: 0.48,
@@ -2221,7 +2050,7 @@
         metalness: 0.32
       }));
 
-      const planetCharmMat = trackMat(new THREE.MeshStandardMaterial({
+      const planetCharmMat = trackMat(toonMat({
         color: 0xa882ff,
         emissive: 0x5f3dc4,
         emissiveIntensity: 0.28,
@@ -2243,14 +2072,18 @@
         cap.position.y = 0.082;
         const ring = new THREE.Mesh(baubleRingGeo, capGoldMat);
         ring.position.y = 0.114;
-        g.add(body, cap, ring);
+        const shine = new THREE.Mesh(shineGeo, shineMat);
+        shine.position.set(-0.045, 0.0, 0.11);
+        shine.scale.set(1.1, 1.4, 0.45);
+        const dot = new THREE.Mesh(shineGeo, shineMat);
+        dot.position.set(-0.072, -0.055, 0.095);
+        dot.scale.setScalar(0.5);
+        g.add(body, cap, ring, shine, dot);
         return g;
       }
 
       const redBauble = makeBauble(redBaubleMat);
-      const goldBauble = makeBauble(goldBaubleMat);
       const blueBauble = makeBauble(blueBaubleMat);
-      const pinkBauble = makeBauble(pinkBaubleMat);
 
       // Chubbier Candy Cane
       const canePts = [
@@ -2308,65 +2141,15 @@
       mpLoop.position.y = 0.11;
       miniPlanet.add(mpSphere, mpRing, mpLoop);
 
-      // Gold Bell
-      const bellProfile = [
-        new THREE.Vector2(0.001, 0.105),
-        new THREE.Vector2(0.060, 0.088),
-        new THREE.Vector2(0.078, 0.02),
-        new THREE.Vector2(0.094, -0.06),
-        new THREE.Vector2(0.122, -0.098),
-        new THREE.Vector2(0.110, -0.108),
-        new THREE.Vector2(0.082, -0.076),
-        new THREE.Vector2(0.062, 0.02),
-        new THREE.Vector2(0.001, 0.078)
-      ];
-      const bellGeo = trackGeo(new THREE.LatheGeometry(bellProfile, 24));
-      const clapperGeo = trackGeo(new THREE.SphereGeometry(0.028, 10, 10));
-      const bowLoopGeo = trackGeo(new THREE.TorusGeometry(0.026, 0.0075, 8, 14));
-      const goldBell = new THREE.Group();
-      const bellBody = new THREE.Mesh(bellGeo, bellGoldMat);
-      bellBody.castShadow = true;
-      bellBody.receiveShadow = true;
-      const clapper = new THREE.Mesh(clapperGeo, bellClapperMat);
-      clapper.position.y = -0.10;
-      const bowL = new THREE.Mesh(bowLoopGeo, miniRibbonMat);
-      bowL.position.set(-0.024, 0.112, 0);
-      bowL.rotation.z = 0.45;
-      const bowR = new THREE.Mesh(bowLoopGeo, miniRibbonMat);
-      bowR.position.set(0.024, 0.112, 0);
-      bowR.rotation.z = -0.45;
-      goldBell.add(bellBody, clapper, bowL, bowR);
-
-      // Mini Gift Box
-      const mgBoxGeo = trackGeo(new THREE.BoxGeometry(0.17, 0.15, 0.17));
-      const mgBand1Geo = trackGeo(new THREE.BoxGeometry(0.034, 0.156, 0.178));
-      const mgBand2Geo = trackGeo(new THREE.BoxGeometry(0.178, 0.156, 0.034));
-      const miniGift = new THREE.Group();
-      const mgBody = new THREE.Mesh(mgBoxGeo, miniGiftMat);
-      mgBody.castShadow = true;
-      mgBody.receiveShadow = true;
-      const mgB1 = new THREE.Mesh(mgBand1Geo, miniRibbonMat);
-      const mgB2 = new THREE.Mesh(mgBand2Geo, miniRibbonMat);
-      const mgBowL = new THREE.Mesh(bowLoopGeo, miniRibbonMat);
-      mgBowL.position.set(-0.024, 0.088, 0);
-      mgBowL.rotation.set(0.3, 0.2, 0.45);
-      const mgBowR = new THREE.Mesh(bowLoopGeo, miniRibbonMat);
-      mgBowR.position.set(0.024, 0.088, 0);
-      mgBowR.rotation.set(-0.3, -0.2, -0.45);
-      miniGift.add(mgBody, mgB1, mgB2, mgBowL, mgBowR);
-
       return {
         'red-bauble': redBauble,
-        'gold-bauble': goldBauble,
         'blue-bauble': blueBauble,
-        'pink-bauble': pinkBauble,
         'candy-cane': candyCane,
         'star-charm': starCharm,
-        'mini-planet': miniPlanet,
-        'gold-bell': goldBell,
-        'mini-gift': miniGift
+        'mini-planet': miniPlanet
       };
     })();
+    Object.values(ornamentPrototypes).forEach((proto) => outlineAll(proto, 0.016));
 
     const placementHintEl = document.getElementById('placement-hint');
 
@@ -2416,9 +2199,9 @@
       }
 
       const heightRatio = THREE.MathUtils.clamp((hitPoint.y - 1.1) / 4.3, 0, 1);
-      const targetScale = THREE.MathUtils.lerp(1.08, 0.74, heightRatio) * (0.94 + Math.random() * 0.12);
+      const targetScale = THREE.MathUtils.lerp(1.62, 1.22, heightRatio) * (0.94 + Math.random() * 0.12);
 
-      const offsetDist = (isBulb ? 0.088 : 0.070) * targetScale;
+      const offsetDist = (isBulb ? 0.105 : 0.095) * targetScale;
       itemObj.position.copy(hitPoint).addScaledVector(outward, offsetDist);
 
       const outwardYaw = Math.atan2(outward.x, outward.z);
@@ -2477,8 +2260,8 @@
       updateHintText();
     }
 
-    function randomHangBulbs() {
-      const batchCount = 20;
+    function randomHangBulbs(count) {
+      const batchCount = typeof count === 'number' ? count : 16;
       const rc = new THREE.Raycaster();
       const baseAngle = Math.random() * Math.PI * 2;
       let added = 0;
@@ -2509,7 +2292,7 @@
 
     function randomDecorateTree() {
       const types = Object.keys(ornamentPrototypes);
-      const batchCount = 14;
+      const batchCount = 10;
       const rc = new THREE.Raycaster();
       const baseAngle = Math.random() * Math.PI * 2;
       let added = 0;
@@ -2985,20 +2768,11 @@
     // =========================================================================
     // 10. Animation Loop, Environment Lerping, Resize & Cleanup
     // =========================================================================
-    const colorNightHemiSky = new THREE.Color(0x8fa4ff);
-    const colorDayHemiSky = new THREE.Color(0xeef6ff);
-    const colorNightHemiGnd = new THREE.Color(0x4c478a);
-    const colorDayHemiGnd = new THREE.Color(0xc5bff2);
-    const colorNightAmb = new THREE.Color(0x6c75c4);
-    const colorDayAmb = new THREE.Color(0xeef3ff);
-    const colorNightDir = new THREE.Color(0xdce7ff);
-    const colorDayDir = new THREE.Color(0xfff7e8);
-    const colorNightMoon = new THREE.Color(0xdad5f5);
-    const colorDayMoon = new THREE.Color(0xf3f0ff);
-    const colorNightCrater = new THREE.Color(0xb6aee3);
-    const colorDayCrater = new THREE.Color(0xdcd7fa);
+    const colorNightMoon = new THREE.Color(0xdcd8fb);
+    const colorDayMoon = new THREE.Color(0xf8f6ff);
+    const colorNightCrater = new THREE.Color(0xbfb6ee);
+    const colorDayCrater = new THREE.Color(0xe2ddfb);
 
-    const tempPoint = new THREE.Vector3();
     const clock = new THREE.Clock();
     let rafId = 0;
 
@@ -3024,50 +2798,21 @@
       skyUniforms.uMidColor.value.copy(skyColorsDay.mid).lerp(skyColorsNight.mid, nf);
       skyUniforms.uBottomColor.value.copy(skyColorsDay.bottom).lerp(skyColorsNight.bottom, nf);
       scene.fog.color.copy(fogColorDay).lerp(fogColorNight, nf);
-      scene.fog.density = THREE.MathUtils.lerp(0.0085, 0.011, nf);
+      scene.fog.density = THREE.MathUtils.lerp(0.003, 0.004, nf);
       starfieldMat.opacity = THREE.MathUtils.lerp(0.28, 0.94, nf);
-
-      // Bright cartoon lighting balance
-      hemiLight.color.copy(colorDayHemiSky).lerp(colorNightHemiSky, nf);
-      hemiLight.groundColor.copy(colorDayHemiGnd).lerp(colorNightHemiGnd, nf);
-      hemiLight.intensity = THREE.MathUtils.lerp(1.26, 0.88, nf);
-
-      ambientLight.color.copy(colorDayAmb).lerp(colorNightAmb, nf);
-      ambientLight.intensity = THREE.MathUtils.lerp(0.84, 0.58, nf);
-
-      mainDirLight.color.copy(colorDayDir).lerp(colorNightDir, nf);
-      mainDirLight.intensity = THREE.MathUtils.lerp(1.65, 1.15, nf);
-      rimDirLight.intensity = THREE.MathUtils.lerp(0.74, 0.62, nf);
 
       moonGroundMat.color.copy(colorDayMoon).lerp(colorNightMoon, nf);
       craterInnerMat.color.copy(colorDayCrater).lerp(colorNightCrater, nf);
+      ambientLight.intensity = THREE.MathUtils.lerp(2.35, 2.15, nf);
 
-      // Tone mapping stays bright and cheerful in both day & night cosmos
-      renderer.toneMappingExposure = THREE.MathUtils.lerp(1.1, 1.16, nf * lf);
-
-      // Gentle breathing pulse for glowing lights (avoid harsh strobing)
       const pulse = 0.94 + 0.08 * Math.sin(elapsed * 2.1);
-      const nightGlowBoost = THREE.MathUtils.lerp(0.68, 1.0, nf);
+      const nightGlowBoost = THREE.MathUtils.lerp(0.55, 0.85, nf);
 
-      // 3 Tree PointLights
-      starPointLight.intensity = lf * 2.4 * pulse * nightGlowBoost;
-      upperTreeLight.intensity = lf * 1.85 * pulse * nightGlowBoost;
-      lowerTreeLight.intensity = lf * 1.85 * (1.02 - 0.06 * Math.sin(elapsed * 1.7)) * nightGlowBoost;
-
-      // Spedu Labs Topper, Ribbon & Micro-Bulb Emissives
-      starMat.emissiveIntensity = lf * 1.5 * pulse;
-      topperGlobeMat.emissiveIntensity = lf * 1.45 * pulse;
-      starGlowMat.opacity = lf * 0.86 * nightGlowBoost * pulse;
-      starRayMat.opacity = lf * 0.72 * nightGlowBoost;
-      starRaySprite.material.rotation = elapsed * 0.14;
+      starMat.emissiveIntensity = lf * 0.35 * pulse;
+      topperGlobeMat.emissiveIntensity = lf * 0.5 * pulse;
+      starGlowMat.opacity = lf * 0.7 * nightGlowBoost * pulse;
       starGroup.rotation.y = Math.sin(elapsed * 0.65) * 0.12;
       topperRingGroup.rotation.z = elapsed * 0.45;
-
-      ribbonMat.emissiveIntensity = lf * 1.25 * pulse;
-      bulbMat.emissiveIntensity = lf * 1.45 * pulse;
-      bulbHaloMat.opacity = lf * 0.78 * nightGlowBoost;
-      rpMat.opacity = lf * 0.92 * nightGlowBoost;
-      dustMat.opacity = lf * 0.68 * nightGlowBoost;
 
       // Hangable Lightbulb Color & Phase Twinkle (no per-bulb PointLights)
       const bulbKeys = Object.keys(bulbMaterialsByColor);
@@ -3077,9 +2822,9 @@
         const halos = bulbHaloMaterialsByColor[key];
         for (let b = 0; b < mats.length; b++) {
           const twinkle = 0.76 + 0.24 * Math.sin(elapsed * 2.2 + b * 2.094 + ci * 0.7);
-          mats[b].emissiveIntensity = lf * 1.08 * twinkle;
+          mats[b].emissiveIntensity = lf * 0.34 * twinkle;
           if (halos && halos[b]) {
-            halos[b].opacity = lf * 0.68 * twinkle * nightGlowBoost;
+            halos[b].opacity = lf * 0.55 * twinkle * nightGlowBoost;
           }
         }
       }
@@ -3090,40 +2835,6 @@
       if (typeof mintPlanetGroup !== 'undefined') mintPlanetGroup.rotation.y = -elapsed * 0.06;
       if (typeof alien1 !== 'undefined') alien1.rotation.z = Math.sin(elapsed * 1.6) * 0.035;
       if (typeof alien2 !== 'undefined') alien2.rotation.z = Math.sin(elapsed * 1.4 + 1.8) * 0.035;
-      if (typeof alienBobbleMatA !== 'undefined') {
-        alienBobbleMatA.emissiveIntensity = (0.35 + 0.65 * lf) * (0.85 + 0.15 * Math.sin(elapsed * 2.6));
-      }
-      if (typeof alienBobbleMatB !== 'undefined') {
-        alienBobbleMatB.emissiveIntensity = (0.35 + 0.65 * lf) * (0.85 + 0.15 * Math.sin(elapsed * 2.6 + 1.5));
-      }
-
-      // Update Spiral Ribbon Stardust Flow
-      const rpAttr = rpGeo.attributes.position;
-      for (let i = 0; i < rpCount; i++) {
-        const meta = rpMeta[i];
-        const t = (meta.tBase + elapsed * meta.speed) % 1;
-        spiralCurve.getPointAt(t, tempPoint);
-        const angle = elapsed * 0.8 + meta.phase;
-        const spread = (1 - t * 0.65);
-        rpAttr.setXYZ(
-          i,
-          tempPoint.x + Math.cos(angle) * meta.radialJitter * spread,
-          tempPoint.y + Math.sin(elapsed * 1.6 + meta.phase) * 0.04 + meta.yJitter * spread,
-          tempPoint.z + Math.sin(angle) * meta.radialJitter * spread
-        );
-      }
-      rpAttr.needsUpdate = true;
-
-      // Update Ambient Floating Dust Motes
-      const dustAttr = dustGeo.attributes.position;
-      for (let i = 0; i < dustCount; i++) {
-        const m = dustMeta[i];
-        const ang = m.baseAngle + elapsed * m.orbitSpeed;
-        const y = m.baseY + Math.sin(elapsed * m.bobSpeed + m.phase) * 0.16;
-        dustAttr.setXYZ(i, Math.cos(ang) * m.radius, y, Math.sin(ang) * m.radius);
-      }
-      dustAttr.needsUpdate = true;
-
       // Update Falling Starflakes / Space Snow
       const snowAttr = snowGeo.attributes.position;
       for (let i = 0; i < snowCount; i++) {
@@ -3134,8 +2845,8 @@
 
         if (y < -0.5) {
           y = 13.6;
-          x = (Math.random() - 0.5) * 26;
-          z = (Math.random() - 0.5) * 26;
+          x = (Math.random() - 0.5) * 15;
+          z = (Math.random() - 0.5) * 15;
         }
         snowAttr.setXYZ(i, x, y, z);
       }
@@ -3168,9 +2879,18 @@
       if (h < 500 && aspect > 1.4) {
         camera.fov = 48;
       } else if (aspect < 0.72) {
-        camera.fov = 47;
+        camera.fov = 52;
       } else {
         camera.fov = 42;
+      }
+      // 打開面板時縮小並上推畫面，避免擋住樹與太空人
+      const panelH = document.getElementById('deco-panel').offsetHeight;
+      if (h > 500 && panelH > 0) {
+        camera.zoom = 1 - (panelH / h) * 0.6;
+        camera.setViewOffset(w, h, 0, panelH * 0.45, w, h);
+      } else {
+        camera.zoom = 1;
+        camera.clearViewOffset();
       }
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
@@ -3197,8 +2917,20 @@
 
     window.addEventListener('pagehide', disposeAll);
 
+    // 角落收合按鈕（手機預設收合）
+    const btnPanel = document.getElementById('btn-panel');
+    const panel = document.getElementById('deco-panel');
+    function setPanel(open) {
+      panel.hidden = !open;
+      btnPanel.setAttribute('aria-expanded', String(open));
+      document.getElementById('label-panel').textContent = open ? '收起' : '裝飾';
+      handleResize();
+    }
+    btnPanel.addEventListener('click', () => setPanel(panel.hidden));
+
     // Kick off animation
-    handleResize();
+    randomHangBulbs(14);
+    setPanel(window.innerWidth > 768 && window.innerHeight > 500);
     animate();
   </script>
 </body>
