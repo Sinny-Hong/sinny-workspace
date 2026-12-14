@@ -15,8 +15,8 @@
   <main>
     <section aria-label="工作進度">
       <div class="stats">
-        <div><b id="total">0</b>作品</div>
-        <div><b id="developing">0</b>開發中</div>
+        <div><b id="total">…</b>作品</div>
+        <div><b id="developing">…</b>開發中</div>
       </div>
       <h2>待辦事項</h2>
       <ul id="todos"></ul>
@@ -30,9 +30,10 @@
   </main>
 
   <script src="workspace-data.js"></script>
+  <script src="workspace-loader.js"></script>
   <script src="workspace-log.js"></script>
   <script>
-    (() => {
+    (async () => {
       "use strict";
       const el = (tag, text, className) => {
         const node = document.createElement(tag);
@@ -41,10 +42,6 @@
         return node;
       };
       const fill = (list, rows, empty) => list.append(...(rows.length ? rows : [el("li", empty, "empty")]));
-
-      const works = window.WORKSPACE_WORKS || [];
-      document.getElementById("total").textContent = works.length;
-      document.getElementById("developing").textContent = works.filter((w) => w.category === "development").length;
 
       fill(document.getElementById("todos"), (window.WORKSPACE_TODOS || []).map((todo) =>
         el("li", (todo.done ? "☑ " : "☐ ") + todo.title, todo.done ? "done" : "")), "目前沒有待辦事項。");
@@ -55,6 +52,11 @@
         row.append(el("span", log.date, "meta"), log.text);
         return row;
       }), "目前沒有工作紀錄。");
+
+      const { works, live } = await window.loadWorks();
+      document.getElementById("total").textContent = works.length;
+      document.getElementById("developing").textContent = works.filter((w) => w.category === "development").length;
+      if (!live) document.getElementById("categories").append(el("p", "暫時查不到最新檔案，目前顯示的是先前的清單。", "empty"));
 
       (window.WORKSPACE_CATEGORIES || []).forEach((category) => {
         const items = works.filter((w) => w.category === category.id);

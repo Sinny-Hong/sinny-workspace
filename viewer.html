@@ -186,14 +186,14 @@
   </main>
 
   <script src="workspace-data.js"></script>
+  <script src="workspace-loader.js"></script>
   <script>
-    (() => {
+    (async () => {
       "use strict";
 
       const params = new URLSearchParams(location.search);
       const categories = window.WORKSPACE_CATEGORIES || [];
       const category = categories.find((c) => c.id === params.get("category")) || categories[0];
-      const items = (window.WORKSPACE_WORKS || []).filter((w) => w.category === category.id);
 
       const picker = document.getElementById("work-picker");
       const frame = document.getElementById("work-frame");
@@ -205,6 +205,7 @@
       document.querySelector("#current-title small").textContent = category.title;
       document.title = `${category.title}｜My Workspace`;
 
+      let items = [];
       const currentItem = () => items.find((w) => w.id === picker.value) || null;
       const openItem = () => {
         const item = currentItem();
@@ -232,6 +233,11 @@
           notice.replaceChildren("這個作品需要另開視窗使用。", button);
         }
       }
+
+      picker.disabled = reload.disabled = open.disabled = true;
+      notice.textContent = "正在讀取作品清單……";
+      items = (await window.loadWorks()).works.filter((w) => w.category === category.id);
+      picker.disabled = reload.disabled = open.disabled = false;
 
       items.forEach((item) => picker.add(new Option(item.title, item.id)));
       picker.addEventListener("change", () => loadItem(currentItem()));

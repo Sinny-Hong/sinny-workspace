@@ -1,4 +1,4 @@
-// 作品資料：首頁清單、數量統計、瀏覽頁都讀這一份。新增作品的格式見 README.md。
+// 作品分類看資料夾：works/development、admin、teaching、hobby。把 .html 放進去就會自動顯示。
 window.WORKSPACE_CATEGORIES = [
   { id: "development", title: "開發中" },
   { id: "admin", title: "已完成｜行政" },
@@ -6,15 +6,33 @@ window.WORKSPACE_CATEGORIES = [
   { id: "hobby", title: "已完成｜興趣" }
 ];
 
-window.WORKSPACE_WORKS = [
-  { id: "ecity-tour", title: "E-City｜立體導航城", category: "development", url: "works/ecity-city_tour.html", description: "", status: "v0.4", displayMode: "iframe" },
-  { id: "motion-wall", title: "教學動態效果展示牆", category: "development", url: "works/motion-wall.html", description: "", status: "", displayMode: "iframe" },
-  { id: "sinny-characters", title: "Sinny 角色庫｜測試頁", category: "development", url: "works/sinny-test.html", description: "", status: "", displayMode: "iframe" },
-  { id: "malaysia-trip", title: "馬來西亞親子行程 2027", category: "development", url: "works/malaysia-trip.html", description: "行程、地圖、想去清單", status: "", displayMode: "iframe" },
-  { id: "assessment", title: "心評測驗評分換算", category: "admin", url: "assessment-library.html", description: "識字量、聽覺理解、閱讀推理、數學計算、社會適應、SBASC", status: "", displayMode: "newtab" },
-  { id: "cat-playground", title: "Where's the Cat?｜貓咪樂園", category: "teaching", url: "works/where_is_the_cat_index.html", description: "介係詞互動遊戲", status: "", displayMode: "iframe" },
-  { id: "cat-v2", title: "Where's the Cat? v2｜單箱側視圖", category: "teaching", url: "works/where_is_the_cat_v2.html", description: "介係詞互動遊戲", status: "v2", displayMode: "iframe" },
-  { id: "taiwan-map", title: "台灣 3D 立體紙地圖", category: "hobby", url: "works/map.html", description: "", status: "", displayMode: "iframe" },
-  { id: "campus-3d", title: "新市國中 3D 互動校園導覽圖", category: "hobby", url: "works/ssjhs-campus-3d.html", description: "", status: "", displayMode: "iframe" },
-  { id: "christmas-tree-3d", title: "Merry Christmas｜3D 互動聖誕樹", category: "hobby", url: "works/christmas-tree-3d.html", description: "發光粒子與螺旋光帶、自由掛飾品與音樂盒", status: "", displayMode: "iframe" }
+// 不在 works/ 裡的作品（外部網站、試算表、心評工具）寫在這裡。
+window.WORKSPACE_LINKS = [
+  { id: "assessment", title: "心評測驗評分換算", category: "admin", url: "assessment-library.html", description: "識字量、聽覺理解、閱讀推理、數學計算、社會適應、SBASC", status: "", displayMode: "newtab" }
+];
+
+// 選填：依「檔名」補充名稱與說明，搬資料夾不受影響。沒寫的作品用網頁標題。
+window.WORKSPACE_INFO = {
+  "ecity-city_tour.html": { title: "E-City｜立體導航城", status: "v0.4" },
+  "motion-wall.html": { title: "教學動態效果展示牆" },
+  "sinny-test.html": { title: "Sinny 角色庫｜測試頁" },
+  "malaysia-trip.html": { title: "馬來西亞親子行程 2027", description: "行程、地圖、想去清單" },
+  "where_is_the_cat_index.html": { title: "Where's the Cat?｜貓咪樂園", description: "介係詞互動遊戲" },
+  "where_is_the_cat_v2.html": { title: "Where's the Cat? v2｜單箱側視圖", description: "介係詞互動遊戲", status: "v2" },
+  "map.html": { title: "台灣 3D 立體紙地圖" },
+  "ssjhs-campus-3d.html": { title: "新市國中 3D 互動校園導覽圖" },
+  "christmas-tree-3d.html": { title: "Merry Christmas｜3D 互動聖誕樹", description: "發光粒子與螺旋光帶、自由掛飾品與音樂盒" }
+};
+
+// 備援清單：第一次開啟就查不到 GitHub 時使用。
+window.WORKSPACE_FALLBACK = [
+  "works/development/ecity-city_tour.html",
+  "works/development/motion-wall.html",
+  "works/development/sinny-test.html",
+  "works/development/malaysia-trip.html",
+  "works/teaching/where_is_the_cat_index.html",
+  "works/teaching/where_is_the_cat_v2.html",
+  "works/hobby/map.html",
+  "works/hobby/ssjhs-campus-3d.html",
+  "works/hobby/christmas-tree-3d.html"
 ];
