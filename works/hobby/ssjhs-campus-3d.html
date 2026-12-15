@@ -702,12 +702,12 @@ const CAT_META = {
 };
 
 const PALETTE = {
-  wallCream:     0xfff9eb,
-  wallCore:      0xf6e8cf,
-  wallMuted:     0xeee8da,
-  corridorWood:  0xe0b079,
-  roofStone:     0xe6b182,
-  roofRidge:     0xdda16e,
+  wallCream:     0xf6f2e6,
+  wallCore:      0xece6d6,
+  wallMuted:     0xe6e1d3,
+  corridorWood:  0xddd6c4,
+  roofStone:     0xe9e4d6,
+  roofRidge:     0xdcd6c6,
   grass:         0x95dd78,
   grassInfield:  0x7cd164,
   trackRed:      0xe3735e,
@@ -752,14 +752,14 @@ function addSpace(item) {
 addSpace({
   id: 'main-gate', name: '民族路校門口', en: 'Main School Gate',
   building: '民族路前庭', floor: 1, category: 'outdoor',
-  x1: -11, x2: 1, z1: 54.0, z2: 57.0, height: 2.8,
+  x1: -15, x2: -3, z1: 54, z2: 57, height: 2.8,
   priority: 82, overviewLabel: true,
   desc: '學校正門主出入口。'
 });
 addSpace({
   id: 'guard-house', name: '警衛室', en: 'Security Guard House',
   building: '民族路前庭', floor: 1, category: 'admin',
-  x1: -16.5, x2: -11.5, z1: 50.5, z2: 55.5, height: 2.7,
+  x1: -21, x2: -16, z1: 50.5, z2: 55.5, height: 2.7,
   priority: 72, overviewLabel: true,
   phone: '6022',
   desc: '負責校園門禁安全管制與訪客登記。'
@@ -781,7 +781,7 @@ addSpace({
 addSpace({
   id: 'pickup-west', name: '家長接送／來賓停車格（西）', en: 'Reserved Parking (West)',
   building: '民族路前庭', floor: 1, category: 'outdoor',
-  x1: -47.0, x2: -19.0, z1: 50.5, z2: 54.5, height: 2.2,
+  x1: -47, x2: -22, z1: 50.5, z2: 54.5, height: 2.2,
   priority: 45, overviewLabel: false,
   desc: '提供家長接送與來賓臨時停車。'
 });
@@ -802,14 +802,14 @@ addSpace({
 addSpace({
   id: 'europe-park', name: '歐洲公園', en: 'Europe Park',
   building: '五洲花園', floor: 1, category: 'outdoor',
-  x1: -46.0, x2: -16.0, z1: 36.0, z2: 48.0, height: 2.0,
+  x1: -46, x2: -18, z1: 38.8, z2: 48.6, height: 2.0,
   priority: 76, overviewLabel: true,
   desc: '校園五洲庭園綠地，提供師生課間休憩與自然觀察。'
 });
 addSpace({
   id: 'asia-park', name: '亞洲公園', en: 'Asia Park',
   building: '五洲花園', floor: 1, category: 'outdoor',
-  x1: 6.0, x2: 38.0, z1: 36.0, z2: 48.0, height: 2.0,
+  x1: 6, x2: 38, z1: 38.8, z2: 48.6, height: 2.0,
   priority: 76, overviewLabel: true,
   desc: '校園五洲庭園綠地，提供師生課間休憩與自然觀察。'
 });
@@ -819,13 +819,13 @@ addSpace({
 addSpace({
   id: 'volunteer-center', name: '掃具間／志工中心', en: 'Cleaning Tool Room & Volunteer Center',
   building: '前棟大樓', floor: 1, category: 'admin',
-  x1: -45, x2: -33, z1: 22.2, z2: 30.6,
+  x1: -45.38, x2: -33.95, z1: 16.8, z2: 25.4,
   desc: '提供校園整潔用具管理與志工團服務空間。'
 });
 addSpace({
   id: 'smart-classroom', name: '創新智慧教室', en: 'Smart Classroom',
   building: '前棟大樓', floor: 2, category: 'special',
-  x1: -45, x2: -33, z1: 22.2, z2: 30.6,
+  x1: -45.38, x2: -33.95, z1: 16.8, z2: 25.4,
   priority: 62,
   phone: '6430',
   desc: '配備數位互動設備，支援科技融入與分組教學。'
@@ -833,7 +833,7 @@ addSpace({
 addSpace({
   id: 'bilingual-room', name: '雙語教室（學習扶助二）', en: 'Bilingual Classroom',
   building: '前棟大樓', floor: 3, category: 'special',
-  x1: -45, x2: -33, z1: 22.2, z2: 30.6,
+  x1: -45.38, x2: -33.95, z1: 16.8, z2: 25.4,
   priority: 64,
   phone: '6348',
   desc: '提供雙語沉浸教學與綜合輔導活動。'
@@ -843,7 +843,7 @@ addSpace({
 addSpace({
   id: 'health-center', name: '健康中心', en: 'Health Center',
   building: '前棟大樓', floor: 1, category: 'admin',
-  x1: -33, x2: -22, z1: 22.2, z2: 30.6,
+  x1: -33.95, x2: -23.48, z1: 16.8, z2: 25.4,
   priority: 68,
   phone: '6008',
   desc: '辦理學生傷病緊急照護、健康檢查與衛生保健。'
@@ -851,7 +851,7 @@ addSpace({
 addSpace({
   id: 'hr-accounting', name: '人事室・會計室', en: 'Personnel & Accounting Office',
   building: '前棟大樓', floor: 2, category: 'admin',
-  x1: -33, x2: -22, z1: 22.2, z2: 30.6,
+  x1: -33.95, x2: -23.48, z1: 16.8, z2: 25.4,
   priority: 62,
   phone: '人事 6007／會計 6006',
   desc: '辦理教職員人事任免考核與學校歲計會計業務。'
@@ -859,7 +859,7 @@ addSpace({
 addSpace({
   id: 'remedial-1', name: '學習扶助教室(一)', en: 'Remedial Instruction Classroom 1',
   building: '前棟大樓', floor: 3, category: 'special',
-  x1: -33, x2: -22, z1: 22.2, z2: 30.6,
+  x1: -33.95, x2: -23.48, z1: 16.8, z2: 25.4,
   phone: '6349',
   desc: '進行小班差異化教學與學習扶助課程。'
 });
@@ -868,7 +868,7 @@ addSpace({
 addSpace({
   id: 'student-affairs', name: '學務處', en: 'Student Affairs Office',
   building: '前棟大樓', floor: 1, category: 'admin',
-  x1: -22, x2: -11, z1: 22.2, z2: 30.6,
+  x1: -23.48, x2: -13.0, z1: 16.8, z2: 25.4,
   priority: 72,
   phone: '6004、6014、6024',
   desc: '負責學生生活教育、社團活動、體育衛生與品德輔導。'
@@ -876,7 +876,7 @@ addSpace({
 addSpace({
   id: 'principal-office', name: '校長室', en: "Principal's Office",
   building: '前棟大樓', floor: 2, category: 'admin',
-  x1: -22, x2: -11, z1: 22.2, z2: 30.6,
+  x1: -23.48, x2: -13.0, z1: 16.8, z2: 25.4,
   priority: 76, overviewLabel: true,
   phone: '6002',
   desc: '綜理校務發展與行政統籌。'
@@ -884,7 +884,7 @@ addSpace({
 addSpace({
   id: 'archive-room', name: '檔案室', en: 'Archive / File Room',
   building: '前棟大樓', floor: 3, category: 'admin',
-  x1: -22, x2: -11, z1: 22.2, z2: 30.6,
+  x1: -23.48, x2: -13.0, z1: 16.8, z2: 25.4,
   priority: 56,
   desc: '存放學校行政公文與校史檔案。'
 });
@@ -893,7 +893,7 @@ addSpace({
 addSpace({
   id: 'main-hallway', name: '中廊（川堂）', en: 'Main Hallway',
   building: '前棟大樓', floor: 1, category: 'admin',
-  x1: -11, x2: 1, z1: 22.2, z2: 30.6,
+  x1: -13, x2: -5, z1: 16.8, z2: 33.9,
   priority: 80, overviewLabel: true,
   desc: '校園南北中軸穿堂與公布欄廣場。'
 });
@@ -902,7 +902,7 @@ addSpace({
 addSpace({
   id: 'general-affairs', name: '總務處', en: 'General Affairs Office',
   building: '前棟大樓', floor: 1, category: 'admin',
-  x1: 1, x2: 11, z1: 22.2, z2: 30.6,
+  x1: -5.0, x2: 5.1, z1: 24.3, z2: 33.9,
   priority: 72,
   phone: '6001、6010、6011、6030、6088',
   desc: '掌理校園營繕工程、採購出納、文書檔案與場地維護。'
@@ -910,13 +910,13 @@ addSpace({
 addSpace({
   id: 'room-307', name: '307 教室', en: 'Classroom 307',
   building: '前棟大樓', floor: 2, category: 'general',
-  x1: 1, x2: 11, z1: 22.2, z2: 30.6,
+  x1: -5.0, x2: 5.1, z1: 24.3, z2: 33.9,
   desc: '九年級 307 班教室。'
 });
 addSpace({
   id: 'room-305', name: '305 教室', en: 'Classroom 305',
   building: '前棟大樓', floor: 3, category: 'general',
-  x1: 1, x2: 11, z1: 22.2, z2: 30.6,
+  x1: -5.0, x2: 5.1, z1: 24.3, z2: 33.9,
   desc: '九年級 305 班教室。'
 });
 
@@ -924,7 +924,7 @@ addSpace({
 addSpace({
   id: 'academic-affairs', name: '教務處', en: 'Academic Affairs Office',
   building: '前棟大樓', floor: 1, category: 'admin',
-  x1: 11, x2: 21, z1: 22.2, z2: 30.6,
+  x1: 5.1, x2: 15.2, z1: 24.3, z2: 33.9,
   priority: 72,
   phone: '6003、6013、6053、6063',
   desc: '辦理課程教學、註冊成績、評量試務與教學設備業務。'
@@ -932,13 +932,13 @@ addSpace({
 addSpace({
   id: 'room-308', name: '308 教室', en: 'Classroom 308',
   building: '前棟大樓', floor: 2, category: 'general',
-  x1: 11, x2: 21, z1: 22.2, z2: 30.6,
+  x1: 5.1, x2: 15.2, z1: 24.3, z2: 33.9,
   desc: '九年級 308 班教室。'
 });
 addSpace({
   id: 'room-304', name: '304 教室', en: 'Classroom 304',
   building: '前棟大樓', floor: 3, category: 'general',
-  x1: 11, x2: 21, z1: 22.2, z2: 30.6,
+  x1: 5.1, x2: 15.2, z1: 24.3, z2: 33.9,
   desc: '九年級 304 班教室。'
 });
 
@@ -946,20 +946,20 @@ addSpace({
 addSpace({
   id: 'parents-assoc', name: '家長會辦公室', en: 'Parents Association Office',
   building: '前棟大樓', floor: 1, category: 'admin',
-  x1: 21, x2: 31, z1: 22.2, z2: 30.6,
+  x1: 15.2, x2: 25.5, z1: 24.3, z2: 33.9,
   priority: 58,
   desc: '家長委員會聯繫校務與推動親師合作空間。'
 });
 addSpace({
   id: 'room-309', name: '309 教室', en: 'Classroom 309',
   building: '前棟大樓', floor: 2, category: 'general',
-  x1: 21, x2: 31, z1: 22.2, z2: 30.6,
+  x1: 15.2, x2: 25.5, z1: 24.3, z2: 33.9,
   desc: '九年級 309 班教室。'
 });
 addSpace({
   id: 'room-302', name: '302 教室', en: 'Classroom 302',
   building: '前棟大樓', floor: 3, category: 'general',
-  x1: 21, x2: 31, z1: 22.2, z2: 30.6,
+  x1: 15.2, x2: 25.5, z1: 24.3, z2: 33.9,
   desc: '九年級 302 班教室。'
 });
 
@@ -967,7 +967,7 @@ addSpace({
 addSpace({
   id: 'coop-store', name: '合作社', en: 'School Store',
   building: '前棟大樓', floor: 1, category: 'admin',
-  x1: 37, x2: 46, z1: 22.2, z2: 30.6,
+  x1: 35.7, x2: 46.0, z1: 24.3, z2: 33.9,
   priority: 66,
   phone: '6020',
   desc: '提供師生文具用品、校服與餐飲服務。'
@@ -975,7 +975,7 @@ addSpace({
 addSpace({
   id: 'tech-room', name: '科技教室', en: 'Science & Technology Classroom',
   building: '前棟大樓', floor: 2, category: 'special',
-  x1: 37, x2: 46, z1: 22.2, z2: 30.6,
+  x1: 35.7, x2: 46.0, z1: 24.3, z2: 33.9,
   priority: 60,
   phone: '6048',
   desc: '進行資訊運算思維、程式設計與機電整合實作。'
@@ -983,7 +983,7 @@ addSpace({
 addSpace({
   id: 'living-tech-laser', name: '生科教室（雷雕）', en: 'Living Tech Lab (Laser Cutting)',
   building: '前棟大樓', floor: 3, category: 'special',
-  x1: 37, x2: 46, z1: 22.2, z2: 30.6,
+  x1: 35.7, x2: 46.0, z1: 24.3, z2: 33.9,
   priority: 65,
   phone: '6049',
   desc: '配備雷射切割機與木工機具之生活科技實作工坊。'
@@ -993,14 +993,14 @@ addSpace({
 addSpace({
   id: 'counseling-room', name: '諮商室', en: 'Individual Counseling Room',
   building: '西側資訊輔導棟', floor: 1, category: 'admin',
-  x1: -46, x2: -37.5, z1: 14.2, z2: 18.5,
+  x1: -42.9, x2: -33.3, z1: 4.51, z2: 16.8,
   priority: 52,
   desc: '提供學生個別心理諮商與晤談。'
 });
 addSpace({
   id: 'counselors-office', name: '輔導室（專輔辦公室）', en: 'Counseling Office',
   building: '西側資訊輔導棟', floor: 1, category: 'admin',
-  x1: -46, x2: -37.5, z1: 8.5, z2: 14.2,
+  x1: -42.9, x2: -33.3, z1: -4.44, z2: 4.51,
   priority: 66,
   phone: '6005、6015、6025、6055',
   desc: '辦理學生心理輔導、生涯發展、特教業務與專輔晤談。'
@@ -1008,21 +1008,21 @@ addSpace({
 addSpace({
   id: 'group-counseling', name: '團輔室', en: 'Group Counseling Room',
   building: '西側資訊輔導棟', floor: 1, category: 'admin',
-  x1: -46, x2: -37.5, z1: 3.5, z2: 8.5,
+  x1: -42.9, x2: -33.3, z1: -12.3, z2: -4.44,
   priority: 54,
   desc: '進行團體輔導與人際成長課程。'
 });
 addSpace({
   id: 'book-stack', name: '書庫', en: 'Book Storage',
   building: '西側資訊輔導棟', floor: 1, category: 'special',
-  x1: -46, x2: -37.5, z1: -1.5, z2: 3.5,
+  x1: -42.9, x2: -33.3, z1: -20.16, z2: -12.3,
   priority: 45,
   desc: '典藏共讀書箱與圖書教材。'
 });
 addSpace({
   id: 'library-room', name: '圖書室', en: 'School Library',
   building: '西側資訊輔導棟', floor: 1, category: 'special',
-  x1: -46, x2: -37.5, z1: -7.0, z2: -1.5,
+  x1: -42.9, x2: -33.3, z1: -28.8, z2: -20.16,
   priority: 64,
   phone: '6031',
   desc: '提供圖書借閱與閱讀推廣活動。'
@@ -1030,7 +1030,7 @@ addSpace({
 addSpace({
   id: 'computer-room-1', name: '電腦教室 1', en: 'Computer Classroom 1',
   building: '西側資訊輔導棟', floor: 2, category: 'special',
-  x1: -46, x2: -37.5, z1: 8.5, z2: 18.5,
+  x1: -42.9, x2: -33.3, z1: -4.44, z2: 11.27,
   priority: 64,
   phone: '6029',
   desc: '配備個人電腦，供資訊科技課程與數位評量使用。'
@@ -1038,7 +1038,7 @@ addSpace({
 addSpace({
   id: 'server-room', name: '電腦機房', en: 'Computer Server Room',
   building: '西側資訊輔導棟', floor: 2, category: 'special',
-  x1: -46, x2: -37.5, z1: 3.5, z2: 8.5,
+  x1: -42.9, x2: -33.3, z1: -12.3, z2: -4.44,
   priority: 44,
   phone: '6028',
   desc: '管理校園網路核心與伺服器主機設備。'
@@ -1046,7 +1046,7 @@ addSpace({
 addSpace({
   id: 'computer-room-2', name: '電腦教室 2', en: 'Computer Classroom 2',
   building: '西側資訊輔導棟', floor: 2, category: 'special',
-  x1: -46, x2: -37.5, z1: -7.0, z2: 3.5,
+  x1: -42.9, x2: -33.3, z1: -28.8, z2: -12.3,
   priority: 64,
   phone: '6028',
   desc: '配備個人電腦，供資訊科技課程與數位評量使用。'
@@ -1056,14 +1056,14 @@ addSpace({
 addSpace({
   id: 'jingsi-library', name: '靜思書軒', en: 'Jing Si Library',
   building: '西北靜思閱覽棟', floor: 1, category: 'special',
-  x1: -38, x2: -27, z1: -17.0, z2: -9.5,
+  x1: -36.8, x2: -25.25, z1: -41.8, z2: -32.4,
   priority: 66,
   desc: '提供師生靜心閱讀與人文交流空間。'
 });
 addSpace({
   id: 'reading-room', name: '閱覽室（瑞興書房）', en: 'Reading Room',
   building: '西北靜思閱覽棟', floor: 1, category: 'special',
-  x1: -27, x2: -16, z1: -17.0, z2: -9.5,
+  x1: -25.25, x2: -13.7, z1: -41.8, z2: -32.4,
   priority: 62,
   phone: '6312、6031',
   desc: '提供班級閱讀課程與學生自習閱覽。'
@@ -1071,19 +1071,19 @@ addSpace({
 addSpace({
   id: 'room-209', name: '209 教室', en: 'Classroom 209',
   building: '西北靜思閱覽棟', floor: 2, category: 'general',
-  x1: -38, x2: -27, z1: -17.0, z2: -9.5,
+  x1: -36.8, x2: -25.25, z1: -41.8, z2: -32.4,
   desc: '八年級 209 班教室。'
 });
 addSpace({
   id: 'room-109', name: '109 教室', en: 'Classroom 109',
   building: '西北靜思閱覽棟', floor: 2, category: 'general',
-  x1: -27, x2: -16, z1: -17.0, z2: -9.5,
+  x1: -25.25, x2: -13.7, z1: -41.8, z2: -32.4,
   desc: '七年級 109 班教室。'
 });
 addSpace({
   id: 'art-multipurpose', name: '美術多功能教室', en: 'Multi-purpose Art Classroom',
   building: '西北靜思閱覽棟', floor: 3, category: 'special',
-  x1: -38, x2: -27, z1: -17.0, z2: -9.5,
+  x1: -36.8, x2: -25.25, z1: -41.8, z2: -32.4,
   priority: 58,
   phone: '6211',
   desc: '提供藝術創作、多媒體教學與作品展示。'
@@ -1091,7 +1091,7 @@ addSpace({
 addSpace({
   id: 'room-207', name: '207 教室', en: 'Classroom 207',
   building: '西北靜思閱覽棟', floor: 3, category: 'general',
-  x1: -27, x2: -16, z1: -17.0, z2: -9.5,
+  x1: -25.25, x2: -13.7, z1: -41.8, z2: -32.4,
   desc: '八年級 207 班教室。'
 });
 // --- E. 中軸勤毅樓（3F N-S Building, X:-10.5..-1.5, Z:-17.0..21.5） ---
@@ -1099,7 +1099,7 @@ addSpace({
 addSpace({
   id: 'homeroom-teachers', name: '導師室（大導師室）', en: "Homeroom Teachers' Office",
   building: '勤毅樓', floor: 1, category: 'admin',
-  x1: -10.5, x2: -1.5, z1: 10.5, z2: 21.5,
+  x1: -10.5, x2: -1.5, z1: -4.86, z2: 16.6,
   priority: 74,
   phone: '6012、6016',
   desc: '各班導師辦公、備課與班級事務處理空間。'
@@ -1107,25 +1107,25 @@ addSpace({
 addSpace({
   id: 'room-301', name: '301 教室', en: 'Classroom 301',
   building: '勤毅樓', floor: 1, category: 'general',
-  x1: -10.5, x2: -1.5, z1: 4.8, z2: 10.5,
+  x1: -10.5, x2: -1.5, z1: -15.97, z2: -4.86,
   desc: '九年級 301 班教室。'
 });
 addSpace({
   id: 'room-303', name: '303 教室', en: 'Classroom 303',
   building: '勤毅樓', floor: 1, category: 'general',
-  x1: -10.5, x2: -1.5, z1: -1.0, z2: 4.8,
+  x1: -10.5, x2: -1.5, z1: -27.29, z2: -15.97,
   desc: '九年級 303 班教室。'
 });
 addSpace({
   id: 'room-306', name: '306 教室', en: 'Classroom 306',
   building: '勤毅樓', floor: 1, category: 'general',
-  x1: -10.5, x2: -1.5, z1: -6.8, z2: -1.0,
+  x1: -10.5, x2: -1.5, z1: -38.6, z2: -27.29,
   desc: '九年級 306 班教室。'
 });
 addSpace({
   id: 'art-room-1', name: '美術專科教室 1', en: 'Art Classroom 1',
   building: '勤毅樓', floor: 1, category: 'special',
-  x1: -10.5, x2: -1.5, z1: -17.0, z2: -10.2,
+  x1: -10.5, x2: -1.5, z1: -59.3, z2: -47.5,
   priority: 56,
   phone: '6038',
   desc: '提供繪畫、平面設計與美術創作教學。'
@@ -1135,37 +1135,37 @@ addSpace({
 addSpace({
   id: 'room-201', name: '201 教室', en: 'Classroom 201',
   building: '勤毅樓', floor: 2, category: 'general',
-  x1: -10.5, x2: -1.5, z1: 16.0, z2: 21.5,
+  x1: -10.5, x2: -1.5, z1: 5.87, z2: 16.6,
   desc: '八年級 201 班教室。'
 });
 addSpace({
   id: 'room-202', name: '202 教室', en: 'Classroom 202',
   building: '勤毅樓', floor: 2, category: 'general',
-  x1: -10.5, x2: -1.5, z1: 10.5, z2: 16.0,
+  x1: -10.5, x2: -1.5, z1: -4.86, z2: 5.87,
   desc: '八年級 202 班教室。'
 });
 addSpace({
   id: 'room-203', name: '203 教室', en: 'Classroom 203',
   building: '勤毅樓', floor: 2, category: 'general',
-  x1: -10.5, x2: -1.5, z1: 4.8, z2: 10.5,
+  x1: -10.5, x2: -1.5, z1: -15.97, z2: -4.86,
   desc: '八年級 203 班教室。'
 });
 addSpace({
   id: 'room-204', name: '204 教室', en: 'Classroom 204',
   building: '勤毅樓', floor: 2, category: 'general',
-  x1: -10.5, x2: -1.5, z1: -1.0, z2: 4.8,
+  x1: -10.5, x2: -1.5, z1: -27.29, z2: -15.97,
   desc: '八年級 204 班教室。'
 });
 addSpace({
   id: 'room-311', name: '311 教室', en: 'Classroom 311',
   building: '勤毅樓', floor: 2, category: 'general',
-  x1: -10.5, x2: -1.5, z1: -6.8, z2: -1.0,
+  x1: -10.5, x2: -1.5, z1: -38.6, z2: -27.29,
   desc: '九年級 311 班教室。'
 });
 addSpace({
   id: 'art-room-2', name: '美術專科教室 2', en: 'Art Classroom 2',
   building: '勤毅樓', floor: 2, category: 'special',
-  x1: -10.5, x2: -1.5, z1: -17.0, z2: -10.2,
+  x1: -10.5, x2: -1.5, z1: -59.3, z2: -47.5,
   priority: 56,
   phone: '6039',
   desc: '提供立體造型與平面設計美術教學。'
@@ -1175,7 +1175,7 @@ addSpace({
 addSpace({
   id: 'spedu-c', name: '異想教室 C', en: 'Enchanted Learning Classroom C',
   building: '勤毅樓', floor: 3, category: 'special',
-  x1: -10.5, x2: -1.5, z1: 16.0, z2: 21.5,
+  x1: -10.5, x2: -1.5, z1: 5.87, z2: 16.6,
   priority: 62,
   phone: '6033',
   desc: '配備 75 吋觸控大螢幕與互動學習站，專注個別化教學與生活實作。'
@@ -1183,7 +1183,7 @@ addSpace({
 addSpace({
   id: 'spedu-m', name: '異想教室 M', en: 'Enchanted Learning Classroom M',
   building: '勤毅樓', floor: 3, category: 'special',
-  x1: -10.5, x2: -1.5, z1: 13.25, z2: 16.0,
+  x1: -10.5, x2: -1.5, z1: 0.51, z2: 5.87,
   priority: 62,
   phone: '6034',
   desc: '資源班分組教室，支援小組合作學習與情境對話演練。'
@@ -1191,7 +1191,7 @@ addSpace({
 addSpace({
   id: 'spedu-l', name: '異想教室 L', en: 'Enchanted Learning Classroom L',
   building: '勤毅樓', floor: 3, category: 'special',
-  x1: -10.5, x2: -1.5, z1: 10.5, z2: 13.25,
+  x1: -10.5, x2: -1.5, z1: -4.86, z2: 0.51,
   priority: 62,
   phone: '6234',
   desc: '資源班分組教室，支援個別化評量、閱讀策略與心評晤談。'
@@ -1199,7 +1199,7 @@ addSpace({
 addSpace({
   id: 'spedu-e', name: '異想教室 E', en: 'Enchanted Learning Classroom E',
   building: '勤毅樓', floor: 3, category: 'special',
-  x1: -10.5, x2: -1.5, z1: 4.8, z2: 10.5,
+  x1: -10.5, x2: -1.5, z1: -15.97, z2: -4.86,
   priority: 62,
   phone: '6035',
   desc: '資源班數位互動教室，配備觸控大電視與多元適性教學設備。'
@@ -1207,14 +1207,14 @@ addSpace({
 addSpace({
   id: 'scout-remedial', name: '學習扶助／童軍教室', en: 'Remedial & Scout Training Classroom',
   building: '勤毅樓', floor: 3, category: 'special',
-  x1: -10.5, x2: -1.5, z1: -1.0, z2: 4.8,
+  x1: -10.5, x2: -1.5, z1: -27.29, z2: -15.97,
   priority: 58,
   desc: '供學習扶助與童軍技能訓練課程使用。'
 });
 addSpace({
   id: 'calligraphy-reading', name: '書法閱覽室', en: 'Calligraphy & Reading Room',
   building: '勤毅樓', floor: 3, category: 'special',
-  x1: -10.5, x2: -1.5, z1: -6.8, z2: -1.0,
+  x1: -10.5, x2: -1.5, z1: -38.6, z2: -27.29,
   priority: 62,
   phone: '6433',
   desc: '提供書法美學教學與閱讀活動。'
@@ -1222,7 +1222,7 @@ addSpace({
 addSpace({
   id: 'art-room-3', name: '美術專科教室 3', en: 'Art Classroom 3',
   building: '勤毅樓', floor: 3, category: 'special',
-  x1: -10.5, x2: -1.5, z1: -17.0, z2: -10.2,
+  x1: -10.5, x2: -1.5, z1: -59.3, z2: -47.5,
   priority: 56,
   phone: '6040',
   desc: '提供素描繪畫與藝術創作課程教學。'
@@ -1232,7 +1232,7 @@ addSpace({
 addSpace({
   id: 'subject-teachers', name: '專任室', en: "Subject Teachers' Office",
   building: '中北教學棟', floor: 1, category: 'admin',
-  x1: 2.5, x2: 13.5, z1: -17.0, z2: -9.5,
+  x1: -1.5, x2: 8.27, z1: -59.5, z2: -48.0,
   priority: 62,
   phone: '6019、6119',
   desc: '各領域專任教師備課與教學研討辦公室。'
@@ -1240,7 +1240,7 @@ addSpace({
 addSpace({
   id: 'small-homeroom', name: '小導師室', en: "Homeroom Teachers' Office (North)",
   building: '中北教學棟', floor: 1, category: 'admin',
-  x1: 16.5, x2: 27.5, z1: -17.0, z2: -9.5,
+  x1: 10.93, x2: 20.7, z1: -59.5, z2: -48.0,
   priority: 60,
   phone: '6017、6018',
   desc: '導師辦公、備課與學生輔導空間。'
@@ -1248,25 +1248,25 @@ addSpace({
 addSpace({
   id: 'room-108', name: '108 教室', en: 'Classroom 108',
   building: '中北教學棟', floor: 2, category: 'general',
-  x1: 2.5, x2: 13.5, z1: -17.0, z2: -9.5,
+  x1: -1.5, x2: 8.27, z1: -59.5, z2: -48.0,
   desc: '七年級 108 班教室。'
 });
 addSpace({
   id: 'room-310', name: '310 教室', en: 'Classroom 310',
   building: '中北教學棟', floor: 2, category: 'general',
-  x1: 16.5, x2: 27.5, z1: -17.0, z2: -9.5,
+  x1: 10.93, x2: 20.7, z1: -59.5, z2: -48.0,
   desc: '九年級 310 班教室。'
 });
 addSpace({
   id: 'room-208', name: '208 教室', en: 'Classroom 208',
   building: '中北教學棟', floor: 3, category: 'general',
-  x1: 2.5, x2: 13.5, z1: -17.0, z2: -9.5,
+  x1: -1.5, x2: 8.27, z1: -59.5, z2: -48.0,
   desc: '八年級 208 班教室。'
 });
 addSpace({
   id: 'room-206', name: '206 教室', en: 'Classroom 206',
   building: '中北教學棟', floor: 3, category: 'general',
-  x1: 16.5, x2: 27.5, z1: -17.0, z2: -9.5,
+  x1: 10.93, x2: 20.7, z1: -59.5, z2: -48.0,
   desc: '八年級 206 班教室。'
 });
 
@@ -1275,7 +1275,7 @@ addSpace({
 addSpace({
   id: 'biology-lab', name: '生物實驗室', en: 'Biology Lab',
   building: '東側教學實驗棟', floor: 1, category: 'special',
-  x1: 30.5, x2: 39.5, z1: 8.0, z2: 21.5,
+  x1: 26.0, x2: 35.7, z1: -5.25, z2: 16.6,
   priority: 68,
   phone: '6068',
   desc: '配備顯微鏡與實驗台，進行生物觀察與實驗。'
@@ -1283,7 +1283,7 @@ addSpace({
 addSpace({
   id: 'english-broadcast', name: '英聽直播教室', en: 'English Listening Broadcast Room',
   building: '東側教學實驗棟', floor: 1, category: 'special',
-  x1: 30.5, x2: 39.5, z1: 4.4, z2: 8.0,
+  x1: 26.0, x2: 35.7, z1: -11.07, z2: -5.25,
   priority: 62,
   phone: '6069',
   desc: '配備聽力廣播與直播系統，供英語聽力與遠距教學。'
@@ -1291,20 +1291,20 @@ addSpace({
 addSpace({
   id: 'video-conf', name: '視訊交流教室', en: 'Video Conference Classroom',
   building: '東側教學實驗棟', floor: 1, category: 'special',
-  x1: 30.5, x2: 39.5, z1: 0.8, z2: 4.4,
+  x1: 26.0, x2: 35.7, z1: -16.9, z2: -11.07,
   priority: 62,
   desc: '配備遠距視訊系統，供跨校共學與國際交流使用。'
 });
 addSpace({
   id: 'room-101', name: '101 教室', en: 'Classroom 101',
   building: '東側教學實驗棟', floor: 1, category: 'general',
-  x1: 30.5, x2: 39.5, z1: -11.0, z2: -4.8,
+  x1: 26.0, x2: 35.7, z1: -40.09, z2: -28.2,
   desc: '七年級 101 班教室。'
 });
 addSpace({
   id: 'storage-east', name: '儲藏室', en: 'Storage Room',
   building: '東側教學實驗棟', floor: 1, category: 'admin',
-  x1: 30.5, x2: 39.5, z1: -17.0, z2: -11.0,
+  x1: 26.0, x2: 35.7, z1: -51.6, z2: -40.09,
   priority: 40,
   desc: '存放教學器材與校園活動物資。'
 });
@@ -1313,31 +1313,31 @@ addSpace({
 addSpace({
   id: 'room-102', name: '102 教室', en: 'Classroom 102',
   building: '東側教學實驗棟', floor: 2, category: 'general',
-  x1: 30.5, x2: 39.5, z1: 14.5, z2: 21.5,
+  x1: 26.0, x2: 35.7, z1: 5.27, z2: 16.6,
   desc: '七年級 102 班教室。'
 });
 addSpace({
   id: 'room-103', name: '103 教室', en: 'Classroom 103',
   building: '東側教學實驗棟', floor: 2, category: 'general',
-  x1: 30.5, x2: 39.5, z1: 8.0, z2: 14.5,
+  x1: 26.0, x2: 35.7, z1: -5.25, z2: 5.27,
   desc: '七年級 103 班教室。'
 });
 addSpace({
   id: 'room-104', name: '104 教室', en: 'Classroom 104',
   building: '東側教學實驗棟', floor: 2, category: 'general',
-  x1: 30.5, x2: 39.5, z1: 0.8, z2: 8.0,
+  x1: 26.0, x2: 35.7, z1: -16.9, z2: -5.25,
   desc: '七年級 104 班教室。'
 });
 addSpace({
   id: 'room-105', name: '105 教室', en: 'Classroom 105',
   building: '東側教學實驗棟', floor: 2, category: 'general',
-  x1: 30.5, x2: 39.5, z1: -11.0, z2: -4.8,
+  x1: 26.0, x2: 35.7, z1: -40.09, z2: -28.2,
   desc: '七年級 105 班教室。'
 });
 addSpace({
   id: 'room-106', name: '106 教室', en: 'Classroom 106',
   building: '東側教學實驗棟', floor: 2, category: 'general',
-  x1: 30.5, x2: 39.5, z1: -17.0, z2: -11.0,
+  x1: 26.0, x2: 35.7, z1: -51.6, z2: -40.09,
   desc: '七年級 106 班教室。'
 });
 
@@ -1345,7 +1345,7 @@ addSpace({
 addSpace({
   id: 'physics-chem-lab', name: '理化實驗室', en: 'Physics & Chemistry Lab',
   building: '東側教學實驗棟', floor: 3, category: 'special',
-  x1: 30.5, x2: 39.5, z1: 8.0, z2: 21.5,
+  x1: 26.0, x2: 35.7, z1: -5.25, z2: 16.6,
   priority: 68,
   phone: '6036',
   desc: '配備理化實驗桌與科學探究器材。'
@@ -1353,20 +1353,20 @@ addSpace({
 addSpace({
   id: 'earth-science-lab', name: '地科實驗室', en: 'Earth Science Classroom',
   building: '東側教學實驗棟', floor: 3, category: 'special',
-  x1: 30.5, x2: 39.5, z1: 0.8, z2: 8.0,
+  x1: 26.0, x2: 35.7, z1: -16.9, z2: -5.25,
   priority: 62,
   desc: '展示岩石礦物標本與天文氣象教具之地球科學教室。'
 });
 addSpace({
   id: 'room-107', name: '107 教室', en: 'Classroom 107',
   building: '東側教學實驗棟', floor: 3, category: 'general',
-  x1: 30.5, x2: 39.5, z1: -11.0, z2: -4.8,
+  x1: 26.0, x2: 35.7, z1: -40.09, z2: -28.2,
   desc: '七年級 107 班教室。'
 });
 addSpace({
   id: 'room-205', name: '205 教室', en: 'Classroom 205',
   building: '東側教學實驗棟', floor: 3, category: 'general',
-  x1: 30.5, x2: 39.5, z1: -17.0, z2: -11.0,
+  x1: 26.0, x2: 35.7, z1: -51.6, z2: -40.09,
   desc: '八年級 205 班教室。'
 });
 
@@ -1374,21 +1374,21 @@ addSpace({
 addSpace({
   id: 'america-garden', name: '美洲花園', en: 'America Garden',
   building: '五洲花園', floor: 1, category: 'outdoor',
-  x1: -33.5, x2: -14.0, z1: -1.5, z2: 19.5, height: 2.0,
+  x1: -28, x2: -16, z1: -26, z2: 9, height: 2.0,
   priority: 76, overviewLabel: true,
   desc: '校園五洲庭園綠地，提供師生課間休憩與自然觀察。'
 });
 addSpace({
   id: 'africa-garden', name: '非洲花園', en: 'Africa Garden',
   building: '五洲花園', floor: 1, category: 'outdoor',
-  x1: 3.0, x2: 27.0, z1: -5.0, z2: 19.5, height: 2.0,
+  x1: 1, x2: 20, z1: -34, z2: 13, height: 2.0,
   priority: 76, overviewLabel: true,
   desc: '校園五洲庭園綠地，提供師生課間休憩與自然觀察。'
 });
 addSpace({
   id: 'oceania-park', name: '大洋洲公園（魚菜共生）', en: 'Oceania Park & Aquaponics Farm',
   building: '五洲花園', floor: 1, category: 'outdoor',
-  x1: 42.5, x2: 50.0, z1: 5.5, z2: 21.5, height: 2.0,
+  x1: 38, x2: 47, z1: 8, z2: 28, height: 2.0,
   priority: 74, overviewLabel: true,
   desc: '校園五洲庭園之一，設有魚菜共生生態農場供食農教學。'
 });
@@ -1397,7 +1397,7 @@ addSpace({
 addSpace({
   id: 'crafts-room', name: '工藝教室（生活科技二）', en: 'Crafts / Living Tech Classroom 2',
   building: '東北藝能大樓', floor: 1, category: 'special',
-  x1: 53.0, x2: 64.5, z1: -16.0, z2: -7.5,
+  x1: 53.0, x2: 64.5, z1: -59.5, z2: -48,
   priority: 58,
   phone: '6050',
   desc: '配備木工與手作機具之生活科技實作教室。'
@@ -1405,7 +1405,7 @@ addSpace({
 addSpace({
   id: 'pe-weight-room', name: '體育組・重訓室', en: 'PE Section & Weight Training Room',
   building: '東北藝能大樓', floor: 1, category: 'admin',
-  x1: 67.5, x2: 79.0, z1: -16.0, z2: -7.5,
+  x1: 67.5, x2: 79.0, z1: -59.5, z2: -48,
   priority: 56,
   phone: '6021、6221',
   desc: '辦理全校體育業務並配備體能重量訓練器材。'
@@ -1413,7 +1413,7 @@ addSpace({
 addSpace({
   id: 'music-room-2f', name: '音樂教室', en: 'Music Classroom 2F',
   building: '東北藝能大樓', floor: 2, category: 'special',
-  x1: 53.0, x2: 64.5, z1: -16.0, z2: -7.5,
+  x1: 53.0, x2: 64.5, z1: -59.5, z2: -48,
   priority: 56,
   phone: '6044',
   desc: '配備音響與樂器，供音樂欣賞、合唱與合奏教學。'
@@ -1421,7 +1421,7 @@ addSpace({
 addSpace({
   id: 'home-econ-room', name: '家政教室', en: 'Home Economics Classroom',
   building: '東北藝能大樓', floor: 2, category: 'special',
-  x1: 67.5, x2: 79.0, z1: -16.0, z2: -7.5,
+  x1: 67.5, x2: 79.0, z1: -59.5, z2: -48,
   priority: 62,
   phone: '6043',
   desc: '配備烹飪料理台與縫紉設備之家政實習教室。'
@@ -1429,7 +1429,7 @@ addSpace({
 addSpace({
   id: 'performing-arts', name: '表演教室', en: 'Performing Arts Classroom',
   building: '東北藝能大樓', floor: 3, category: 'special',
-  x1: 53.0, x2: 64.5, z1: -16.0, z2: -7.5,
+  x1: 53.0, x2: 64.5, z1: -59.5, z2: -48,
   priority: 60,
   phone: '6045',
   desc: '鋪設木質地板與鏡面牆，供表演藝術與肢體課程使用。'
@@ -1437,7 +1437,7 @@ addSpace({
 addSpace({
   id: 'taekwondo-room', name: '跆拳道教室', en: 'Taekwondo Classroom',
   building: '東北藝能大樓', floor: 3, category: 'special',
-  x1: 67.5, x2: 79.0, z1: -16.0, z2: -7.5,
+  x1: 67.5, x2: 79.0, z1: -59.5, z2: -48,
   priority: 60,
   phone: '6041',
   desc: '鋪設專業護墊，供跆拳道訓練與體育課程使用。'
@@ -1445,7 +1445,7 @@ addSpace({
 addSpace({
   id: 'music-room-4w', name: '音樂教室（西）', en: 'Music Classroom 4F (West)',
   building: '東北藝能大樓', floor: 4, category: 'special',
-  x1: 53.0, x2: 64.5, z1: -16.0, z2: -7.5,
+  x1: 53.0, x2: 64.5, z1: -59.5, z2: -48,
   priority: 55,
   phone: '6047',
   desc: '配備音響與樂器，供音樂欣賞與團體練習使用。'
@@ -1453,7 +1453,7 @@ addSpace({
 addSpace({
   id: 'music-room-4e', name: '音樂教室（東）', en: 'Music Classroom 4F (East)',
   building: '東北藝能大樓', floor: 4, category: 'special',
-  x1: 67.5, x2: 79.0, z1: -16.0, z2: -7.5,
+  x1: 67.5, x2: 79.0, z1: -59.5, z2: -48,
   priority: 55,
   phone: '6046',
   desc: '配備音響與樂器，供音樂專科與樂器合奏使用。'
@@ -1462,7 +1462,7 @@ addSpace({
 addSpace({
   id: 'kitchen', name: '廚房', en: 'School Kitchen',
   building: '餐飲大樓', floor: 1, category: 'admin',
-  x1: 63.0, x2: 74.2, z1: -3.5, z2: 4.0,
+  x1: 63.0, x2: 74.2, z1: -31.5, z2: -24,
   priority: 58,
   phone: '6026',
   desc: '供應全校師生營養午餐之中央廚房。'
@@ -1470,7 +1470,7 @@ addSpace({
 addSpace({
   id: 'staff-dining', name: '教職員餐廳', en: 'Faculty & Staff Dining Room',
   building: '餐飲大樓', floor: 2, category: 'admin',
-  x1: 63.0, x2: 74.2, z1: -3.5, z2: 4.0,
+  x1: 63.0, x2: 74.2, z1: -31.5, z2: -24,
   priority: 75, overviewLabel: true,
   desc: '提供教職員工午間用餐與休息空間。'
 });
@@ -1478,7 +1478,7 @@ addSpace({
 addSpace({
   id: 'auditorium', name: '育樂堂', en: 'Auditorium',
   building: '大型場館', floor: 1, category: 'outdoor',
-  x1: 54.0, x2: 79.0, z1: 8.0, z2: 32.0, height: 10.0,
+  x1: 54.0, x2: 79.0, z1: -16, z2: 32, height: 10.0,
   priority: 86, overviewLabel: true,
   phone: '6042',
   desc: '大型室內集會、典禮與藝文展演場館。'
@@ -1488,56 +1488,56 @@ addSpace({
 addSpace({
   id: 'swimming-pool', name: '新市區游泳池', en: 'Sinshih Swimming Pool',
   building: '運動場館', floor: 1, category: 'outdoor',
-  x1: -83.0, x2: -57.0, z1: 30.0, z2: 56.0, height: 2.6,
+  x1: -83.0, x2: -57.0, z1: -4, z2: 56, height: 2.6,
   priority: 86, overviewLabel: true,
   desc: '標準教學游泳池，供游泳課程與水上安全教育使用。'
 });
 addSpace({
   id: 'bike-parking', name: '腳踏車停車場', en: 'Bicycle Parking Lot',
   building: '西側運動區', floor: 1, category: 'outdoor',
-  x1: -83.0, x2: -69.5, z1: 6.0, z2: 20.0, height: 2.2,
+  x1: -83.0, x2: -69.5, z1: -25, z2: -11, height: 2.2,
   priority: 62, overviewLabel: false,
   desc: '學生通學腳踏車停放區。'
 });
 addSpace({
   id: 'multi-courts', name: '綜合球場（3座）', en: 'Multi-purpose Courts',
   building: '西側運動區', floor: 1, category: 'outdoor',
-  x1: -83.0, x2: -69.5, z1: -52.5, z2: 4.0, height: 2.0,
+  x1: -83.0, x2: -69.5, z1: -83, z2: -27.5, height: 2.0,
   priority: 78, overviewLabel: true,
   desc: '戶外籃球與排球綜合運動場。'
 });
 addSpace({
   id: 'solar-court', name: '光電球場', en: 'Solar Roof Basketball Court',
   building: '西側運動區', floor: 1, category: 'outdoor',
-  x1: -67.5, x2: -51.5, z1: -13.5, z2: 18.0, height: 5.5,
+  x1: -67.5, x2: -51.5, z1: -41.8, z2: -10.5, height: 5.5,
   priority: 82, overviewLabel: true,
   desc: '設有太陽能光電頂棚之風雨籃球場。'
 });
 addSpace({
   id: 'pergola', name: '花架', en: 'Pergola',
   building: '北側庭院', floor: 1, category: 'outdoor',
-  x1: -44.0, x2: -19.0, z1: -24.0, z2: -19.5, height: 3.0,
+  x1: -44, x2: -19, z1: -49, z2: -44.5, height: 3.0,
   priority: 55, overviewLabel: false,
   desc: '木質格柵遮蔭花架步道。'
 });
 addSpace({
   id: 'platform', name: '司令台', en: 'Platform',
   building: '操場設施', floor: 1, category: 'outdoor',
-  x1: -9.5, x2: 6.5, z1: -24.8, z2: -19.5, height: 4.2,
+  x1: -9.5, x2: 6.5, z1: -67.8, z2: -62.5, height: 4.2,
   priority: 80, overviewLabel: true,
   desc: '全校朝會升旗與運動會典禮台。'
 });
 addSpace({
   id: 'scout-site', name: '童軍野炊區', en: 'Scout Picnicking Site',
   building: '東北營地', floor: 1, category: 'outdoor',
-  x1: 52.0, x2: 78.0, z1: -25.0, z2: -18.0, height: 2.2,
+  x1: 52.0, x2: 78.0, z1: -70, z2: -63, height: 2.2,
   priority: 72, overviewLabel: true,
   desc: '戶外炊事與露營教學場地。'
 });
 addSpace({
   id: 'track-field', name: '紅色 PU 跑道操場', en: 'Track & Field Stadium',
   building: '運動場館', floor: 1, category: 'outdoor',
-  x1: -58.5, x2: 66.5, z1: -61.5, z2: -28.5, height: 2.0,
+  x1: -58.5, x2: 66.5, z1: -104.5, z2: -71.5, height: 2.0,
   priority: 88, overviewLabel: true,
   desc: '標準 PU 田徑跑道，中央草坪附設籃球場與跳遠沙坑。'
 });
@@ -1547,83 +1547,83 @@ addSpace({
 addSpace({
   id: 'wc-front-west-1f', name: '廁所', en: 'Restroom',
   building: '前棟大樓', locTag: '前棟西側', floor: 1, category: 'restroom',
-  x1: -53, x2: -49, z1: 22.2, z2: 30.6, priority: 46,
+  x1: -53.0, x2: -49.19, z1: 16.8, z2: 25.4, priority: 46,
   desc: '男女共用廁所。'
 });
 addSpace({
   id: 'wc-front-west-2f', name: '男廁', en: "Men's Restroom",
   building: '前棟大樓', locTag: '前棟西側', floor: 2, category: 'restroom',
-  x1: -53, x2: -49, z1: 22.2, z2: 30.6, priority: 46,
+  x1: -53.0, x2: -49.19, z1: 16.8, z2: 25.4, priority: 46,
   desc: ''
 });
 addSpace({
   id: 'wc-front-west-3f', name: '女廁', en: "Women's Restroom",
   building: '前棟大樓', locTag: '前棟西側', floor: 3, category: 'restroom',
-  x1: -53, x2: -49, z1: 22.2, z2: 30.6, priority: 46,
+  x1: -53.0, x2: -49.19, z1: 16.8, z2: 25.4, priority: 46,
   desc: ''
 });
 // 前棟東側廁所核心 (34..37)
 addSpace({
   id: 'wc-front-east-1f', name: '廁所', en: 'Restroom',
   building: '前棟大樓', locTag: '前棟東側', floor: 1, category: 'restroom',
-  x1: 34, x2: 37, z1: 22.2, z2: 30.6, priority: 46,
+  x1: 30.4, x2: 35.7, z1: 24.3, z2: 33.9, priority: 46,
   desc: '男女共用廁所。'
 });
 addSpace({
   id: 'wc-front-east-2f', name: '女廁', en: "Women's Restroom",
   building: '前棟大樓', locTag: '前棟東側', floor: 2, category: 'restroom',
-  x1: 34, x2: 37, z1: 22.2, z2: 30.6, priority: 46,
+  x1: 30.4, x2: 35.7, z1: 24.3, z2: 33.9, priority: 46,
   desc: ''
 });
 addSpace({
   id: 'wc-front-east-3f', name: '男廁', en: "Men's Restroom",
   building: '前棟大樓', locTag: '前棟東側', floor: 3, category: 'restroom',
-  x1: 34, x2: 37, z1: 22.2, z2: 30.6, priority: 46,
+  x1: 30.4, x2: 35.7, z1: 24.3, z2: 33.9, priority: 46,
   desc: ''
 });
 // 西北棟西側廁所核心 (-46..-42)
 addSpace({
   id: 'wc-northwest-1f', name: '廁所', en: 'Restroom',
   building: '西北靜思閱覽棟', locTag: '西北棟', floor: 1, category: 'restroom',
-  x1: -46, x2: -42, z1: -17.0, z2: -9.5, priority: 46,
+  x1: -45.7, x2: -41.25, z1: -41.8, z2: -32.4, priority: 46,
   desc: '男女共用廁所。'
 });
 addSpace({
   id: 'wc-northwest-2f', name: '男廁', en: "Men's Restroom",
   building: '西北靜思閱覽棟', locTag: '西北棟', floor: 2, category: 'restroom',
-  x1: -46, x2: -42, z1: -17.0, z2: -9.5, priority: 46,
+  x1: -45.7, x2: -41.25, z1: -41.8, z2: -32.4, priority: 46,
   desc: ''
 });
 addSpace({
   id: 'wc-northwest-3f', name: '女廁', en: "Women's Restroom",
   building: '西北靜思閱覽棟', locTag: '西北棟', floor: 3, category: 'restroom',
-  x1: -46, x2: -42, z1: -17.0, z2: -9.5, priority: 46,
+  x1: -45.7, x2: -41.25, z1: -41.8, z2: -32.4, priority: 46,
   desc: ''
 });
 // 東側棟中段廁所核心 (Z: -4.8..-2.0)
 addSpace({
   id: 'wc-east-wing-1f', name: '廁所', en: 'Restroom',
   building: '東側教學實驗棟', locTag: '東側棟', floor: 1, category: 'restroom',
-  x1: 30.5, x2: 39.5, z1: -4.8, z2: -2.0, priority: 46,
+  x1: 26.0, x2: 35.7, z1: -28.2, z2: -22.55, priority: 46,
   desc: '男女共用廁所。'
 });
 addSpace({
   id: 'wc-east-wing-2f', name: '女廁', en: "Women's Restroom",
   building: '東側教學實驗棟', locTag: '東側棟', floor: 2, category: 'restroom',
-  x1: 30.5, x2: 39.5, z1: -4.8, z2: -2.0, priority: 46,
+  x1: 26.0, x2: 35.7, z1: -28.2, z2: -22.55, priority: 46,
   desc: ''
 });
 addSpace({
   id: 'wc-east-wing-3f', name: '男廁', en: "Men's Restroom",
   building: '東側教學實驗棟', locTag: '東側棟', floor: 3, category: 'restroom',
-  x1: 30.5, x2: 39.5, z1: -4.8, z2: -2.0, priority: 46,
+  x1: 26.0, x2: 35.7, z1: -28.2, z2: -22.55, priority: 46,
   desc: ''
 });
 // 育樂堂 1F 附設廁所 (西北角近魚菜共生側入口)
 addSpace({
   id: 'wc-auditorium-1f', name: '廁所', en: 'Restroom',
   building: '育樂堂', locTag: '育樂堂', floor: 1, category: 'restroom',
-  x1: 54.12, x2: 59.2, z1: 8.12, z2: 11.9, priority: 46,
+  x1: 54.12, x2: 59.2, z1: -15.9, z2: -12.1, priority: 46,
   desc: '育樂堂附設廁所。'
 });
 
@@ -1640,10 +1640,10 @@ scene.fog = new THREE.Fog(0xdff3ea, 225, 425);
 const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 650);
 function getHomeCamPos() {
   return window.innerWidth < 768
-    ? new THREE.Vector3(0, 114, 146)
-    : new THREE.Vector3(0, 92, 118);
+    ? new THREE.Vector3(0, 132, 138)
+    : new THREE.Vector3(0, 116, 116);
 }
-const INITIAL_TARGET = new THREE.Vector3(0, 2, 4);
+const INITIAL_TARGET = new THREE.Vector3(0, 2, -12);
 camera.position.copy(getHomeCamPos());
 
 const renderer = new THREE.WebGLRenderer({
@@ -1662,11 +1662,11 @@ labelRenderer.setSize(window.innerWidth, window.innerHeight);
 labelContainer.appendChild(labelRenderer.domElement);
 
 // Lights: flat, sunny Animal Crossing pastel illumination
-const hemiLight = new THREE.HemisphereLight(0xfffdf2, 0xd9f0c4, 1.35);
+const hemiLight = new THREE.HemisphereLight(0xfffdf8, 0xf4efe4, 1.75);
 hemiLight.position.set(0, 80, 0);
 scene.add(hemiLight);
 
-const dirLight = new THREE.DirectionalLight(0xfff0cc, 0.62);
+const dirLight = new THREE.DirectionalLight(0xfff6e4, 0.7);
 dirLight.position.set(72, 110, 66);
 scene.add(dirLight);
 
@@ -1756,19 +1756,19 @@ const worldGroup = new THREE.Group();
 scene.add(worldGroup);
 
 // 3-tier rounded Animal Crossing island base (sandy shore -> warm cliff -> lush meadow)
-worldGroup.add(makeRoundedSlab(190, 0.58, 146, 15, 0xf4e0ab, -1, -1.35, 0));
-worldGroup.add(makeRoundedSlab(186, 0.56, 142, 13, 0xcf9e6b, -1, -0.77, 0));
-worldGroup.add(makeRoundedSlab(182, 0.21, 138, 11, 0x9de084, -1, -0.21, 0));
+worldGroup.add(makeRoundedSlab(190, 0.58, 190, 15, 0xf4e0ab, -1, -1.35, -22));
+worldGroup.add(makeRoundedSlab(186, 0.56, 186, 13, 0xcf9e6b, -1, -0.77, -22));
+worldGroup.add(makeRoundedSlab(182, 0.21, 182, 11, 0x9de084, -1, -0.21, -22));
 
 // Soft warm cream-sand schoolyard apron under buildings & courtyards
-worldGroup.add(makeRoundedSlab(138, 0.04, 83, 4, 0xf8f0dc, 13, 0.0, 15.5));
+worldGroup.add(makeRoundedSlab(138, 0.04, 122, 4, 0xf8f0dc, 13, 0.0, -4));
 worldGroup.add(makeRoundedSlab(164, 0.03, 9.5, 2.5, 0xf3e7cf, -1, 0.0, 52.8));
 
 // Campus perimeter cozy wooden fence / green strip
 worldGroup.add(makeBox(166, 0.14, 0.85, 0xebdc9e, -1, 0.0, 56.3, false));
-worldGroup.add(makeBox(164, 0.14, 1.2, 0xf2e38d, -1, 0.0, -65.2, false));
-worldGroup.add(makeBox(1.1, 0.14, 118, 0x8ed176, -86.2, 0.0, -4.5, false));
-worldGroup.add(makeBox(1.1, 0.14, 118, 0x8ed176, 84.2, 0.0, -4.5, false));
+worldGroup.add(makeBox(164, 0.14, 1.2, 0xf2e38d, -1, 0.0, -110.5, false));
+worldGroup.add(makeBox(1.1, 0.14, 162, 0x8ed176, -86.2, 0.0, -26.5, false));
+worldGroup.add(makeBox(1.1, 0.14, 162, 0x8ed176, 84.2, 0.0, -26.5, false));
 
 // 民族路 (South Village Roadway)
 const roadMesh = makeBox(174, 0.06, 7.2, PALETTE.roadSlate, -1, 0.0, 61.1, false);
@@ -1777,13 +1777,13 @@ for (let rx = -80; rx <= 78; rx += 9) {
   worldGroup.add(makeBox(4.6, 0.02, 0.34, 0xfffdf5, rx, 0.06, 61.1, false));
 }
 // Central Entrance Zebra Crossing & Stepping-Stone Axis Plaza
-for (let sx = -9.5; sx <= -0.5; sx += 1.8) {
+for (let sx = -13.5; sx <= -4.5; sx += 1.8) {
   worldGroup.add(makeBox(0.95, 0.02, 3.6, 0xfffdf5, sx, 0.06, 57.3, false));
 }
-worldGroup.add(makeBox(12.2, 0.05, 24.4, 0xf5ebd3, -5, 0.0, 44.0, false)); // Central entrance avenue
-worldGroup.add(makeBox(12.2, 0.05, 1.6, 0xf5ebd3, -5, 0.0, 21.8, false));  // Connector behind Chuan Tang
+worldGroup.add(makeBox(8.0, 0.05, 22.0, 0xf5ebd3, -9, 0.0, 45.0, false)); // Central entrance avenue
+  // Connector behind Chuan Tang
 for (let sz = 34.5; sz <= 52.5; sz += 2.6) {
-  worldGroup.add(makeBox(2.8, 0.02, 1.3, 0xead8b5, -5 - ((sz % 2) * 0.5), 0.05, sz, false));
+  worldGroup.add(makeBox(2.8, 0.02, 1.3, 0xead8b5, -9 - ((sz % 2) * 0.5), 0.05, sz, false));
 }
 
 // Gates (School Gate, West Gate, East Gate)
@@ -1805,7 +1805,7 @@ function buildGate(x1, x2, z, isMain = false) {
   }
   worldGroup.add(g);
 }
-buildGate(-11, 1, 55.6, true);
+buildGate(-15, -3, 55.6, true);
 buildGate(-53.5, -48.5, 55.6, false);
 buildGate(34.5, 39.5, 55.6, false);
 
@@ -1833,16 +1833,16 @@ function buildParkingBays(x1, x2, z1, z2) {
     worldGroup.add(makeBox(0.14, 0.02, d - 0.6, 0xfffdf5, x1 + i * (w / count), 0.07, cz, false));
   }
 }
-buildParkingBays(-47, -19, 50.5, 54.5);
+buildParkingBays(-47, -22, 50.5, 54.5);
 buildParkingBays(4, 32, 50.5, 54.5);
 buildCarport(42, 73, 50.5, 54.5);
 buildCarport(77.5, 82.0, 35.0, 49.0);
-buildCarport(-73, -61, 22, 28); // West-mid carport
+buildCarport(-69, -57, -9.5, -4.8); // West-mid carport
 buildCarport(42.5, 48.5, -16, -5); // East-mid carport
 
 // 回收站 & 電力間
-worldGroup.add(makeBox(8.5, 2.1, 6.0, 0xa8e0b8, -78.75, 0.05, 25.0, true)); // 回收站
-worldGroup.add(makeBox(6.0, 2.6, 7.0, 0xc4e2f2, 45.5, 0.05, 0.5, true));     // 電力間
+worldGroup.add(makeBox(8.5, 2.1, 6.0, 0xa8e0b8, -78.75, 0.05, -7.5, true)); // 回收站
+worldGroup.add(makeBox(6.0, 2.6, 7.0, 0xc4e2f2, 43.5, 0.05, 0.5, true));     // 電力間
 
 // ============================================================
 // 6. Five-Continent Gardens, Puffy Animal Crossing Trees & Flowers
@@ -1924,48 +1924,59 @@ function addGardenPad(x1, x2, z1, z2, parterre = false) {
   }
 }
 
-addGardenPad(-46, -16, 36, 48, false); // 歐洲公園
-addGardenPad(6, 38, 36, 48, false);    // 亞洲公園
-addGardenPad(-33.5, -14.0, -1.5, 19.5, false); // 美洲花園
-addGardenPad(3.0, 27.0, -5.0, 19.5, true);     // 非洲花園
-addGardenPad(42.5, 50.0, 5.5, 21.5, false);    // 大洋洲公園 (with fish-veg aquaponics tray)
+addGardenPad(-46, -18, 38.8, 48.6, false);
+addGardenPad(6, 38, 38.8, 48.6, false);
+addGardenPad(-28, -16, -26, 9, false);
+addGardenPad(1, 20, -34, 13, false);
+addGardenPad(38, 47, 8, 28, false);
 
-// Aquaponics feature inside 大洋洲公園 aligned with Auditorium west main entrance (Z = 14.0)
-worldGroup.add(makeBox(4.8, 0.45, 5.2, 0x76d6f0, 46.25, 0.15, 14.0, true));
-worldGroup.add(makeBox(3.4, 0.30, 3.8, 0x6ec96c, 46.25, 0.45, 14.0, true));
-// Warm stepping-stone path linking east classroom corridor -> 魚菜共生 -> 育樂堂西側主入口
-worldGroup.add(makeBox(13.8, 0.07, 2.8, 0xf2e4c7, 46.8, 0.11, 18.8, false));
-for (let sx = 41.0; sx <= 51.0; sx += 2.2) {
-  worldGroup.add(makeBox(1.3, 0.02, 1.1, 0xe7d2aa, sx, 0.18, 18.8, false));
-}
+// 花園步道
+const path = (x1, z1, x2, z2, w = 1.8) => {
+  const m = makeBox(w, 0.06, Math.hypot(x2 - x1, z2 - z1), 0xe6d3ae, (x1 + x2) / 2, 0.13, (z1 + z2) / 2, false);
+  m.rotation.y = Math.atan2(x2 - x1, z2 - z1);
+  worldGroup.add(m);
+};
+// 美洲花園：十字路 + 中央圓環大樹
+path(-22, -26, -22, 9);
+path(-28, -8.5, -16, -8.5);
+const ring = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 0.12, 32), getMat(0xe6d3ae));
+ring.position.set(-22, 0.14, -8.5);
+const bed = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 0.24, 32), getMat(0x8ccf6a));
+bed.position.set(-22, 0.17, -8.5);
+worldGroup.add(ring, bed);
+// 非洲花園：長直路，北端 Y 形分岔繞過樓梯
+path(9.6, 17.6, 9.6, -30, 2.4);
+path(9.6, -29.5, 3.2, -37);
+path(3.2, -36.6, 3.2, -43.8);
+path(9.6, -29.5, 16.2, -37);
+path(16.2, -36.6, 16.2, -43.8);
+
+// 魚菜共生
+worldGroup.add(makeBox(4.8, 0.45, 5.2, 0x76d6f0, 42.5, 0.15, 14.0, true));
+worldGroup.add(makeBox(3.4, 0.30, 3.8, 0x6ec96c, 42.5, 0.45, 14.0, true));
 
 // Cozy flower clusters across the 5 parks and entrance
 const flowerCoords = [
-  [-42, 39], [-30, 45], [-20, 39],
-  [10, 45], [22, 39], [34, 45],
-  [-28, 3], [-19, 15], [8, 2], [22, 14], [45.5, 8.2],
-  [-13.5, 50.5], [3.5, 50.5]
+  [-42, 41], [-30, 45], [-21, 41], [10, 45], [22, 41], [34, 45],
+  [-25, 0], [-19, 5], [5, 4], [16, 9], [42.5, 9.8], [-17.5, 50.5], [-0.5, 50.5]
 ];
 flowerCoords.forEach(([fx, fz], idx) => addFlowerPatch(fx, fz, idx));
 
 // Puffy trees along gates, track perimeter, parks & avenues (keeping X=50.5 Z=10..20 clear for Auditorium west entrance)
 const treeCoords = [
-  [-51, 46], [-47, 36], [-26, 35.5], [-16.5, 38], [-15, 47],
-  [5, 45], [14, 35.5], [29, 35.5], [39, 44], [43, 46],
+  [-51, 46], [-47, 36], [-27, 36], [-20, 40], [-19, 47],
+  [5, 45], [14, 39.5], [29, 39.5], [39, 44], [43, 46],
   [-55, 36], [-55, 44], [-55, 51],
-  [-48, 12], [-48, 2], [-48, -6],
-  [50.8, 23.5], [50.8, 7.2], [50.5, 1], [50.5, -7],
-  // North boundary trees behind track
-  [-74, -63], [-64, -63], [-54, -63], [-44, -63], [-34, -63], [-24, -63],
-  [-14, -63], [-4, -63], [6, -63], [16, -63], [26, -63], [36, -63], [46, -63], [56, -63], [66, -63], [75, -60],
-  [80, -49], [80, -37], [80, -25],
-  // Track south edge trees
-  [-46, -26.5], [-34, -26.5], [-21, -26.5], [12, -26.5], [24, -26.5], [36, -26.5], [47, -26.5], [64, -26.5],
-  // Parks inside accents
-  [-38, 42], [-23, 42], [14, 42], [30, 42], [-24, 9], [15, 7],
-  // Scout area trees
-  [54, -23.5], [76, -23.5]
+  [-48, 12], [-48, -2], [-48, -16], [-48, -28],
+  [52.3, 23.5], [52.3, 6], [52.3, -2], [52.3, -9],
+  [-74, -108], [-64, -108], [-54, -108], [-44, -108], [-34, -108], [-24, -108],
+  [-14, -108], [-4, -108], [6, -108], [16, -108], [26, -108], [36, -108], [46, -108], [56, -108], [66, -108], [75, -103],
+  [80, -92], [80, -80], [80, -68],
+  [-46, -69], [-34, -69], [-21, -69], [12, -69], [24, -69], [36, -69], [47, -69],
+  [-38, 44], [-23, 44], [14, 44], [30, 44], [5, -8], [15, -12], [4.5, -24], [15, 2],
+  [53, -66.5], [78, -66.5]
 ];
+addTree(-22, -8.5, 3.0, 1);
 treeCoords.forEach(([tx, tz], idx) => addTree(tx, tz, 0.95 + (idx % 3) * 0.16, idx));
 
 // ============================================================
@@ -1973,7 +1984,7 @@ treeCoords.forEach(([tx, tz], idx) => addTree(tx, tz, 0.95 + (idx % 3) * 0.16, i
 // ============================================================
 // 7A. Red PU Track & Infield (centered at X = +4.0, Z = -45.0)
 (function buildTrack() {
-  const cx = 4.0, cz = -45.0;
+  const cx = 4.0, cz = -88.0;
   const L = 46.0; // straight half-length -> straight X from -42 to +50
   const R_OUT = 16.5, R_IN = 10.5;
 
@@ -2026,9 +2037,9 @@ treeCoords.forEach(([tx, tz], idx) => addTree(tx, tz, 0.95 + (idx % 3) * 0.16, i
   worldGroup.add(infieldMesh);
 
   // Southwest 100m sprint chute (X: -66.5 to -42, Z: -34.5 to -28.5)
-  worldGroup.add(makeBox(24.5, 0.12, 6.0, PALETTE.trackRed, -54.25, 0.02, -31.5, false));
+  worldGroup.add(makeBox(24.5, 0.12, 6.0, PALETTE.trackRed, -54.25, 0.02, -74.5, false));
   for (let dz = -2.2; dz <= 2.2; dz += 1.1) {
-    worldGroup.add(makeBox(24.0, 0.02, 0.08, 0xffffff, -54.25, 0.15, -31.5 + dz, false));
+    worldGroup.add(makeBox(24.0, 0.02, 0.08, 0xffffff, -54.25, 0.15, -74.5 + dz, false));
   }
 
   // Infield West Basketball Court
@@ -2070,37 +2081,37 @@ function buildBasketballCourt(x1, x2, z1, z2, solarCanopy = false) {
   }
 }
 
-buildBasketballCourt(-83.0, -69.5, -52.5, -35.0, false);
-buildBasketballCourt(-83.0, -69.5, -33.0, -15.5, false);
-buildBasketballCourt(-83.0, -69.5, -13.5, 4.0, false);
-buildBasketballCourt(-67.5, -51.5, -13.5, 18.0, true); // 光電球場
+buildBasketballCourt(-83.0, -69.5, -83.0, -65.5, false);
+buildBasketballCourt(-83.0, -69.5, -64.0, -46.5, false);
+buildBasketballCourt(-83.0, -69.5, -45.0, -27.5, false);
+buildBasketballCourt(-67.5, -51.5, -41.8, -10.5, true); // 光電球場
 
 // 腳踏車停車場
 (function buildBikeLot() {
-  const cx = -76.25, cz = 13.0;
+  const cx = -76.25, cz = -18.0;
   worldGroup.add(makeBox(13.5, 0.08, 14.0, PALETTE.courtBlueFrame, cx, 0.02, cz, true));
   worldGroup.add(makeBox(11.5, 0.09, 12.0, 0xe8edf3, cx, 0.05, cz, true));
-  for (let bz = 8.5; bz <= 17.5; bz += 3.0) {
+  for (let bz = -22.5; bz <= -13.5; bz += 3.0) {
     worldGroup.add(makeBox(9.0, 0.25, 0.45, 0x94a3b8, cx, 0.14, bz, false));
   }
 })();
 
 // 7C. 新市區游泳池
 (function buildPool() {
-  const cx = -70.0, cz = 43.0;
-  worldGroup.add(makeBox(26.0, 0.18, 26.0, PALETTE.poolDeck, cx, 0.02, cz, true));
-  worldGroup.add(makeBox(22.0, 0.12, 22.0, PALETTE.poolBlue, cx, 0.13, cz, true));
+  const cx = -70.0, cz = 26.0;
+  worldGroup.add(makeBox(26.0, 0.18, 60.0, PALETTE.poolDeck, cx, 0.02, cz, true));
+  worldGroup.add(makeBox(22.0, 0.12, 56.0, PALETTE.poolBlue, cx, 0.13, cz, true));
   for (let lx = -78.0; lx <= -62.0; lx += 3.2) {
-    worldGroup.add(makeBox(0.14, 0.04, 21.2, 0xe0f7ff, lx, 0.24, cz, false));
+    worldGroup.add(makeBox(0.14, 0.04, 55.0, 0xe0f7ff, lx, 0.24, cz, false));
   }
   // Poolside entry shelter
-  worldGroup.add(makeBox(8.0, 2.5, 3.2, PALETTE.wallCream, cx + 6.5, 0.2, 31.8, true));
+  worldGroup.add(makeBox(8.0, 2.5, 3.2, PALETTE.wallCream, cx + 6.5, 0.2, -2.0, true));
 })();
 
 // 7D. 花架 (Pergola) & 司令台 (Platform) & 童軍野炊區
 (function buildPergolaAndPlatform() {
   // Pergola
-  const px1 = -44.0, px2 = -19.0, pz1 = -24.0, pz2 = -19.5;
+  const px1 = -44.0, px2 = -19.0, pz1 = -49.0, pz2 = -44.5;
   const pcx = (px1 + px2) / 2, pcz = (pz1 + pz2) / 2;
   worldGroup.add(makeBox(px2 - px1, 0.12, pz2 - pz1, 0xeadfce, pcx, 0.02, pcz, true));
   for (let x = px1 + 1.2; x <= px2 - 1.2; x += 3.8) {
@@ -2112,7 +2123,7 @@ buildBasketballCourt(-67.5, -51.5, -13.5, 18.0, true); // 光電球場
   worldGroup.add(makeBox(px2 - px1 - 0.6, 0.18, 0.25, 0xb89068, pcx, 2.75, pz2 - 0.8, false));
 
   // 司令台 (Platform)
-  const scx = -1.5, scz = -22.15;
+  const scx = -1.5, scz = -65.15;
   worldGroup.add(makeBox(16.0, 0.65, 5.3, 0xe8e0d2, scx, 0.02, scz, true));
   worldGroup.add(makeBox(15.2, 2.8, 4.2, PALETTE.wallCream, scx, 0.67, scz + 0.3, true));
   worldGroup.add(makeBox(16.2, 0.45, 5.4, 0xd4654e, scx, 3.47, scz, true));
@@ -2120,21 +2131,20 @@ buildBasketballCourt(-67.5, -51.5, -13.5, 18.0, true); // 光電球場
   worldGroup.add(makeBox(0.2, 6.2, 0.2, 0xcbd5e1, scx - 9.2, 0.02, scz - 1.2, false));
 
   // 童軍野炊區
-  worldGroup.add(makeBox(26.0, 0.10, 7.0, 0xb7dfa8, 65.0, 0.02, -21.5, true));
+  worldGroup.add(makeBox(26.0, 0.10, 7.0, 0xb7dfa8, 65.0, 0.02, -66.5, true));
   for (let bx = 56; bx <= 74; bx += 6) {
-    worldGroup.add(makeBox(2.2, 0.55, 1.4, 0xd4b48c, bx, 0.12, -21.5, true));
+    worldGroup.add(makeBox(2.2, 0.55, 1.4, 0xd4b48c, bx, 0.12, -66.5, true));
   }
 })();
 
 // 7E. 育樂堂 (Auditorium - double-height cozy AC hall with primary west entrance facing 魚菜共生)
 (function buildAuditorium() {
-  const cx = 66.5, cz = 20.0;
-  worldGroup.add(makeBox(26.0, 0.35, 25.0, 0xf2e6cf, cx, 0.0, cz, true));
-  worldGroup.add(makeBox(24.6, 8.2, 23.6, PALETTE.wallCream, cx, 0.35, cz, true));
+  const cx = 66.5, cz = 8.0;
+  worldGroup.add(makeBox(26.0, 0.35, 49.0, 0xf2e6cf, cx, 0.0, cz, true));
+  worldGroup.add(makeBox(24.6, 8.2, 47.6, PALETTE.wallCream, cx, 0.35, cz, true));
   // Cozy AC layered cottage roof
-  worldGroup.add(makeBox(25.6, 0.55, 24.6, PALETTE.roofStone, cx, 8.55, cz, true));
-  worldGroup.add(makeBox(20.6, 0.70, 19.6, 0xe3735e, cx, 9.10, cz, true));
-  worldGroup.add(makeBox(13.0, 0.55, 12.0, 0xd4604a, cx, 9.80, cz, true));
+  worldGroup.add(makeBox(25.6, 0.55, 48.6, PALETTE.roofStone, cx, 8.55, cz, true));
+  addSolarPanels(worldGroup, cx, 9.10, cz, 23.6, 46.6);
 
   // Primary West Main Entrance directly facing 大洋洲公園（魚菜共生）at X=54.2, Z=14.0
   worldGroup.add(makeBox(3.4, 0.35, 7.6, 0xf5ebd3, 52.7, 0.0, 14.0, true)); // Entrance porch deck
@@ -2145,16 +2155,16 @@ buildBasketballCourt(-67.5, -51.5, -13.5, 18.0, true); // 光電球場
   worldGroup.add(makeBox(0.22, 2.75, 3.8, 0x9c6840, 54.15, 0.35, 14.0, true));
   worldGroup.add(makeBox(0.26, 1.35, 2.8, 0xcbefff, 54.15, 1.35, 14.0, false));
   // Gentle accessible ramp connecting stepping-stone path (Z=18.8) to porch
-  worldGroup.add(makeBox(2.8, 0.28, 3.0, 0x76c7e8, 52.8, 0.05, 18.8, true));
+  
   // Cute flower planter boxes flanking west main entrance
-  worldGroup.add(makeBox(1.1, 0.6, 1.4, 0xd49b6a, 51.8, 0.35, 9.4, true));
-  worldGroup.add(makeBox(1.1, 0.6, 1.4, 0xd49b6a, 51.8, 0.35, 21.0, true));
-  addFlowerPatch(51.8, 9.4, 0);
-  addFlowerPatch(51.8, 21.0, 1);
+  worldGroup.add(makeBox(1.1, 0.6, 1.4, 0xd49b6a, 52.8, 0.35, 7.4, true));
+  worldGroup.add(makeBox(1.1, 0.6, 1.4, 0xd49b6a, 52.8, 0.35, 21.0, true));
+  addFlowerPatch(52.8, 7.4, 0);
+  addFlowerPatch(52.8, 21.0, 1);
 
   // Secondary south access door
-  worldGroup.add(makeBox(5.6, 0.32, 2.2, PALETTE.corridorWood, cx, 3.2, cz + 12.1, true));
-  worldGroup.add(makeBox(3.0, 2.3, 0.16, 0x9c6840, cx, 0.35, cz + 11.82, false));
+  worldGroup.add(makeBox(5.6, 0.32, 2.2, PALETTE.corridorWood, cx, 3.2, cz + 24.1, true));
+  worldGroup.add(makeBox(3.0, 2.3, 0.16, 0x9c6840, cx, 0.35, cz + 23.82, false));
 })();
 
 // ============================================================
@@ -2222,10 +2232,10 @@ function addCorridor(x1, x2, z1, z2, maxFloor, outerSide = 'S', skip1FRange = nu
     floorGroups[f].add(makeBox(w, 0.22, d, PALETTE.corridorWood, cx, y, cz, true));
     if (f > 1) {
       let rail;
-      if (outerSide === 'S') rail = makeBox(w, 0.72, 0.18, 0xf7e7c8, cx, y + 0.22, z2 - 0.11, false);
-      else if (outerSide === 'N') rail = makeBox(w, 0.72, 0.18, 0xf7e7c8, cx, y + 0.22, z1 + 0.11, false);
-      else if (outerSide === 'E') rail = makeBox(0.18, 0.72, d, 0xf7e7c8, x2 - 0.11, y + 0.22, cz, false);
-      else rail = makeBox(0.18, 0.72, d, 0xf7e7c8, x1 + 0.11, y + 0.22, cz, false);
+      if (outerSide === 'S') rail = makeBox(w, 0.72, 0.18, 0xf8f5ec, cx, y + 0.22, z2 - 0.11, false);
+      else if (outerSide === 'N') rail = makeBox(w, 0.72, 0.18, 0xf8f5ec, cx, y + 0.22, z1 + 0.11, false);
+      else if (outerSide === 'E') rail = makeBox(0.18, 0.72, d, 0xf8f5ec, x2 - 0.11, y + 0.22, cz, false);
+      else rail = makeBox(0.18, 0.72, d, 0xf8f5ec, x1 + 0.11, y + 0.22, cz, false);
       floorGroups[f].add(rail);
     }
     // Cozy vertical timber veranda posts along outer edge
@@ -2233,14 +2243,27 @@ function addCorridor(x1, x2, z1, z2, maxFloor, outerSide = 'S', skip1FRange = nu
       const pz = outerSide === 'S' ? z2 - 0.14 : z1 + 0.14;
       for (let px = x1 + 1.2; px <= x2 - 1.2; px += 9.5) {
         if (f === 1 && skip1FRange && px >= skip1FRange[0] && px <= skip1FRange[1]) continue;
-        floorGroups[f].add(makeBox(0.24, FLOOR_H - 0.1, 0.24, 0xc7925b, px, y + 0.20, pz, false));
+        floorGroups[f].add(makeBox(0.24, FLOOR_H - 0.1, 0.24, 0xd2ccbb, px, y + 0.20, pz, false));
       }
     } else {
       const px = outerSide === 'E' ? x2 - 0.14 : x1 + 0.14;
       for (let pz = z1 + 1.5; pz <= z2 - 1.5; pz += 7.5) {
-        floorGroups[f].add(makeBox(0.24, FLOOR_H - 0.1, 0.24, 0xc7925b, px, y + 0.20, pz, false));
+        floorGroups[f].add(makeBox(0.24, FLOOR_H - 0.1, 0.24, 0xd2ccbb, px, y + 0.20, pz, false));
       }
     }
+  }
+}
+
+// 屋頂光電板：沿建築長邊排列
+function addSolarPanels(group, cx, y, cz, w, d) {
+  const alongX = w >= d;
+  const L = alongX ? w : d, S = alongX ? d : w;
+  const rows = Math.max(1, Math.round(S / 2.2)), cols = Math.max(1, Math.round(L / 2.4));
+  const rs = S / rows, cs = L / cols;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const a = -L / 2 + (c + 0.5) * cs, b = -S / 2 + (r + 0.5) * rs;
+    group.add(makeBox(alongX ? cs - 0.14 : rs - 0.3, 0.14, alongX ? rs - 0.3 : cs - 0.14, 0x34496b,
+      cx + (alongX ? a : b), y + 0.03, cz + (alongX ? b : a), true));
   }
 }
 
@@ -2250,92 +2273,141 @@ function addBuildingRoof(x1, x2, z1, z2, topFloor) {
   const y = getFloorY(topFloor) + FLOOR_H + 0.04;
   const roofGroup = new THREE.Group();
   roofGroup.add(makeBox(w, ROOF_H, d, PALETTE.roofStone, cx, y, cz, true));
-  // Subtle AC cottage stepped roof ridge
-  const rw = Math.max(1.0, w - 1.8), rd = Math.max(1.0, d - 1.8);
-  roofGroup.add(makeBox(rw, 0.28, rd, PALETTE.roofRidge, cx, y + ROOF_H, cz, true));
+  addSolarPanels(roofGroup, cx, y + ROOF_H, cz, w - 0.9, d - 0.9);
   worldGroup.add(roofGroup);
   return roofGroup;
 }
 
 // Building Plinths
 const plinthRects = [
-  [-53.4, 46.4, 21.8, 32.8],    // 前棟（走廊朝南面對校門）
-  [-46.4, -35.8, -7.2, 21.2],   // 西側輔導電腦棟
-  [-46.4, -15.8, -17.2, -8.0],  // 西北靜思閱覽棟
-  [-12.2, -1.3, -17.2, 21.7],   // 中軸勤毅樓
-  [2.3, 27.7, -17.2, -8.0],     // 中北專任棟
-  [28.8, 39.7, -17.2, 21.7],    // 東側實驗一年級棟
-  [52.8, 79.2, -16.2, -6.0],    // 東北藝能音樂棟
-  [62.6, 77.4, -3.8, 5.4]       // 餐飲大樓（1F廚房＋2F教職員餐廳）
+  [-53.4, -12.6, 16.6, 28.3], [-13.4, -4.6, 16.6, 36.8], [-5.4, 46.4, 23.9, 36.8],
+  [-43.3, -30.1, -29.4, 17.0], [-46.1, -13.3, -42.2, -29.0], [-14.1, -1.1, -59.7, 17.0],
+  [-1.5, 21.1, -59.9, -43.2], [22.4, 36.1, -55.4, 16.8],
+  [52.8, 79.2, -59.7, -46.5], [62.6, 77.4, -31.8, -22.6]
 ];
 plinthRects.forEach(([x1, x2, z1, z2]) => {
   worldGroup.add(makeBox(x2 - x1, 0.30, z2 - z1, 0xefe3cb, (x1 + x2) / 2, 0.0, (z1 + z2) / 2, true));
 });
 
 // Stair/WC cores & Corridors
-// 1. 前棟 (3F) — 走廊朝南面對民族路校門口 (Z: 30.6..32.4)
-addBuildingCore(-49, -45, 22.2, 30.6, 3);
-addBuildingCore(31, 34, 22.2, 30.6, 3);
-addCorridor(-53, 46, 30.6, 32.4, 3, 'S', [-11.5, 1.5]);
-// Special open-colonnade treatment for 川堂 (2F & 3F bridge above open 1F breezeway)
-for (const px of [-10.2, -6.5, -3.5, 0.2]) {
-  floorGroups[1].add(makeBox(0.55, FLOOR_H, 0.55, PALETTE.wallCream, px, getFloorY(1), 22.7, true));
-  floorGroups[1].add(makeBox(0.55, FLOOR_H, 0.55, PALETTE.wallCream, px, getFloorY(1), 30.1, true));
-  floorGroups[1].add(makeBox(0.52, FLOOR_H, 0.52, PALETTE.corridorWood, px, getFloorY(1), 32.0, true));
+// 1. 前棟 (3F) — 左右兩段前後錯開
+addBuildingCore(-49, -45, 16.8, 25.4, 3);
+for (let f = 2; f <= 3; f++) floorGroups[f].add(makeBox(4.9, FLOOR_H, 9.6, PALETTE.wallCore, 27.95, getFloorY(f), 29.1, true));
+addCorridor(-53, -13, 25.4, 27.9, 3, 'S');
+addCorridor(-5, 46, 33.9, 36.4, 3, 'S', [24.5, 31]);
+for (const px of [-12.6, -5.4]) for (const pz of [17.4, 25.0, 33.4]) {
+  floorGroups[1].add(makeBox(0.55, FLOOR_H, 0.55, PALETTE.wallCream, px, getFloorY(1), pz, true));
 }
-floorGroups[2].add(makeBox(12.0, FLOOR_H, 8.4, PALETTE.wallCore, -5, getFloorY(2), 26.4, true));
-floorGroups[3].add(makeBox(12.0, FLOOR_H, 8.4, PALETTE.wallCore, -5, getFloorY(3), 26.4, true));
+for (let f = 2; f <= 3; f++) floorGroups[f].add(makeBox(8.0, FLOOR_H, 17.1, PALETTE.wallCore, -9, getFloorY(f), 25.35, true));
 // Cozy pastel windows & warm-wood classroom doors facing the front corridor (Z = 30.64)
-[[-45, -33], [-33, -22], [-22, -11], [1, 11], [11, 21], [21, 31], [37, 46]].forEach(([bx1, bx2]) => {
+[[-45.2, -33.5, 25.44], [-33.5, -23.2, 25.44], [-23.2, -13, 25.44], [-5, 5.1, 33.94], [5.1, 15.2, 33.94], [15.2, 25.5, 33.94], [35.7, 46, 33.94]].forEach(([bx1, bx2, wz]) => {
   const bw = bx2 - bx1;
   for (let f = 1; f <= 3; f++) {
     const fy = getFloorY(f);
-    floorGroups[f].add(makeBox(0.95, 1.9, 0.08, 0xa87143, bx1 + 1.4, fy + 0.05, 30.64, false));
-    floorGroups[f].add(makeBox(Math.min(3.4, bw * 0.36), 1.15, 0.08, 0xcbefff, bx1 + bw * 0.62, fy + 1.05, 30.64, true));
+    floorGroups[f].add(makeBox(0.95, 1.9, 0.08, 0xa87143, bx1 + 1.4, fy + 0.05, wz, false));
+    floorGroups[f].add(makeBox(Math.min(3.4, bw * 0.36), 1.15, 0.08, 0xcbefff, bx1 + bw * 0.62, fy + 1.05, wz, true));
   }
 });
-addBuildingRoof(-53, 46, 22.2, 32.4, 3);
+addBuildingRoof(-53, -13, 16.8, 27.9, 3);
+addBuildingRoof(-13, -5, 16.8, 33.9, 3);
+addBuildingRoof(-5, 46, 24.3, 36.4, 3);
 
-// 2. 西側輔導與電腦棟 (2F)
-addBuildingCore(-46, -37.5, 18.5, 21.0, 2);
-addCorridor(-37.5, -36.0, -7.0, 21.0, 2, 'E');
-addBuildingRoof(-46, -36.0, -7.0, 21.0, 2);
-
-// 3. 西北靜思閱覽棟 (3F)
-addBuildingCore(-42, -38, -17.0, -9.5, 3);
-addCorridor(-46, -16, -9.5, -8.2, 3, 'S');
-addBuildingRoof(-46, -16, -17.0, -8.2, 3);
-
+// 2. 左翼 (2F)
+addCorridor(-33.3, -30.5, -29.4, 16.8, 2, 'E');
+addBuildingRoof(-42.9, -30.5, -28.8, 16.8, 2);
+// 3. 圖書室棟 (3F)
+addBuildingCore(-41.9, -36.8, -41.8, -32.4, 3);
+addCorridor(-45.7, -13.7, -32.4, -29.4, 3, 'S');
+addBuildingRoof(-45.7, -13.7, -41.8, -29.4, 3);
 // 4. 勤毅樓 (3F)
-addBuildingCore(-10.5, -1.5, -10.2, -6.8, 3); // Elevator & north stairs
-addCorridor(-12.0, -10.5, -17.0, 21.5, 3, 'W');
-addBuildingRoof(-12.0, -1.5, -17.0, 21.5, 3);
-
-// 5. 中北專任棟 (3F)
-addBuildingCore(13.5, 16.5, -17.0, -9.5, 3);
-addCorridor(2.5, 27.5, -9.5, -8.2, 3, 'S');
-addBuildingRoof(2.5, 27.5, -17.0, -8.2, 3);
-
-// 6. 東側實驗與一年級棟 (3F)
-addBuildingCore(30.5, 39.5, -2.0, 0.8, 3);
-addCorridor(29.0, 30.5, -17.0, 21.5, 3, 'W');
-addBuildingRoof(29.0, 39.5, -17.0, 21.5, 3);
+addBuildingCore(-10.5, -1.5, -47.5, -38.6, 3);
+addCorridor(-13.7, -10.5, -59.3, 16.6, 3, 'W');
+addBuildingRoof(-13.7, -1.5, -59.3, 16.6, 3);
+// 5. 專任／導師室棟 (3F)，與美術教室牆面相連
+addBuildingCore(8.3, 10.9, -59.5, -48, 3);
+addCorridor(-1.5, 22.8, -48, -43.6, 3, 'S');
+addBuildingRoof(-1.5, 20.7, -59.5, -43.6, 3);
+// 6. 右翼 (3F)
+addBuildingCore(26, 35.7, -22.6, -16.9, 3);
+addBuildingCore(26, 30, -55, -51.6, 3);
+addCorridor(22.8, 26, -55, 16.6, 3, 'W');
+addBuildingRoof(22.8, 35.7, -51.6, 16.6, 3);
 
 // 7. 東北藝能音樂大樓 (4F)
-addBuildingCore(64.5, 67.5, -16.0, -7.5, 4);
-addCorridor(53.0, 79.0, -7.5, -6.2, 4, 'S');
-addBuildingRoof(53.0, 79.0, -16.0, -6.2, 4);
+addBuildingCore(64.5, 67.5, -59.5, -48, 4);
+addCorridor(53.0, 79.0, -48, -46.7, 4, 'S');
+addBuildingRoof(53.0, 79.0, -59.5, -46.7, 4);
 
 // 8. 餐飲大樓 (2F: 1F 廚房 + 2F 教職員餐廳)
-addBuildingCore(74.2, 77.0, -3.5, 4.0, 2);
-addCorridor(63.0, 77.0, 4.0, 5.1, 2, 'S');
+addBuildingCore(74.2, 77.0, -31.5, -24, 2);
+addCorridor(63.0, 77.0, -24, -22.9, 2, 'S');
 // Cute striped AC cafe awning & picture windows on 2F 教職員餐廳
 for (let i = 0; i < 6; i++) {
   const awX = 64.5 + i * 1.55;
-  floorGroups[2].add(makeBox(1.5, 0.24, 0.95, i % 2 === 0 ? 0xf07c62 : 0xfff8ea, awX, getFloorY(2) + 2.15, 4.5, true));
+  floorGroups[2].add(makeBox(1.5, 0.24, 0.95, i % 2 === 0 ? 0xf07c62 : 0xfff8ea, awX, getFloorY(2) + 2.15, -23.5, true));
 }
-floorGroups[2].add(makeBox(5.4, 1.15, 0.08, 0xcbefff, 68.4, getFloorY(2) + 0.95, 4.03, true));
-addBuildingRoof(63.0, 77.0, -3.5, 5.1, 2);
+floorGroups[2].add(makeBox(5.4, 1.15, 0.08, 0xcbefff, 68.4, getFloorY(2) + 0.95, -23.97, true));
+addBuildingRoof(63.0, 77.0, -31.5, -22.9, 2);
+
+// ---- 通道、樓梯、磚道 ----
+const F2Y = getFloorY(2) - getFloorY(1);
+function addFlight(x1, x2, z1, z2, y1, y2, dir, hex = 0xd8d2c4) {
+  // dir: 'e' 'w' 's' 'n' = 往上的方向
+  const n = 9, alongX = dir === 'e' || dir === 'w';
+  const len = alongX ? x2 - x1 : z2 - z1, step = len / n, rise = (y2 - y1) / n;
+  for (let i = 0; i < n; i++) {
+    const k = (dir === 'e' || dir === 's') ? i : n - 1 - i;
+    const off = (k + 0.5) * step;
+    worldGroup.add(makeBox(alongX ? step : x2 - x1, 0.2, alongX ? z2 - z1 : step, hex,
+      alongX ? x1 + off : (x1 + x2) / 2, y1 + i * rise, alongX ? (z1 + z2) / 2 : z1 + off, true));
+  }
+}
+const post = (x, z, h, hex) => worldGroup.add(makeBox(0.35, h, 0.35, hex, x, 0.05, z, false));
+// 2 號(前棟)：低矮通道，樓梯在右側
+addFlight(28.3, 30.4, 25.4, 33.6, 0.1, getFloorY(2), 'n');
+
+worldGroup.add(makeBox(2.8, 0.06, 12.0, 0xcfc8ba, 26.9, 0.07, 30.3, false));
+// 2 號(右翼南端)：南北向外掛樓梯，下方東西向通行
+const deck = (x1, x2, z1, z2, y) => worldGroup.add(makeBox(x2 - x1, 0.25, z2 - z1, PALETTE.wallCore, (x1 + x2) / 2, y - 0.05, (z1 + z2) / 2, true));
+deck(28.3, 33.4, 22.8, 25.4, getFloorY(2));               // 錯位處的轉接平台
+deck(28.3, 30.6, 16.6, 22.8, getFloorY(2));               // 2F 接回右翼
+addFlight(31.1, 33.4, 16.6, 22.8, getFloorY(2), getFloorY(3), 'n');
+deck(28.3, 33.4, 16.4, 17.6, getFloorY(3));
+for (const px of [28.5, 33.2]) for (const pz of [17.1, 25.1]) post(px, pz, pz > 20 ? F2Y : F2Y * 2, PALETTE.wallCream);
+// E：川堂旁樓梯，下方通往磚道
+addFlight(-4.8, -1.4, 21.2, 23.9, 0.1, 0.1 + F2Y, 'e', 0xe3ded2);
+worldGroup.add(makeBox(3.6, 0.25, 7.2, 0x9b3b46, -3.1, getFloorY(2) - 0.1, 20.4, true));
+for (const pz of [17.0, 20.9]) post(-1.2, pz, F2Y + 0.6, 0x7fb2e0);
+worldGroup.add(makeBox(0.4, 0.4, 4.3, 0x7fb2e0, -1.2, F2Y + 0.6, 18.95, true));
+// 左翼與前棟之間：鏤空露天樓梯 + 擋住空隙的鐵欄
+addFlight(-30.3, -22.5, 12.4, 15.0, 0.1, getFloorY(2), 'w', 0x9a9aa0);
+// 磚道：E → 2 號 → 魚菜共生 → 小路
+const brick = (w, d, x, z) => worldGroup.add(makeBox(w, 0.1, d, 0xb9877a, x, 0.02, z, false));
+brick(48.6, 3.2, 23.0, 19.2);
+brick(2.8, 4.0, 26.9, 22.6);
+// 專任棟中庭側圓弧樓梯
+{
+  const tower = (r, h, hex, y, edges) => {
+    const sh = new THREE.Shape(); // shape y = -z
+    sh.moveTo(-r, 0); sh.lineTo(-r, -4.4); sh.absarc(0, -4.4, r, Math.PI, Math.PI * 2, false); sh.lineTo(r, 0); sh.lineTo(-r, 0);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false, curveSegments: 14 });
+    geo.rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(geo, getMat(hex));
+    m.position.set(9.6, y, -43.6);
+    if (edges) addEdges(m);
+    worldGroup.add(m);
+  };
+  for (let f = 1; f <= 3; f++) {
+    tower(3.2, FLOOR_H, PALETTE.wallCream, getFloorY(f), true);
+    tower(3.26, 0.55, 0xcbefff, getFloorY(f) + 1.25, false);
+  }
+  tower(3.5, 0.3, PALETTE.roofStone, getFloorY(3) + FLOOR_H, true);
+  addSolarPanels(worldGroup, 9.6, getFloorY(3) + FLOOR_H + 0.3, -41.2, 5.4, 4.2);
+}
+// 右翼電梯出口(5)
+worldGroup.add(makeBox(3.2, 0.1, 5.0, 0xcfc8ba, 24.4, 0.05, -57.5, false));
+// 育樂堂側門的紅磚側面樓梯
+for (const [z1, z2, dir] of [[8.4, 12.0, 's'], [16.0, 19.6, 'n']]) addFlight(51.4, 53.9, z1, z2, 0.1, 1.5, dir, 0xc9776a);
 
 // Build clickable architectural meshes for every space in SPACES
 SPACES.forEach((sp) => {
@@ -2381,7 +2453,8 @@ SPACES.forEach((sp) => {
   if (sp.id === 'guard-house') {
     const cap = makeBox(sp.w + 0.35, 0.26, sp.d + 0.35, PALETTE.roofStone, sp.cx, yBase + h, sp.cz, true);
     const ridge = makeBox(sp.w - 0.8, 0.26, sp.d - 0.8, PALETTE.roofRidge, sp.cx, yBase + h + 0.26, sp.cz, true);
-    worldGroup.add(cap, ridge);
+    worldGroup.add(cap);
+    addSolarPanels(worldGroup, sp.cx, yBase + h + 0.26, sp.cz, sp.w - 0.4, sp.d - 0.4);
   }
 
   // Auditorium hit volume matches the rendered auditorium
