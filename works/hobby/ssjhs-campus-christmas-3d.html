@@ -351,10 +351,29 @@
 
   .gift-slot.is-found {
     border-color: #f59e0b;
-    background: linear-gradient(155deg, #fffef2 0%, #fef08a 52%, #fbbf24 100%);
+    background: linear-gradient(170deg, #fffdf4 0%, #fdeaa8 100%);
     box-shadow: 0 0 12px rgba(251, 191, 36, 0.55), 0 3px 0 #b45309;
     cursor: pointer;
   }
+  .gift-slot.is-found::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 5px;
+    border-radius: 9px 9px 0 0;
+    background: var(--slot-color, #e63946);
+  }
+  .gift-slot-prize {
+    display: none;
+    position: absolute;
+    left: 2px;
+    bottom: 1px;
+    font-size: 11px;
+    line-height: 1;
+  }
+  .gift-slot.has-prize .gift-slot-prize { display: block; }
 
   .gift-slot.is-found:hover {
     transform: translateY(-2px);
@@ -366,7 +385,8 @@
   }
 
   .gift-slot.is-found .gift-slot-num {
-    color: #7c2d12;
+    color: #b91c1c;
+    font-size: 13px;
   }
 
   .gift-slot.is-found::after {
@@ -595,19 +615,45 @@
 
   .hero-number-badge {
     position: absolute;
-    top: 52px;
+    top: 46px;
     left: 50%;
     transform: translate(-50%, 16px) scale(0.45);
     opacity: 0;
-    background: linear-gradient(135deg, #fffbeb, #fde047);
-    border: 3px solid #f59e0b;
-    color: #991b1b;
-    padding: 7px 18px;
-    border-radius: 18px;
-    box-shadow: 0 5px 0 #b45309, 0 14px 28px rgba(15, 23, 42, 0.36);
+    background: linear-gradient(165deg, #fffdf4 0%, #fdeaa8 100%);
+    border: 3px solid #c2410c;
+    outline: 2px dashed rgba(194, 65, 12, 0.35);
+    outline-offset: -8px;
+    padding: 20px 22px 10px;
+    border-radius: 16px 16px 20px 20px;
+    box-shadow: 0 5px 0 #9a3412, 0 14px 28px rgba(15, 23, 42, 0.36);
     text-align: center;
     white-space: nowrap;
     transition: transform 0.48s cubic-bezier(0.22, 1.35, 0.36, 1), opacity 0.24s ease;
+  }
+  /* gift-tag hole + string */
+  .hero-number-badge::before {
+    content: '';
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    width: 11px;
+    height: 11px;
+    margin-left: -5.5px;
+    border-radius: 50%;
+    background: #7c2d12;
+    box-shadow: 0 0 0 2.5px #fbbf24, inset 0 1px 2px rgba(0, 0, 0, 0.55);
+  }
+  .hero-number-badge::after {
+    content: '';
+    position: absolute;
+    top: -20px;
+    left: 50%;
+    width: 14px;
+    height: 24px;
+    margin-left: -7px;
+    border: 3px solid #dc2626;
+    border-bottom: 0;
+    border-radius: 14px 14px 0 0;
   }
   .hero-gift-stage.is-open .hero-number-badge {
     opacity: 1;
@@ -615,16 +661,67 @@
   }
 
   .hero-no-text {
-    font-size: 32px;
+    font-size: 38px;
     font-weight: 900;
     line-height: 1.05;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.05em;
+    color: #b91c1c;
+    text-shadow: 0 2px 0 #fff3c4, 0 3px 6px rgba(124, 45, 18, 0.25);
   }
   .hero-zone-text {
+    display: inline-block;
     font-size: 13px;
     font-weight: 800;
     color: #7c2d12;
-    margin-top: 3px;
+    margin-top: 5px;
+    padding: 2px 12px;
+    border-radius: 99px;
+    background: rgba(251, 191, 36, 0.28);
+  }
+
+  /* ===== Bonus draw (再抽一次) ===== */
+  .hero-gift-stage.awaiting-draw { pointer-events: auto; }
+  .hero-bonus {
+    position: absolute;
+    left: 50%;
+    bottom: -70px;
+    transform: translateX(-50%);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 280px;
+    text-align: center;
+    pointer-events: auto;
+  }
+  .hero-bonus.show { display: flex; }
+  .hero-bonus-btn {
+    border: 0;
+    border-radius: 99px;
+    padding: 11px 26px;
+    font: inherit;
+    font-size: 18px;
+    font-weight: 900;
+    color: #fff;
+    cursor: pointer;
+    background: linear-gradient(135deg, #f59e0b, #dc2626);
+    box-shadow: 0 4px 0 #9a3412, 0 10px 22px rgba(15, 23, 42, 0.35);
+    animation: bonusPulse 1s ease-in-out infinite;
+  }
+  .hero-bonus-btn[hidden] { display: none; }
+  @keyframes bonusPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.07); }
+  }
+  .hero-bonus-result {
+    min-height: 26px;
+    padding: 4px 16px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.94);
+    color: #991b1b;
+    font-size: 17px;
+    font-weight: 900;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
   }
 
   /* ===== Modals (Reset Confirm & 30/30 Grand Celebration) ===== */
@@ -962,6 +1059,10 @@
     <div class="hero-number-badge">
       <div class="hero-no-text" id="hero-no-text">No. 01</div>
       <div class="hero-zone-text" id="hero-zone-text">民族路校門迎賓大道</div>
+    </div>
+    <div class="hero-bonus" id="hero-bonus">
+      <button class="hero-bonus-btn" id="btn-bonus-draw" type="button" hidden>🎲 再抽一次！</button>
+      <div class="hero-bonus-result" id="hero-bonus-result"></div>
     </div>
   </div>
 </div>
@@ -2364,7 +2465,9 @@ const giftGeo = {
   lidR2:   new THREE.BoxGeometry(0.36, 0.38, 2.00),
   bowKnot: new THREE.SphereGeometry(0.24, 10, 8),
   bowLoop: new THREE.TorusGeometry(0.28, 0.095, 8, 14),
-  hitBox:  new THREE.BoxGeometry(2.85, 3.15, 2.85)
+  hitBox:  new THREE.BoxGeometry(2.85, 3.15, 2.85),
+  plinth:  new THREE.BoxGeometry(1.88, 0.12, 1.88),
+  tail:    new THREE.BoxGeometry(0.2, 0.05, 0.66)
 };
 giftGeo.halo.rotateX(-Math.PI / 2);
 
@@ -2407,6 +2510,12 @@ function createGiftBoxMesh(item) {
   body.position.y = 0.76;
   animGroup.add(body);
 
+  // darker base trim for a more solid, finished look
+  const plinthMat = getShinyMat(new THREE.Color(theme.box).multiplyScalar(0.7).getHex(), 24);
+  const plinth = new THREE.Mesh(giftGeo.plinth, plinthMat);
+  plinth.position.y = 0.08;
+  animGroup.add(plinth);
+
   const rv1 = new THREE.Mesh(giftGeo.ribV1, ribMat);
   rv1.position.y = 0.76;
   const rv2 = new THREE.Mesh(giftGeo.ribV2, ribMat);
@@ -2429,7 +2538,20 @@ function createGiftBoxMesh(item) {
   const loopR = new THREE.Mesh(giftGeo.bowLoop, ribMat);
   loopR.position.set(0.26, 2.08, 0);
   loopR.rotation.set(0.25, -0.25, -0.35);
-  animGroup.add(knot, loopL, loopR);
+  // fuller 4-loop bow + two ribbon tails
+  const loopF = new THREE.Mesh(giftGeo.bowLoop, ribMat);
+  loopF.position.set(0, 2.06, 0.24);
+  loopF.rotation.set(-0.3, Math.PI / 2, 0.3);
+  const loopB = new THREE.Mesh(giftGeo.bowLoop, ribMat);
+  loopB.position.set(0, 2.06, -0.24);
+  loopB.rotation.set(0.3, Math.PI / 2, -0.3);
+  const tailL = new THREE.Mesh(giftGeo.tail, ribMat);
+  tailL.position.set(-0.3, 1.87, 0.28);
+  tailL.rotation.set(0, 0.5, 0.12);
+  const tailR = new THREE.Mesh(giftGeo.tail, ribMat);
+  tailR.position.set(0.3, 1.87, 0.28);
+  tailR.rotation.set(0, -0.5, -0.12);
+  animGroup.add(knot, loopL, loopR, loopF, loopB, tailL, tailR);
 
   const hitMesh = new THREE.Mesh(giftGeo.hitBox, giftHitMat);
   hitMesh.position.y = 1.45;
@@ -2610,6 +2732,21 @@ const TOTAL_GIFTS = GIFT_DATA.length; // 30
 const foundIds = new Set();
 const slotElements = new Map();
 
+// 可再抽一次的 5 個禮盒（編號）與獎品清單，可自行修改
+const BONUS_IDS = new Set([4, 10, 16, 22, 28]);
+const BONUS_PRIZES = [
+  { emoji: '🍭', name: '糖果拐杖' },
+  { emoji: '⛄', name: '小雪人' },
+  { emoji: '🔔', name: '幸運鈴鐺' },
+  { emoji: '🍪', name: '薑餅人' },
+  { emoji: '🧦', name: '聖誕襪' },
+  { emoji: '⭐', name: '幸運星星' },
+  { emoji: '🦌', name: '小麋鹿' },
+  { emoji: '🎅', name: '聖誕老公公' }
+];
+const BONUS_KEY = 'ssjhs_christmas_hunt_bonus_v1';
+const bonusResults = new Map(); // giftId -> prize index
+
 const giftGridEl = document.getElementById('gift-grid');
 const progressBadgeEl = document.getElementById('progress-badge');
 const collapsedProgressEl = document.getElementById('collapsed-progress');
@@ -2656,7 +2793,14 @@ function buildSlotSvg(theme) {
   bow.setAttribute('d', 'M18 10 C13 4 9 7 12 10 Z M18 10 C23 4 27 7 24 10 Z');
   bow.setAttribute('fill', theme.cssRibbon);
 
-  svg.append(body, ribV, lid, ribLid, bow);
+  const knot = document.createElementNS(ns, 'circle');
+  knot.setAttribute('class', 'svg-rib');
+  knot.setAttribute('cx', '18'); knot.setAttribute('cy', '10'); knot.setAttribute('r', '2');
+  knot.setAttribute('fill', theme.cssRibbon);
+  knot.setAttribute('stroke', theme.cssStroke);
+  knot.setAttribute('stroke-width', '0.8');
+
+  svg.append(body, ribV, lid, ribLid, bow, knot);
   return svg;
 }
 
@@ -2675,7 +2819,11 @@ GIFT_DATA.forEach((item) => {
   num.className = 'gift-slot-num';
   num.textContent = item.code;
 
-  slot.append(svg, num);
+  slot.style.setProperty('--slot-color', theme.cssBox);
+  const prizeEl = document.createElement('span');
+  prizeEl.className = 'gift-slot-prize';
+  prizeEl.setAttribute('aria-hidden', 'true');
+  slot.append(svg, num, prizeEl);
   slot.addEventListener('click', () => {
     if (!foundIds.has(item.id)) return;
     // Focus camera gently toward where this collected gift was located
@@ -2694,17 +2842,40 @@ function saveProgress() {
   } catch (_) { /* ignore storage errors */ }
 }
 
+function saveBonus() {
+  try {
+    localStorage.setItem(BONUS_KEY, JSON.stringify([...bonusResults.entries()]));
+  } catch (_) { /* ignore storage errors */ }
+}
+
 function loadProgress() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return;
-    const arr = JSON.parse(raw);
-    if (!Array.isArray(arr)) return;
-    arr.forEach((val) => {
-      const id = Number(val);
-      if (Number.isInteger(id) && id >= 1 && id <= TOTAL_GIFTS) foundIds.add(id);
-    });
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) {
+        arr.forEach((val) => {
+          const id = Number(val);
+          if (Number.isInteger(id) && id >= 1 && id <= TOTAL_GIFTS) foundIds.add(id);
+        });
+      }
+    }
   } catch (_) { /* ignore storage errors */ }
+  try {
+    const rawB = localStorage.getItem(BONUS_KEY);
+    if (rawB) {
+      const pairs = JSON.parse(rawB);
+      if (Array.isArray(pairs)) {
+        pairs.forEach((pair) => {
+          const id = Number(pair && pair[0]);
+          const pi = Number(pair && pair[1]);
+          if (BONUS_IDS.has(id) && Number.isInteger(pi) && pi >= 0 && pi < BONUS_PRIZES.length) bonusResults.set(id, pi);
+        });
+      }
+    }
+  } catch (_) { /* ignore storage errors */ }
+  // 特別禮盒若還沒抽過獎，讓它重新出現，才有機會再抽
+  BONUS_IDS.forEach((id) => { if (foundIds.has(id) && !bonusResults.has(id)) foundIds.delete(id); });
 }
 
 function syncUIState(justLitId = null) {
@@ -2724,7 +2895,10 @@ function syncUIState(justLitId = null) {
 
     const slot = slotElements.get(item.id);
     slot.classList.toggle('is-found', isFound);
-    slot.title = isFound ? `No. ${item.code}｜${item.zone}（點擊查看位置）` : `No. ${item.code}｜未找到`;
+    const prize = isFound && bonusResults.has(item.id) ? BONUS_PRIZES[bonusResults.get(item.id)] : null;
+    slot.classList.toggle('has-prize', !!prize);
+    slot.querySelector('.gift-slot-prize').textContent = prize ? prize.emoji : '';
+    slot.title = isFound ? `No. ${item.code}｜${item.zone}${prize ? `｜抽到：${prize.name}` : ''}（點擊查看位置）` : `No. ${item.code}｜未找到`;
     slot.setAttribute('aria-label', isFound ? `禮盒編號 ${item.code}，已找到：${item.zone}` : `禮盒編號 ${item.code}，尚未找到`);
     if (justLitId === item.id) {
       slot.classList.remove('just-lit');
@@ -2810,6 +2984,59 @@ const heroSvgBowR = document.getElementById('hero-svg-bow-r');
 const heroSvgKnot = document.getElementById('hero-svg-knot');
 
 let activeAnim = null;
+const heroBonusEl = document.getElementById('hero-bonus');
+const heroBonusBtn = document.getElementById('btn-bonus-draw');
+const heroBonusResult = document.getElementById('hero-bonus-result');
+
+function hideBonusUI() {
+  heroBonusEl.classList.remove('show');
+  heroBonusBtn.hidden = true;
+  heroBonusBtn.onclick = null;
+  heroBonusResult.textContent = '';
+  heroStage.classList.remove('awaiting-draw');
+}
+
+function drawBonusPrize(id) {
+  const idx = Math.floor(Math.random() * BONUS_PRIZES.length);
+  bonusResults.set(id, idx);
+  saveBonus();
+  return BONUS_PRIZES[idx];
+}
+
+function playBonusChime() {
+  [783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => playTone(f, i * 0.09, i === 3 ? 0.4 : 0.16));
+}
+
+function beginBonusDraw(animRecord, done) {
+  const id = animRecord.item.id;
+  heroStage.classList.add('awaiting-draw');
+  heroBonusEl.classList.add('show');
+  heroBonusResult.textContent = '這個禮盒有驚喜！';
+  heroBonusBtn.hidden = false;
+  heroBonusBtn.onclick = () => {
+    heroBonusBtn.hidden = true;
+    heroBonusBtn.onclick = null;
+    const frames = 14;
+    for (let i = 0; i < frames; i++) {
+      animRecord.timers.push(setTimeout(() => {
+        if (activeAnim !== animRecord) return;
+        const p = BONUS_PRIZES[Math.floor(Math.random() * BONUS_PRIZES.length)];
+        heroBonusResult.textContent = p.emoji;
+        playTone(520 + i * 36, 0, 0.05, 'sine', 0.06);
+      }, i * 85));
+    }
+    animRecord.timers.push(setTimeout(() => {
+      if (activeAnim !== animRecord) return;
+      const prize = drawBonusPrize(id);
+      heroBonusResult.textContent = `${prize.emoji} 抽到「${prize.name}」！`;
+      playBonusChime();
+    }, frames * 85 + 60));
+    animRecord.timers.push(setTimeout(() => {
+      if (activeAnim !== animRecord) return;
+      done();
+    }, frames * 85 + 1700));
+  };
+}
 
 function setHeroTheme(item) {
   const theme = GIFT_THEMES[item.theme];
@@ -2834,6 +3061,8 @@ function finalizeActiveAnimation() {
     try { activeAnim.waapiAnim.cancel(); } catch (_) {}
   }
   activeAnim = null;
+  if (BONUS_IDS.has(finishedItem.id) && !bonusResults.has(finishedItem.id)) drawBonusPrize(finishedItem.id);
+  hideBonusUI();
   heroStage.classList.remove('active', 'is-centered', 'is-open');
   syncUIState(finishedItem.id);
   if (foundIds.size === TOTAL_GIFTS) {
@@ -2900,9 +3129,9 @@ function collectGift(item) {
   }, 410));
 
   // Phase 3: Shrink & fly to right-side inventory slot
-  animRecord.timers.push(setTimeout(() => {
+  const startFlyOut = () => {
     if (activeAnim !== animRecord) return;
-    heroStage.classList.remove('is-centered', 'is-open');
+    heroStage.classList.remove('is-centered', 'is-open', 'awaiting-draw');
     const dest = getSlotScreenTarget(item);
     const flyOut = heroMover.animate(
       [
@@ -2912,13 +3141,21 @@ function collectGift(item) {
       { duration: 460, easing: 'cubic-bezier(0.42, 0, 0.2, 1)', fill: 'forwards' }
     );
     animRecord.waapiAnim = flyOut;
-  }, 1360));
+    // Phase 4: Light up slot & check 30/30 completion
+    animRecord.timers.push(setTimeout(() => {
+      if (activeAnim !== animRecord) return;
+      finalizeActiveAnimation();
+    }, 480));
+  };
 
-  // Phase 4: Light up slot & check 30/30 completion
   animRecord.timers.push(setTimeout(() => {
     if (activeAnim !== animRecord) return;
-    finalizeActiveAnimation();
-  }, 1840));
+    if (BONUS_IDS.has(item.id) && !bonusResults.has(item.id)) {
+      beginBonusDraw(animRecord, startFlyOut);
+    } else {
+      startFlyOut();
+    }
+  }, 1360));
 }
 
 // Grand 30/30 Completion Celebration
@@ -2998,10 +3235,13 @@ function resetHuntProgress() {
       try { activeAnim.waapiAnim.cancel(); } catch (_) {}
     }
     activeAnim = null;
+    hideBonusUI();
     heroStage.classList.remove('active', 'is-centered', 'is-open');
   }
   foundIds.clear();
+  bonusResults.clear();
   saveProgress();
+  saveBonus();
   syncUIState();
   closeCelebration();
 }
