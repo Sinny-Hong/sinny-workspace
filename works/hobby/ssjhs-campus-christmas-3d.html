@@ -1004,6 +1004,7 @@
     <button id="btn-reset" class="util-btn" type="button">↺ 重置視角</button>
     <button id="btn-toggle-labels" class="util-btn" type="button" aria-pressed="false">🏷️ 顯示地點標籤</button>
     <button id="btn-toggle-sound" class="util-btn is-active" type="button" aria-pressed="true">🔊 音效開</button>
+    <button id="btn-toggle-music" class="util-btn is-active" type="button" aria-pressed="true">🎵 音樂開</button>
     <button id="btn-reset-hunt" class="util-btn" type="button">🔄 重新尋寶</button>
     <button id="btn-replay-win" class="util-btn btn-celebrate" type="button" hidden>🏆 祝賀畫面</button>
     <div class="compass-pill" title="操場為北側，民族路校門為南側">
@@ -2966,6 +2967,165 @@ btnToggleSound.addEventListener('click', () => {
   btnToggleSound.classList.toggle('is-active', soundEnabled);
   btnToggleSound.setAttribute('aria-pressed', String(soundEnabled));
   btnToggleSound.textContent = soundEnabled ? '🔊 音效開' : '🔇 靜音';
+});
+
+
+// ---- Background music: soft music-box "Silent Night" (public domain), synthesized ----
+const BGM_KEY = 'ssjhs_christmas_hunt_bgm_v1';
+const BGM_VOLUME = 0.045;   // 很輕；要更小聲就調低這個數字
+const BGM_BPM = 58;
+const NOTE_HZ = { C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0, A4: 440.0, B4: 493.88,
+                  C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, C3: 130.81, F2: 87.31, G2: 98.0 };
+// [bass, [[note, beats], ...]] per bar (3 beats per bar)
+const BGM_BARS = [
+  ['C3', [['G4', 1.5], ['A4', 0.5], ['G4', 1]]],
+  ['C3', [['E4', 3]]],
+  ['C3', [['G4', 1.5], ['A4', 0.5], ['G4', 1]]],
+  ['C3', [['E4', 3]]],
+  ['G2', [['D5', 2], ['D5', 1]]],
+  ['G2', [['B4', 3]]],
+  ['C3', [['C5', 2], ['C5', 1]]],
+  ['C3', [['G4', 3]]],
+  ['F2', [['A4', 2], ['A4', 1]]],
+  ['F2', [['C5', 1.5], ['B4', 0.5], ['A4', 1]]],
+  ['C3', [['G4', 1.5], ['A4', 0.5], ['G4', 1]]],
+  ['C3', [['E4', 3]]],
+  ['F2', [['A4', 2], ['A4', 1]]],
+  ['F2', [['C5', 1.5], ['B4', 0.5], ['A4', 1]]],
+  ['C3', [['G4', 1.5], ['A4', 0.5], ['G4', 1]]],
+  ['C3', [['E4', 3]]],
+  ['G2', [['D5', 2], ['D5', 1]]],
+  ['G2', [['F5', 1.5], ['D5', 0.5], ['B4', 1]]],
+  ['C3', [['C5', 3]]],
+  ['C3', [['E5', 3]]],
+  ['C3', [['C5', 1], ['G4', 1], ['E4', 1]]],
+  ['G2', [['G4', 1.5], ['F4', 0.5], ['D4', 1]]],
+  ['C3', [['C4', 3]]]
+];
+const BGM_EVENTS = [];
+let bgmLoopBeats = 0;
+BGM_BARS.forEach(([bass, notes]) => {
+  BGM_EVENTS.push({ beat: bgmLoopBeats, f: NOTE_HZ[bass], dur: 2.6, bass: true });
+  let b = bgmLoopBeats;
+  notes.forEach(([n, d]) => { BGM_EVENTS.push({ beat: b, f: NOTE_HZ[n], dur: Math.max(d, 1.2), bass: false }); b += d; });
+  bgmLoopBeats += 3;
+});
+bgmLoopBeats += 4; // 結尾留白後再重複
+const BGM_BEAT_SEC = 60 / BGM_BPM;
+
+let bgmWanted = true;
+try { if (localStorage.getItem(BGM_KEY) === 'off') bgmWanted = false; } catch (_) {}
+let bgmPlaying = false;
+let bgmGain = null;
+let bgmTimer = null;
+let bgmLoopStart = 0;
+let bgmIdx = 0;
+const btnToggleMusic = document.getElementById('btn-toggle-music');
+
+function bgmPlayNote(ev, when) {
+  const dur = ev.dur * BGM_BEAT_SEC;
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(ev.bass ? 0.5 : 1, when + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  g.connect(bgmGain);
+  const o1 = audioCtx.createOscillator();
+  o1.type = 'sine';
+  o1.frequency.setValueAtTime(ev.f, when);
+  o1.connect(g);
+  o1.start(when); o1.stop(when + dur + 0.05);
+  if (!ev.bass) { // 音樂盒的清脆泛音
+    const o2 = audioCtx.createOscillator();
+    const g2 = audioCtx.createGain();
+    o2.type = 'sine';
+    o2.frequency.setValueAtTime(ev.f * 4, when);
+    g2.gain.setValueAtTime(0.0001, when);
+    g2.gain.exponentialRampToValueAtTime(0.16, when + 0.008);
+    g2.gain.exponentialRampToValueAtTime(0.0001, when + Math.min(dur, 0.9));
+    o2.connect(g2); g2.connect(bgmGain);
+    o2.start(when); o2.stop(when + Math.min(dur, 0.9) + 0.05);
+  }
+}
+
+function bgmTick() {
+  if (!bgmPlaying || !audioCtx) return;
+  const horizon = audioCtx.currentTime + 1.4;
+  while (true) {
+    const ev = BGM_EVENTS[bgmIdx];
+    const when = bgmLoopStart + ev.beat * BGM_BEAT_SEC;
+    if (when > horizon) break;
+    if (when >= audioCtx.currentTime - 0.05) bgmPlayNote(ev, Math.max(when, audioCtx.currentTime));
+    bgmIdx++;
+    if (bgmIdx >= BGM_EVENTS.length) {
+      bgmIdx = 0;
+      bgmLoopStart += bgmLoopBeats * BGM_BEAT_SEC;
+    }
+  }
+}
+
+function startBgm() {
+  if (bgmPlaying) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    bgmGain = audioCtx.createGain();
+    bgmGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+    bgmGain.gain.linearRampToValueAtTime(BGM_VOLUME, audioCtx.currentTime + 1.2);
+    bgmGain.connect(audioCtx.destination);
+    bgmPlaying = true;
+    bgmIdx = 0;
+    bgmLoopStart = audioCtx.currentTime + 0.4;
+    bgmTick();
+    bgmTimer = setInterval(bgmTick, 300);
+  } catch (_) { bgmPlaying = false; }
+}
+
+function stopBgm() {
+  if (!bgmPlaying) return;
+  bgmPlaying = false;
+  clearInterval(bgmTimer);
+  bgmTimer = null;
+  const old = bgmGain;
+  bgmGain = null;
+  try {
+    old.gain.cancelScheduledValues(audioCtx.currentTime);
+    old.gain.setValueAtTime(old.gain.value, audioCtx.currentTime);
+    old.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + 0.25);
+    setTimeout(() => { try { old.disconnect(); } catch (_) {} }, 400);
+  } catch (_) {}
+}
+
+function syncMusicBtn() {
+  btnToggleMusic.classList.toggle('is-active', bgmWanted);
+  btnToggleMusic.setAttribute('aria-pressed', String(bgmWanted));
+  btnToggleMusic.textContent = bgmWanted ? '🎵 音樂開' : '🔇 音樂關';
+}
+syncMusicBtn();
+
+btnToggleMusic.addEventListener('click', () => {
+  bgmWanted = !bgmWanted;
+  try { localStorage.setItem(BGM_KEY, bgmWanted ? 'on' : 'off'); } catch (_) {}
+  syncMusicBtn();
+  if (bgmWanted) startBgm(); else stopBgm();
+});
+
+// 瀏覽器規定要先有一次點擊／按鍵才能出聲：第一次互動時自動開始
+function bgmFirstGesture(e) {
+  if (e.target && e.target.closest && e.target.closest('#btn-toggle-music')) return;
+  window.removeEventListener('pointerdown', bgmFirstGesture, true);
+  window.removeEventListener('keydown', bgmFirstGesture, true);
+  if (bgmWanted) startBgm();
+}
+window.addEventListener('pointerdown', bgmFirstGesture, true);
+window.addEventListener('keydown', bgmFirstGesture, true);
+
+// 切到別的分頁時暫停，回來再繼續
+document.addEventListener('visibilitychange', () => {
+  if (!audioCtx) return;
+  if (document.hidden) { audioCtx.suspend(); }
+  else if (bgmPlaying || soundEnabled) { audioCtx.resume(); }
 });
 
 // ============================================================
