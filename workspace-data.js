@@ -21,6 +21,7 @@ window.WORKSPACE_INFO = {
   "where_is_the_cat_v2.html": { title: "Where's the Cat? v2｜單箱側視圖", description: "介係詞互動遊戲", status: "v2" },
   "map.html": { title: "台灣 3D 立體紙地圖" },
   "ssjhs-campus-3d.html": { title: "新市國中 3D 互動校園導覽圖" },
+  "ssjhs-58.html": { title: "第58屆校慶運動會｜班級＆檢錄查詢系統", description: "賽程時間表、班級選手、檢錄單、工作職掌" },
   "christmas-tree-3d.html": { title: "Merry Christmas｜3D 互動聖誕樹", description: "發光粒子與螺旋光帶、自由掛飾品與音樂盒" }
 };
 
@@ -30,6 +31,7 @@ window.WORKSPACE_FALLBACK = [
   "works/development/motion-wall.html",
   "works/development/sinny-test.html",
   "works/development/malaysia-trip.html",
+  "works/admin/ssjhs-58.html",
   "works/teaching/where_is_the_cat_index.html",
   "works/teaching/where_is_the_cat_v2.html",
   "works/hobby/map.html",
