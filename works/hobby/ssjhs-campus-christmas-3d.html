@@ -690,6 +690,97 @@
     50% { transform: scale(1.08); }
   }
 
+  /* ===== Santa Easter Egg (click the climbing Santa) ===== */
+  .santa-egg {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .santa-egg[hidden] { display: none; }
+  .egg-santa, .egg-sleigh { position: absolute; display: none; }
+  .santa-egg.show-santa .egg-santa { display: block; }
+  .santa-egg.show-sleigh .egg-sleigh { display: block; }
+
+  .egg-santa {
+    left: 50%;
+    top: 46%;
+    width: min(46vh, 330px);
+    margin-left: calc(min(46vh, 330px) / -2);
+    margin-top: calc(min(46vh, 330px) * -0.62);
+    animation: eggSantaPop 3.6s ease-in-out forwards;
+    filter: drop-shadow(0 14px 22px rgba(15, 23, 42, 0.38));
+  }
+  .egg-santa svg { width: 100%; height: auto; display: block; }
+  @keyframes eggSantaPop {
+    0%   { transform: translateY(40px) scale(0.2) rotate(-8deg); opacity: 0; }
+    12%  { transform: translateY(0) scale(1.1) rotate(3deg); opacity: 1; }
+    20%  { transform: translateY(0) scale(1) rotate(0); }
+    86%  { transform: translateY(0) scale(1) rotate(0); opacity: 1; }
+    100% { transform: translateY(-20px) scale(0.9); opacity: 0; }
+  }
+  .egg-santa-arm {
+    transform-origin: 150px 150px;
+    animation: eggWave 0.5s ease-in-out infinite alternate;
+  }
+  @keyframes eggWave {
+    from { transform: rotate(-12deg); }
+    to   { transform: rotate(14deg); }
+  }
+
+  .egg-sleigh {
+    left: 0;
+    top: 12%;
+    width: min(92vw, 560px);
+    animation: eggSleighFly 3.8s linear forwards;
+    filter: drop-shadow(0 10px 16px rgba(15, 23, 42, 0.32));
+  }
+  .egg-sleigh svg { width: 100%; height: auto; display: block; overflow: visible; }
+  @keyframes eggSleighFly {
+    0%   { transform: translate(-105%, 50px) rotate(4deg); }
+    50%  { transform: translate(calc(50vw - 50%), -14px) rotate(-2deg); }
+    100% { transform: translate(100vw, 50px) rotate(4deg); }
+  }
+  .egg-star { animation: eggTwinkle 0.6s ease-in-out infinite alternate; }
+  .egg-star:nth-child(2n) { animation-delay: 0.2s; }
+  .egg-star:nth-child(3n) { animation-delay: 0.4s; }
+  @keyframes eggTwinkle {
+    from { opacity: 0.25; }
+    to   { opacity: 1; }
+  }
+
+  .egg-wish {
+    position: absolute;
+    left: 50%;
+    top: 79%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: min(88vw, 560px);
+    padding: 12px 26px;
+    border-radius: 22px;
+    background: linear-gradient(165deg, #fffdf4, #fdeaa8);
+    border: 3px solid #dc2626;
+    box-shadow: 0 5px 0 #9a3412, 0 14px 28px rgba(15, 23, 42, 0.34);
+    color: #b91c1c;
+    font-size: clamp(20px, 3.4vw, 30px);
+    font-weight: 900;
+    line-height: 1.4;
+    text-align: center;
+    opacity: 0;
+  }
+  .santa-egg.show-wish .egg-wish {
+    animation: eggWishShow 3.4s ease-in-out forwards;
+  }
+  .santa-egg.show-sleigh .egg-wish { top: 38%; }
+  @keyframes eggWishShow {
+    0%   { opacity: 0; transform: translateX(-50%) translateY(14px) scale(0.85); }
+    12%  { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.04); }
+    20%  { transform: translateX(-50%) translateY(0) scale(1); }
+    88%  { opacity: 1; }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-10px) scale(1); }
+  }
+
   /* ===== Modals (Reset Confirm & 40/40 Grand Celebration) ===== */
   .modal-overlay {
     position: fixed;
@@ -1029,6 +1120,87 @@
       <div class="hero-bonus-tag" id="hero-bonus-tag" hidden>🎁 再抽一次！</div>
     </div>
   </div>
+</div>
+
+<!-- Santa Easter Egg Overlay -->
+<div class="santa-egg" id="santa-egg" hidden aria-hidden="true">
+  <div class="egg-santa">
+    <svg viewBox="0 0 200 240" aria-hidden="true">
+      <!-- body -->
+      <ellipse cx="100" cy="176" rx="58" ry="58" fill="#e5252a" stroke="#7f1d1d" stroke-width="4"/>
+      <rect x="44" y="168" width="112" height="16" fill="#3b1d0e" stroke="#2a1408" stroke-width="3"/>
+      <rect x="88" y="165" width="24" height="22" rx="3" fill="#fde047" stroke="#b45309" stroke-width="3"/>
+      <rect x="94" y="171" width="12" height="10" rx="2" fill="#e5252a"/>
+      <path d="M44 214 Q100 238 156 214 L156 222 Q100 246 44 222 Z" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+      <!-- boots -->
+      <ellipse cx="72" cy="232" rx="22" ry="9" fill="#2a1408"/>
+      <ellipse cx="128" cy="232" rx="22" ry="9" fill="#2a1408"/>
+      <!-- left arm -->
+      <path d="M52 150 Q30 168 36 192" stroke="#e5252a" stroke-width="22" stroke-linecap="round" fill="none"/>
+      <circle cx="36" cy="196" r="12" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+      <!-- waving right arm -->
+      <g class="egg-santa-arm">
+        <path d="M148 150 Q176 138 172 100" stroke="#e5252a" stroke-width="22" stroke-linecap="round" fill="none"/>
+        <circle cx="172" cy="94" r="12" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+      </g>
+      <!-- head -->
+      <circle cx="100" cy="86" r="42" fill="#ffe0bd" stroke="#b45309" stroke-width="3"/>
+      <!-- beard -->
+      <path d="M62 92 Q64 148 100 152 Q136 148 138 92 Q120 116 100 112 Q80 116 62 92 Z" fill="#fff" stroke="#cbd5e1" stroke-width="3"/>
+      <ellipse cx="100" cy="100" rx="14" ry="8" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+      <circle cx="100" cy="88" r="7" fill="#fb7185"/>
+      <circle cx="84" cy="76" r="4.5" fill="#3b1d0e"/>
+      <circle cx="116" cy="76" r="4.5" fill="#3b1d0e"/>
+      <circle cx="74" cy="90" r="7" fill="#fda4af" opacity="0.75"/>
+      <circle cx="126" cy="90" r="7" fill="#fda4af" opacity="0.75"/>
+      <path d="M90 108 Q100 116 110 108" stroke="#b45309" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <!-- hat -->
+      <path d="M56 62 Q64 12 112 8 Q150 8 148 28 Q138 26 132 34 Q144 50 144 62 Z" fill="#e5252a" stroke="#7f1d1d" stroke-width="3"/>
+      <rect x="50" y="54" width="100" height="22" rx="11" fill="#fff" stroke="#cbd5e1" stroke-width="3"/>
+      <circle cx="148" cy="28" r="13" fill="#fff" stroke="#cbd5e1" stroke-width="3"/>
+    </svg>
+  </div>
+  <div class="egg-sleigh">
+    <svg viewBox="0 0 470 170" aria-hidden="true">
+      <defs>
+        <g id="egg-deer">
+          <ellipse cx="0" cy="0" rx="30" ry="16" fill="#a16207" stroke="#713f12" stroke-width="3"/>
+          <path d="M-18 8 L-30 30 M-6 12 L-12 32 M12 10 L24 28 M22 4 L38 20" stroke="#713f12" stroke-width="6" stroke-linecap="round"/>
+          <path d="M22 -8 Q34 -24 44 -22" stroke="#a16207" stroke-width="12" stroke-linecap="round" fill="none"/>
+          <circle cx="50" cy="-24" r="12" fill="#a16207" stroke="#713f12" stroke-width="3"/>
+          <circle cx="60" cy="-22" r="5" fill="#ef4444"/>
+          <circle cx="47" cy="-28" r="2.6" fill="#2a1408"/>
+          <path d="M46 -34 L40 -52 M40 -52 L32 -48 M40 -52 L44 -62 M52 -34 L58 -52 M58 -52 L66 -48 M58 -52 L54 -62" stroke="#713f12" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+        </g>
+      </defs>
+      <!-- twinkling trail -->
+      <g fill="#fde047">
+        <polygon class="egg-star" points="20,70 24,80 35,80 26,86 30,96 20,90 10,96 14,86 5,80 16,80"/>
+        <polygon class="egg-star" points="55,110 58,117 66,117 60,121 62,128 55,124 48,128 50,121 44,117 52,117"/>
+        <polygon class="egg-star" points="30,130 33,136 40,136 35,140 37,146 30,142 23,146 25,140 20,136 27,136"/>
+        <polygon class="egg-star" points="70,60 73,67 81,67 75,71 77,78 70,74 63,78 65,71 59,67 67,67"/>
+      </g>
+      <!-- reins -->
+      <path d="M300 92 L190 108 L140 96" stroke="#7f1d1d" stroke-width="3" fill="none"/>
+      <!-- reindeer (back-left pair, flying) -->
+      <use href="#egg-deer" transform="translate(300 60) scale(0.9)"/>
+      <use href="#egg-deer" transform="translate(396 56) scale(0.9)"/>
+      <!-- sleigh -->
+      <path d="M100 112 L100 80 Q100 70 112 70 L190 70 Q184 100 170 112 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="4"/>
+      <path d="M92 136 Q86 120 100 118 L186 118 Q214 118 222 100" stroke="#fbbf24" stroke-width="6" stroke-linecap="round" fill="none"/>
+      <path d="M104 132 L180 132" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>
+      <!-- Santa in sleigh -->
+      <circle cx="146" cy="52" r="16" fill="#ffe0bd" stroke="#b45309" stroke-width="3"/>
+      <path d="M132 56 Q134 76 146 78 Q158 76 160 56 Q152 64 146 62 Q140 64 132 56 Z" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+      <path d="M130 44 Q134 20 156 20 Q166 22 164 32 L160 32 Q162 40 162 44 Z" fill="#e5252a" stroke="#7f1d1d" stroke-width="3"/>
+      <rect x="128" y="40" width="38" height="9" rx="4.5" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+      <circle cx="165" cy="30" r="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+      <!-- gift sack -->
+      <ellipse cx="112" cy="62" rx="16" ry="16" fill="#92400e" stroke="#451a03" stroke-width="3"/>
+      <path d="M104 50 Q112 44 120 50" stroke="#fbbf24" stroke-width="3" fill="none"/>
+    </svg>
+  </div>
+  <div class="egg-wish" id="egg-wish"></div>
 </div>
 
 <!-- Reset Confirmation Modal -->
@@ -2178,6 +2350,13 @@ decorGroup.add(santaPivot);
     santa.add(new THREE.Line(geo, tetherMat));
   });
 })();
+
+// 看不見的點擊範圍：點聖誕老人觸發彩蛋（9C 彩蛋邏輯見 section 14B）
+const santaHitMesh = new THREE.Mesh(new THREE.BoxGeometry(5.0, 8.6, 4.2), new THREE.MeshBasicMaterial({
+  transparent: true, opacity: 0, depthWrite: false
+}));
+santaHitMesh.position.set(0, -1.7, 1.3);
+santaPivot.add(santaHitMesh);
 
 // 9B. Cute Decorated Christmas Trees (5 Landmark Spots, Clean Around Classrooms)
 function buildChristmasTree(x, z, scale = 1.35) {
@@ -3346,6 +3525,9 @@ function getRaycastGift(clientX, clientY) {
   ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
   raycaster.setFromCamera(ndc, camera);
   const hits = raycaster.intersectObjects(activeGiftHitMeshes, false);
+  const giftDist = hits.length > 0 ? hits[0].distance : Infinity;
+  const santaHits = raycaster.intersectObject(santaHitMesh, false);
+  if (santaHits.length > 0 && santaHits[0].distance < giftDist) return 'santa';
   return hits.length > 0 ? hits[0].object.userData.giftId : null;
 }
 
@@ -3368,11 +3550,69 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   if (distMoved > threshold) return;
 
   const hitId = getRaycastGift(e.clientX, e.clientY);
-  if (hitId) {
+  if (hitId === 'santa') {
+    triggerSantaEgg();
+  } else if (hitId) {
     const item = GIFT_DATA.find((g) => g.id === hitId);
     if (item) collectGift(item);
   }
 });
+
+// ============================================================
+// 14B. Santa Easter Egg: click the climbing Santa
+// ============================================================
+// 祝福語：想增減句子直接改這裡（中文短句）
+const SANTA_WISHES = [
+  '聖誕快樂！願你天天開心',
+  '平安喜樂，笑口常開',
+  '願你的每一天都有小小的驚喜',
+  '新的一年，繼續閃閃發光',
+  '願溫暖與好運都來找你',
+  '你很棒！聖誕老公公都看見了',
+  '願你每天吃得飽、睡得好、笑得多',
+  '祝你平安健康，心想事成',
+  '不管多小的努力，都值得被誇獎',
+  '今天的你，已經很了不起了',
+  '願你的聖誕節甜甜暖暖',
+  '一起找禮物，一起快樂過聖誕'
+];
+const eggEl = document.getElementById('santa-egg');
+const eggWishEl = document.getElementById('egg-wish');
+let eggBusy = false;
+let eggTimer = null;
+let lastWishIdx = -1;
+
+function playSleighBells() {
+  [1318.5, 1567.98, 1318.5, 1760, 1567.98, 2093].forEach((f, i) => playTone(f, i * 0.12, 0.22, 'sine', 0.07));
+}
+
+function triggerSantaEgg() {
+  if (eggBusy || activeAnim) return;
+  const resetOpen = !document.getElementById('reset-modal').hidden;
+  const winOpen = !document.getElementById('celebration-overlay').hidden;
+  if (resetOpen || winOpen) return;
+
+  let idx;
+  do { idx = Math.floor(Math.random() * SANTA_WISHES.length); }
+  while (SANTA_WISHES.length > 1 && idx === lastWishIdx);
+  lastWishIdx = idx;
+  eggWishEl.textContent = SANTA_WISHES[idx];
+
+  const useSleigh = Math.random() < 0.5;
+  eggBusy = true;
+  eggEl.hidden = false;
+  eggEl.classList.remove('show-santa', 'show-sleigh', 'show-wish');
+  void eggEl.offsetWidth; // 重新啟動動畫
+  eggEl.classList.add(useSleigh ? 'show-sleigh' : 'show-santa', 'show-wish');
+  playSleighBells();
+
+  clearTimeout(eggTimer);
+  eggTimer = setTimeout(() => {
+    eggEl.hidden = true;
+    eggEl.classList.remove('show-santa', 'show-sleigh', 'show-wish');
+    eggBusy = false;
+  }, useSleigh ? 3900 : 3700);
+}
 
 // ============================================================
 // 15. Resize & High-FPS Animation Loop
