@@ -47,6 +47,7 @@
   let sidebarSection = 'all';
   let sidebarEl = null;
   let activeSheetModalType = 'check'; // 'check' | 'diary'
+  let localSnapshots = []; // 當次操作存檔的時間方案快照（方便快速切換比對）
 
   // A5 原班課表底圖（唯讀）
   let a5State = {
@@ -132,15 +133,10 @@
   }
 
   function getHighlightOptions() {
-    const regularSet = new Set();
-    groups.forEach(g => {
-      if (isItinerantGroup(g) || isSupportGroup(g)) return;
-      const t = String(g.teacher || '').trim();
-      if (t) regularSet.add(t);
-    });
-    const list = [...regularSet].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
-    list.push(ITINERANT_KEY);
-    list.push(SUPPORT_KEY);
+    const ordered = getOrderedTeacherSheetKeys();
+    const list = [...ordered];
+    if (!list.includes(SUPPORT_KEY)) list.push(SUPPORT_KEY);
+    if (!list.includes(ITINERANT_KEY)) list.push(ITINERANT_KEY);
     return list;
   }
 
@@ -424,18 +420,18 @@
     });
   }
 
-  function getStudentOrigSubjectShort(label, code) {
+  function getStudentOrigSubjectFull(label, code) {
     if (!code) return '';
     const stu = findA5StudentByLabel(label);
     if (!stu || !stu.orig || !stu.orig[code]) return '';
     const parsed = parseCourseDetail(stu.orig[code]);
-    return shortOrigSubject(parsed.subject);
+    return parsed.subject || '';
   }
 
   function formatStudentWithOptionalOrig(label, code) {
     if (!showOrigSubjectHint || !code) return label;
-    const shortSubj = getStudentOrigSubjectShort(label, code);
-    return shortSubj ? `${label}(${shortSubj})` : label;
+    const subj = getStudentOrigSubjectFull(label, code);
+    return subj ? `${label} (${subj})` : label;
   }
 
   // ---- table-class / table-student 專用配色與簡稱規則 ----
@@ -515,11 +511,18 @@
   function buildStudentRowsScreenHtml(studentList, code) {
     const list = (studentList || []).filter(Boolean);
     if (!list.length) return '';
+    // 螢幕上開啟「顯示原班科目」時，自動切換為一直排（一列一位學生），方便檢視原班科目與拖曳比對
+    if (showOrigSubjectHint && code) {
+      return `<div class="flex flex-col gap-0.5 px-0.5 text-left text-[11.5px] leading-snug">` +
+        list.map(st => {
+          const subj = getStudentOrigSubjectFull(st, code);
+          const subjTag = subj ? ` <span class="text-indigo-700 font-semibold">(${escapeHtml(subj)})</span>` : '';
+          return `<div class="truncate whitespace-nowrap">${escapeHtml(st)}${subjTag}</div>`;
+        }).join('') +
+        `</div>`;
+    }
     return `<div class="w-[92%] mx-auto grid grid-cols-2 gap-x-1 gap-y-0 text-center text-[11px] leading-tight opacity-95">` +
-      list.map(st => {
-        const display = formatStudentWithOptionalOrig(st, code);
-        return `<span class="truncate whitespace-nowrap">${escapeHtml(display)}</span>`;
-      }).join('') +
+      list.map(st => `<span class="truncate whitespace-nowrap">${escapeHtml(st)}</span>`).join('') +
       `</div>`;
   }
 
@@ -532,6 +535,12 @@
         return `<div class="whitespace-nowrap truncate text-[13px] leading-snug text-center text-slate-900">${escapeHtml(display)}</div>`;
       })
       .join('');
+  }
+
+  function formatTodayDateStr() {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())}`;
   }
 
   function formatVersionNow(note) {
@@ -905,7 +914,7 @@
           }
           body.sch-printing > *:not(#schPrintRoot) { display: none !important; }
           body.sch-printing > #schPrintRoot { display: block !important; }
-          header, aside, #schToolbarBar, #toast, #schRoomPopover, #schSheetPrintModal, .no-print { display: none !important; }
+          header, aside, #schToolbarBar, #toast, #schRoomPopover, #schSheetPrintModal, #schVersionLoadModal, .no-print { display: none !important; }
           .sch-print-page {
             width: 210mm;
             height: 296mm;
@@ -1006,8 +1015,30 @@
       });
     }
 
-    // 5. 精簡工具列＋整合完整「🖨️ 列印 ▾」選單（含教室課表、出缺席點名表、教室日誌）
+    // 5. 重新定義頂部 3 顆操作按鈕（↺ 返回 / 🔄 讀取 / 💾 存檔）＋ 縮短 filterSelect 寬度
     const header = document.querySelector('header');
+    if (header) {
+      const filterSel = document.getElementById('filterSelect');
+      if (filterSel) {
+        filterSel.classList.add('max-w-[148px]', 'truncate');
+      }
+      header.querySelectorAll('button').forEach(btn => {
+        const oc = btn.getAttribute('onclick') || '';
+        if (oc.includes('undoLast')) {
+          btn.textContent = '↺ 返回';
+          btn.title = '復原上一步拖曳操作';
+        } else if (oc.includes('loadData')) {
+          btn.textContent = '🔄 讀取';
+          btn.title = '重新讀取最新 A3 或選擇時間版本';
+          btn.setAttribute('onclick', 'SchApp.openVersionLoadModal()');
+        } else if (btn.id === 'btnSave' || oc.includes('saveToA3')) {
+          btn.textContent = '💾 存檔';
+          btn.title = '存檔回寫 A3 並記錄時間版本';
+        }
+      });
+    }
+
+    // 5b. 精簡工具列＋整合完整「🖨️ 列印 ▾」選單（合併總課表＋6師醒目為單一 7 頁選項）
     if (header && !document.getElementById('schToolbarBar')) {
       const bar = document.createElement('div');
       bar.id = 'schToolbarBar';
@@ -1020,7 +1051,7 @@
           <button id="btnToggleUnplaced" type="button" onclick="SchApp.toggleSidebar('unplaced')" class="px-2.5 py-1 rounded-lg border font-bold bg-white border-slate-300 text-slate-700 hover:bg-slate-100 transition whitespace-nowrap">
             📌 未排 (0)
           </button>
-          <label id="schOrigHintToggleWrap" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-medium cursor-pointer select-none whitespace-nowrap transition" title="在總課表與教師版的學生姓名後方括號顯示該節原班科目">
+          <label id="schOrigHintToggleWrap" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-medium cursor-pointer select-none whitespace-nowrap transition" title="總課表開啟後會自動轉為學生一直排並於姓名後顯示該節原班科目">
             <input id="chkShowOrigHint" type="checkbox" onchange="SchApp.toggleOrigSubjectHint(this.checked)" class="rounded border-slate-300 text-indigo-600" />
             <span>顯示原班科目</span>
           </label>
@@ -1033,18 +1064,15 @@
           <button id="btnPrintMenu" type="button" onclick="SchApp.togglePrintMenu(event)" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold shadow-sm transition whitespace-nowrap flex items-center gap-1">
             <span>🖨️ 列印</span><span class="text-[10px] opacity-80">▾</span>
           </button>
-          <div id="schPrintMenu" class="hidden absolute right-0 top-full mt-1 w-60 bg-white border border-slate-200 rounded-xl shadow-xl py-1 z-50 text-xs text-slate-800">
+          <div id="schPrintMenu" class="hidden absolute right-0 top-full mt-1 w-64 bg-white border border-slate-200 rounded-xl shadow-xl py-1 z-50 text-xs text-slate-800">
             <button type="button" onclick="SchApp.runPrintAction('current')" class="w-full text-left px-3 py-2 hover:bg-indigo-50 hover:text-indigo-700 font-medium">
               列印本頁
             </button>
-            <button type="button" onclick="SchApp.runPrintAction('all')" class="w-full text-left px-3 py-2 hover:bg-indigo-50 hover:text-indigo-700 font-medium">
-              列印總課表
+            <button type="button" onclick="SchApp.runPrintAction('masterBundle7')" class="w-full text-left px-3 py-2 hover:bg-amber-50 hover:text-amber-800 font-medium">
+              列印總課表（含6師醒目，共7頁）
             </button>
             <button type="button" onclick="SchApp.runPrintAction('allTeachers')" class="w-full text-left px-3 py-2 hover:bg-indigo-50 hover:text-indigo-700 font-medium">
               列印所有教師課表
-            </button>
-            <button type="button" onclick="SchApp.runPrintAction('allHighlightedMasters')" class="w-full text-left px-3 py-2 hover:bg-amber-50 hover:text-amber-800 font-medium">
-              列印所有教師醒目版總課表
             </button>
             <button type="button" onclick="SchApp.runPrintAction('allRooms')" class="w-full text-left px-3 py-2 hover:bg-indigo-50 hover:text-indigo-700 font-medium">
               列印所有教室課表
@@ -1126,6 +1154,37 @@
       document.body.appendChild(modal);
     }
 
+    // 7b. 時間版本讀取切換小視窗（點頂部「🔄 讀取」開啟）
+    if (!document.getElementById('schVersionLoadModal')) {
+      const vModal = document.createElement('div');
+      vModal.id = 'schVersionLoadModal';
+      vModal.className = 'no-print hidden fixed inset-0 z-[70] bg-slate-900/40 items-center justify-center p-4';
+      vModal.innerHTML = `
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm p-4 space-y-3 text-sm" onclick="event.stopPropagation()">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <h3 class="font-bold text-base text-slate-900">🔄 讀取時間版本</h3>
+            <button type="button" onclick="SchApp.closeVersionLoadModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+          </div>
+          <button type="button" onclick="SchApp.closeVersionLoadModal(); SchApp.loadData(true);" class="w-full text-left px-3 py-2.5 rounded-xl border-2 border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 transition flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-indigo-900">目前最新 A3 試算表</div>
+              <div class="text-[11px] text-indigo-700/80">重新同步雲端最新排課資料</div>
+            </div>
+            <span class="text-xs font-bold text-indigo-700 shrink-0">載入 →</span>
+          </button>
+          <div class="space-y-1.5">
+            <div class="text-xs font-bold text-slate-500">歷史時間方案 / 備份紀錄</div>
+            <div id="schVersionList" class="max-h-60 overflow-y-auto space-y-1.5 text-xs"></div>
+          </div>
+          <div class="flex justify-end pt-2 border-t border-slate-100">
+            <button type="button" onclick="SchApp.closeVersionLoadModal()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50 text-xs font-medium">關閉</button>
+          </div>
+        </div>
+      `;
+      vModal.onclick = () => SchApp.closeVersionLoadModal();
+      document.body.appendChild(vModal);
+    }
+
     // 8. 全域點擊外部 / Esc / 捲動自動關閉彈窗
     document.addEventListener('click', (e) => {
       const printWrap = document.getElementById('schPrintMenuWrap');
@@ -1144,6 +1203,7 @@
         if (printMenu) printMenu.classList.add('hidden');
         closeRoomPopover();
         SchApp.closeSheetPrintModal();
+        SchApp.closeVersionLoadModal();
       }
     });
     window.addEventListener('scroll', closeRoomPopover, true);
@@ -1315,7 +1375,7 @@
           const pal = teacherPalette(g.teacher);
           const rm = resolveGroupLocationChar(g);
           const isHl = isGroupHighlighted(g, activeHighlight);
-          const stuHtml = buildPrintStudentsGridHtml(g.students, 10, 11.5, code);
+          const stuHtml = buildPrintStudentsGridHtml(g.students, 10, 11.5, '');
           const hlClass = isHl ? 'sch-hl-print' : '';
           const hlStyle = isHl
             ? 'background-color:#fff7ae !important;-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;padding:1px 2.5px;margin-left:-2px;margin-right:-2px;border-radius:2px;'
@@ -2083,6 +2143,7 @@
 
     runPrintAction(mode) {
       this.closePrintMenu();
+      if (mode === 'masterBundle7') return this.printMasterBundle7();
       if (mode === 'all') return this.printMasterAll(highlightTarget);
       if (mode === 'allHighlightedMasters') return this.printAllHighlightedMasters();
       if (mode === 'allTeachers') return this.printAllTeachers();
@@ -2092,13 +2153,125 @@
       return this.printCurrentView();
     },
 
+    openVersionLoadModal() {
+      const modal = document.getElementById('schVersionLoadModal');
+      const listEl = document.getElementById('schVersionList');
+      if (!modal || !listEl) return this.loadData(true);
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const renderVersionItems = (backendItems) => {
+        const items = [];
+        (backendItems || []).forEach(v => {
+          items.push({
+            source: 'backend',
+            id: v.id || v.sheetName || v.versionId || '',
+            label: v.note || v.label || v.name || v.id || '歷史備份',
+            time: v.savedAt || v.time || ''
+          });
+        });
+        localSnapshots.forEach((snap, sIdx) => {
+          items.push({
+            source: 'local',
+            idx: sIdx,
+            label: snap.note,
+            time: snap.savedAt
+          });
+        });
+
+        if (!items.length) {
+          listEl.innerHTML = '<div class="text-slate-400 text-center py-4 bg-slate-50 rounded-lg border border-dashed border-slate-200">尚無歷史時間版本紀錄<br><span class="text-[11px]">按「💾 存檔」輸入備註（如方案A）後即可在此切換比對</span></div>';
+          return;
+        }
+        listEl.innerHTML = items.map(it => {
+          const badge = it.source === 'local'
+            ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold shrink-0">本次存檔</span>'
+            : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-bold shrink-0">雲端備份</span>';
+          const handler = it.source === 'local'
+            ? `SchApp.loadLocalSnapshot(${it.idx})`
+            : `SchApp.loadBackendVersion('${escapeHtml(it.id).replace(/'/g, '&#39;')}')`;
+          return `<button type="button" onclick="${handler}" class="w-full text-left px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 hover:border-indigo-300 transition flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-bold text-slate-800 truncate">${escapeHtml(it.label)}</div>
+              ${it.time ? `<div class="text-[10px] text-slate-500">${escapeHtml(it.time)}</div>` : ''}
+            </div>
+            ${badge}
+          </button>`;
+        }).join('');
+      };
+
+      listEl.innerHTML = '<div class="text-slate-400 text-center py-3">讀取版本清單中...</div>';
+      if (window.google && google.script && google.script.run) {
+        try {
+          google.script.run
+            .withSuccessHandler(arr => renderVersionItems(Array.isArray(arr) ? arr : []))
+            .withFailureHandler(() => renderVersionItems([]))
+            .getScheduleVersions();
+          return;
+        } catch (_) {}
+      }
+      renderVersionItems([]);
+    },
+
+    closeVersionLoadModal() {
+      const modal = document.getElementById('schVersionLoadModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    },
+
+    loadLocalSnapshot(idx) {
+      const snap = localSnapshots[idx];
+      if (!snap) return;
+      if (isDirty && !confirm(`尚有未儲存變更，確定切換到「${snap.note}」嗎？`)) return;
+      this.closeVersionLoadModal();
+      pushUndo();
+      groups = clone(snap.groups);
+      versionCode = snap.versionCode || snap.note;
+      selectedBlock = null;
+      markDirty();
+      this.refreshFilterOptions();
+      this.render();
+      showToast('success', '已載入時間方案', `已切換至「${snap.note}」（記得按「💾 存檔」才會寫回 A3）。`);
+    },
+
+    loadBackendVersion(versionId) {
+      if (!versionId) return;
+      if (isDirty && !confirm('尚有未儲存變更，確定要載入此歷史備份版本嗎？')) return;
+      this.closeVersionLoadModal();
+      setStatus('讀取歷史版本中...', 'loading');
+      try {
+        google.script.run
+          .withSuccessHandler(data => {
+            const list = Array.isArray(data) ? data : (data && data.groups) || [];
+            pushUndo();
+            groups = list.map(g => ({ ...g, _codes: parseCodes(g.timeCode) }));
+            versionCode = (data && data.versionCode) || versionId;
+            selectedBlock = null;
+            markDirty();
+            this.refreshFilterOptions();
+            this.render();
+            showToast('success', '已載入歷史版本', `已載入「${versionId}」（按「💾 存檔」即可覆蓋 A3）。`);
+          })
+          .withFailureHandler(err => {
+            setStatus('讀取失敗', 'dirty');
+            showToast('danger', '讀取版本失敗', err.message || String(err));
+          })
+          .loadScheduleVersion(versionId);
+      } catch (err) {
+        setStatus('讀取失敗', 'dirty');
+        showToast('info', '後端尚未支援', 'Code.gs 尚未新增 loadScheduleVersion()');
+      }
+    },
+
     undoLast() {
       if (undoStack.length === 0) return showToast('info', '沒有可復原的動作', '');
       groups = undoStack.pop();
       selectedBlock = null;
       markDirty();
       this.render();
-      showToast('info', '已復原上一步', '');
+      showToast('info', '已返回上一步', '');
     },
 
     loadA5Base(showFeedback) {
@@ -2176,10 +2349,12 @@
     },
 
     saveToA3() {
-      const note = prompt('請輸入這次排課儲存的版本備註：', '排課調整');
-      if (note === null) return;
+      const defaultName = formatTodayDateStr();
+      const rawNote = prompt('請輸入時間版本名稱（例如：方案A、方案B；留空自動以日期時間命名）：', defaultName);
+      if (rawNote === null) return;
+      const note = rawNote.trim() || formatVersionNow('');
       const btn = document.getElementById('btnSave');
-      if (btn) { btn.disabled = true; btn.textContent = '儲存中...'; }
+      if (btn) { btn.disabled = true; btn.textContent = '存檔中...'; }
       setStatus('寫回 A3 中...', 'loading');
 
       const payload = groups.map(g => ({
@@ -2190,16 +2365,24 @@
 
       google.script.run
         .withSuccessHandler(res => {
-          if (btn) { btn.disabled = false; btn.textContent = '💾 儲存寫回 A3'; }
+          if (btn) { btn.disabled = false; btn.textContent = '💾 存檔'; }
           isDirty = false;
           versionCode = formatVersionNow(note);
-          setStatus('A3 已儲存', 'ok');
-          showToast('success', '儲存成功', `已備份並寫回 ${res.count} 列。`);
+          localSnapshots.unshift({
+            note,
+            savedAt: versionCode,
+            versionCode,
+            groups: clone(groups)
+          });
+          if (localSnapshots.length > 10) localSnapshots.pop();
+          setStatus('A3 已存檔', 'ok');
+          this.render();
+          showToast('success', '存檔成功', `已備份「${note}」並寫回 ${res.count} 列。`);
         })
         .withFailureHandler(err => {
-          if (btn) { btn.disabled = false; btn.textContent = '💾 儲存寫回 A3'; }
-          setStatus('儲存失敗', 'dirty');
-          showToast('danger', '儲存失敗', err.message || String(err));
+          if (btn) { btn.disabled = false; btn.textContent = '💾 存檔'; }
+          setStatus('存檔失敗', 'dirty');
+          showToast('danger', '存檔失敗', err.message || String(err));
         })
         .saveGroupsToA3(payload, note);
     },
@@ -2233,8 +2416,8 @@
       if (viewMode === 'all') {
         const opts = getHighlightOptions();
         if (highlightTarget && !opts.includes(highlightTarget)) highlightTarget = '';
-        sel.innerHTML = `<option value="">醒目標示：不標示</option>` +
-          opts.map(t => `<option value="${escapeHtml(t)}">醒目標示：${escapeHtml(t)}</option>`).join('');
+        sel.innerHTML = `<option value="">總課表（無標示）</option>` +
+          opts.map(t => `<option value="${escapeHtml(t)}">★ ${escapeHtml(t)}</option>`).join('');
         sel.value = highlightTarget;
         styleFilterSelectForMode();
         return;
@@ -2344,14 +2527,19 @@
       triggerInPlacePrint(buildMasterPrintPageHtml(title, targetHl || ''), fileTitle);
     },
 
-    printAllHighlightedMasters() {
+    // 第 1 頁：無標示乾淨總課表；第 2～7 頁：常態教師、支持性服務、巡迴輔導各自淡黃底打亮（無星號）
+    printMasterBundle7() {
       const title = '臺南市立新市國民中學 115學年度第一學期 異想教室總課表';
-      const targets = getHighlightOptions().filter(t =>
-        groups.some(g => g._codes.length > 0 && isGroupHighlighted(g, t))
-      );
-      if (!targets.length) return showToast('info', '尚無已排課教師可列印', '');
-      const pages = targets.map(t => buildMasterPrintPageHtml(title, t)).join('');
-      triggerInPlacePrint(pages, '115-1_異想教室總課表_所有教師醒目版');
+      const targets = getOrderedTeacherSheetKeys();
+      const pages = [
+        buildMasterPrintPageHtml(title, ''),
+        ...targets.map(t => buildMasterPrintPageHtml(title, t))
+      ].join('');
+      triggerInPlacePrint(pages, `115-1_異想教室總課表_含${targets.length}師醒目版`);
+    },
+
+    printAllHighlightedMasters() {
+      this.printMasterBundle7();
     },
 
     printCurrentView() {
