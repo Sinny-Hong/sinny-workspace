@@ -173,7 +173,7 @@
   function buildStudentRowsScreenHtml(studentList) {
     const list = (studentList || []).filter(Boolean);
     if (!list.length) return '';
-    return `<div class="grid grid-cols-2 gap-x-1 gap-y-0 px-0.5 text-[11px] leading-tight opacity-95">` +
+    return `<div class="w-[92%] mx-auto grid grid-cols-2 gap-x-1 gap-y-0 text-center text-[11px] leading-tight opacity-95">` +
       list.map(st => `<span class="truncate whitespace-nowrap">${escapeHtml(st)}</span>`).join('') +
       `</div>`;
   }
@@ -384,47 +384,72 @@
       });
     }
 
-    // 5. 在 header 下方注入緊湊控制列（衝堂/未排、醒目標示教師下拉、移回未排、統一列印選單＋按鈕）
+    // 5. 在 header 下方注入極簡單行控制列（衝堂/未排、移回未排、單顆展開式列印按鈕；醒目標示已整合至頂部 filterSelect）
     const header = document.querySelector('header');
     if (header && !document.getElementById('schToolbarBar')) {
       const bar = document.createElement('div');
       bar.id = 'schToolbarBar';
-      bar.className = 'no-print bg-slate-50 border-b border-slate-200 px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs';
+      bar.className = 'no-print relative z-30 bg-slate-50 border-b border-slate-200 px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2 shrink-0 text-xs';
       bar.innerHTML = `
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button id="btnToggleConflicts" type="button" onclick="SchApp.toggleSidebar('conflicts')" class="px-2.5 py-1 rounded-lg border font-bold bg-white border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+        <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+          <button id="btnToggleConflicts" type="button" onclick="SchApp.toggleSidebar('conflicts')" class="px-2.5 py-1 rounded-lg border font-bold bg-white border-slate-300 text-slate-700 hover:bg-slate-100 transition whitespace-nowrap">
             ⚠️ 衝堂 (0)
           </button>
-          <button id="btnToggleUnplaced" type="button" onclick="SchApp.toggleSidebar('unplaced')" class="px-2.5 py-1 rounded-lg border font-bold bg-white border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+          <button id="btnToggleUnplaced" type="button" onclick="SchApp.toggleSidebar('unplaced')" class="px-2.5 py-1 rounded-lg border font-bold bg-white border-slate-300 text-slate-700 hover:bg-slate-100 transition whitespace-nowrap">
             📌 未排 (0)
           </button>
-          <div id="schHighlightWrap" class="inline-flex items-center gap-1 bg-yellow-50 border border-yellow-300 rounded-lg px-2 py-0.5">
-            <span class="font-bold text-amber-800 whitespace-nowrap">⭐ 醒目標示教師：</span>
-            <select id="schHighlightSelect" onchange="SchApp.setHighlightTeacher(this.value)" class="bg-transparent text-slate-900 font-bold focus:outline-none py-0.5">
-              <option value="">不標示</option>
-            </select>
-          </div>
-          <button id="btnReturnUnplaced" type="button" onclick="SchApp.returnSelectedToUnplaced()" class="hidden px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold shadow-sm transition">
+          <button id="btnReturnUnplaced" type="button" onclick="SchApp.returnSelectedToUnplaced()" class="hidden px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold shadow-sm transition whitespace-nowrap">
             ↩ 移回未排
           </button>
-          <span id="schSelectionHint" class="text-slate-500 hidden lg:inline"></span>
+          <span id="schSelectionHint" class="text-slate-500 hidden lg:inline truncate"></span>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-          <select id="schPrintSelect" class="border border-slate-300 bg-white text-slate-800 rounded-lg px-2 py-1 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-400">
-            <option value="current">列印本頁（目前畫面）</option>
-            <option value="all">列印總課表（A4 直式 1 頁）</option>
-            <option value="allHighlightedMasters">列印所有教師醒目版總課表</option>
-            <option value="allTeachers">列印所有教師（一人一頁）</option>
-            <option value="allRooms">列印所有教室（一間一頁）</option>
-            <option value="allClasses" disabled>列印所有班級（即將開放）</option>
-            <option value="allStudents" disabled>列印所有學生（即將開放）</option>
-          </select>
-          <button type="button" onclick="SchApp.executePrint()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold shadow-sm transition">
-            🖨️ 列印
+        <div class="relative shrink-0" id="schPrintMenuWrap">
+          <button id="btnPrintMenu" type="button" onclick="SchApp.togglePrintMenu(event)" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold shadow-sm transition whitespace-nowrap flex items-center gap-1">
+            <span>🖨️ 列印</span><span class="text-[10px] opacity-80">▾</span>
           </button>
+          <div id="schPrintMenu" class="hidden absolute right-0 top-full mt-1 w-56 bg-white border border-slate-200 rounded-xl shadow-xl py-1 z-50 text-xs text-slate-800">
+            <button type="button" onclick="SchApp.runPrintAction('current')" class="w-full text-left px-3 py-2 hover:bg-indigo-50 hover:text-indigo-700 font-medium flex items-center justify-between">
+              <span>列印本頁（目前畫面）</span>
+            </button>
+            <button type="button" onclick="SchApp.runPrintAction('all')" class="w-full text-left px-3 py-2 hover:bg-indigo-50 hover:text-indigo-700 font-medium flex items-center justify-between">
+              <span>列印總課表（A4 直式 1 頁）</span>
+            </button>
+            <button type="button" onclick="SchApp.runPrintAction('allHighlightedMasters')" class="w-full text-left px-3 py-2 hover:bg-amber-50 hover:text-amber-800 font-medium flex items-center justify-between">
+              <span>列印所有教師醒目版總課表</span>
+            </button>
+            <div class="my-1 border-t border-slate-100"></div>
+            <button type="button" onclick="SchApp.runPrintAction('allTeachers')" class="w-full text-left px-3 py-2 hover:bg-indigo-50 hover:text-indigo-700 font-medium flex items-center justify-between">
+              <span>列印所有教師（一人一頁）</span>
+            </button>
+            <button type="button" onclick="SchApp.runPrintAction('allRooms')" class="w-full text-left px-3 py-2 hover:bg-indigo-50 hover:text-indigo-700 font-medium flex items-center justify-between">
+              <span>列印所有教室（一間一頁）</span>
+            </button>
+            <div class="my-1 border-t border-slate-100"></div>
+            <button type="button" disabled class="w-full text-left px-3 py-1.5 text-slate-400 cursor-not-allowed flex items-center justify-between">
+              <span>列印所有班級</span><span class="text-[10px] bg-slate-100 px-1 rounded">即將開放</span>
+            </button>
+            <button type="button" disabled class="w-full text-left px-3 py-1.5 text-slate-400 cursor-not-allowed flex items-center justify-between">
+              <span>列印所有學生</span><span class="text-[10px] bg-slate-100 px-1 rounded">即將開放</span>
+            </button>
+          </div>
         </div>
       `;
       header.insertAdjacentElement('afterend', bar);
+
+      // 點擊外部或按 Esc 自動收合列印選單
+      document.addEventListener('click', (e) => {
+        const wrap = document.getElementById('schPrintMenuWrap');
+        const menu = document.getElementById('schPrintMenu');
+        if (menu && !menu.classList.contains('hidden') && wrap && !wrap.contains(e.target)) {
+          menu.classList.add('hidden');
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          const menu = document.getElementById('schPrintMenu');
+          if (menu) menu.classList.add('hidden');
+        }
+      });
     }
 
     applySidebarVisibility();
@@ -435,21 +460,23 @@
     sidebarEl.classList.toggle('hidden', !sidebarOpen);
   }
 
-  function refreshHighlightOptions() {
-    const sel = document.getElementById('schHighlightSelect');
+  function styleFilterSelectForMode() {
+    const sel = document.getElementById('filterSelect');
     if (!sel) return;
-    const opts = getHighlightOptions();
-    if (highlightTarget && !opts.includes(highlightTarget)) highlightTarget = '';
-    sel.innerHTML = `<option value="">不標示</option>` +
-      opts.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
-    sel.value = highlightTarget;
+    if (viewMode === 'all' && highlightTarget) {
+      sel.style.backgroundColor = '#fef9c3';
+      sel.style.borderColor = '#eab308';
+    } else {
+      sel.style.backgroundColor = '';
+      sel.style.borderColor = '';
+    }
   }
 
   function buildPrintStudentsGridHtml(studentList, fontSizePx, lineHeightPx) {
     const list = (studentList || []).filter(Boolean);
     if (!list.length) return '';
-    return `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4px;row-gap:0;padding:0 1px;font-size:${fontSizePx}px;line-height:${lineHeightPx}px;color:#000;">` +
-      list.map(st => `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(st)}</span>`).join('') +
+    return `<div style="width:92%;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:3px;row-gap:0;text-align:center;font-size:${fontSizePx}px;line-height:${lineHeightPx}px;color:#000;">` +
+      list.map(st => `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;">${escapeHtml(st)}</span>`).join('') +
       `</div>`;
   }
 
@@ -461,7 +488,7 @@
       `</div>`;
   }
 
-  // 1. 總課表（all）：A4 直式 1 頁、節次欄 8%（週一～五各 18.4%）、時間三行置中、教師全名、支援螢光筆打亮與左右留白
+  // 1. 總課表（all）：A4 直式 1 頁、節次欄 8%（週一～五各 18.4%）、時間三行置中、教師全名、淡黃螢光筆打亮（無星號）與學生名單微調置中留白
   function buildMasterPrintPageHtml(title, activeHighlight) {
     const AVAILABLE_BODY_MM = 269.5;
     const rowWeights = PERIODS.map(p => {
@@ -508,7 +535,7 @@
             <div style="display:flex;align-items:center;justify-content:space-between;gap:2px;font-size:10.5px;line-height:12px;font-weight:bold;color:#000;white-space:nowrap;">
               <span style="display:flex;align-items:center;gap:2.5px;min-width:0;overflow:hidden;">
                 <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${pal.printDot};flex-shrink:0;"></span>
-                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${isHl ? '★' : ''}${escapeHtml(g.name)}(${escapeHtml(fullTeacher(g.teacher))})</span>
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(g.name)}(${escapeHtml(fullTeacher(g.teacher))})</span>
               </span>
               ${rm ? `<span style="font-size:10px;line-height:11px;font-weight:bold;flex-shrink:0;margin-left:2px;">${escapeHtml(rm)}</span>` : ''}
             </div>
@@ -523,7 +550,7 @@
 
     const verText = versionCode || formatVersionNow('');
     const hlBadge = activeHighlight
-      ? `<span class="sch-hl-print" style="background-color:#fff7ae !important;border:1px solid #ca8a04;border-radius:3px;padding:0.5px 6px;margin-left:8px;font-size:12px;font-weight:bold;color:#000;">★ 醒目：${escapeHtml(activeHighlight)}</span>`
+      ? `<span class="sch-hl-print" style="background-color:#fff7ae !important;border:1px solid #ca8a04;border-radius:3px;padding:0.5px 6px;margin-left:8px;font-size:12px;font-weight:bold;color:#000;">醒目：${escapeHtml(activeHighlight)}</span>`
       : '';
 
     return `
@@ -745,7 +772,32 @@
 
     setHighlightTeacher(val) {
       highlightTarget = val || '';
+      if (viewMode === 'all') {
+        const sel = document.getElementById('filterSelect');
+        if (sel) sel.value = highlightTarget;
+      }
+      styleFilterSelectForMode();
       this.render();
+    },
+
+    togglePrintMenu(e) {
+      if (e) e.stopPropagation();
+      const menu = document.getElementById('schPrintMenu');
+      if (menu) menu.classList.toggle('hidden');
+    },
+
+    closePrintMenu() {
+      const menu = document.getElementById('schPrintMenu');
+      if (menu) menu.classList.add('hidden');
+    },
+
+    runPrintAction(mode) {
+      this.closePrintMenu();
+      if (mode === 'all') return this.printMasterAll(highlightTarget);
+      if (mode === 'allHighlightedMasters') return this.printAllHighlightedMasters();
+      if (mode === 'allTeachers') return this.printAllTeachers();
+      if (mode === 'allRooms') return this.printAllRooms();
+      return this.printCurrentView();
     },
 
     undoLast() {
@@ -771,7 +823,6 @@
           isDirty = false;
           undoStack = [];
           setStatus('已同步', 'ok');
-          refreshHighlightOptions();
           this.refreshFilterOptions();
           this.render();
           showToast('success', '讀取完成', `共 ${groups.length} 個組別。`);
@@ -823,8 +874,6 @@
           ? 'px-3 py-1.5 rounded-md font-bold bg-indigo-600 text-white shadow-sm'
           : 'px-3 py-1.5 rounded-md font-medium text-slate-600 hover:bg-slate-200/70';
       });
-      const hlWrap = document.getElementById('schHighlightWrap');
-      if (hlWrap) hlWrap.classList.toggle('hidden', mode !== 'all');
       this.refreshFilterOptions();
       this.render();
     },
@@ -832,11 +881,18 @@
     refreshFilterOptions() {
       const sel = document.getElementById('filterSelect');
       if (!sel) return;
+      sel.classList.remove('hidden');
+
       if (viewMode === 'all') {
-        sel.classList.add('hidden');
+        const opts = getHighlightOptions();
+        if (highlightTarget && !opts.includes(highlightTarget)) highlightTarget = '';
+        sel.innerHTML = `<option value="">醒目標示：不標示</option>` +
+          opts.map(t => `<option value="${escapeHtml(t)}">醒目標示：${escapeHtml(t)}</option>`).join('');
+        sel.value = highlightTarget;
+        styleFilterSelectForMode();
         return;
       }
-      sel.classList.remove('hidden');
+
       let items = [];
       if (viewMode === 'teacher') {
         items = getOrderedTeacherSheetKeys();
@@ -846,9 +902,16 @@
       if (!items.includes(filterValue)) filterValue = items[0] || '';
       sel.innerHTML = items.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
       sel.value = filterValue;
+      styleFilterSelectForMode();
     },
 
     onFilterChange(val) {
+      if (viewMode === 'all') {
+        highlightTarget = val || '';
+        styleFilterSelectForMode();
+        this.render();
+        return;
+      }
       filterValue = val;
       selectedBlock = null;
       this.render();
@@ -902,13 +965,7 @@
     },
 
     executePrint() {
-      const sel = document.getElementById('schPrintSelect');
-      const mode = sel ? sel.value : 'current';
-      if (mode === 'all') return this.printMasterAll(highlightTarget);
-      if (mode === 'allHighlightedMasters') return this.printAllHighlightedMasters();
-      if (mode === 'allTeachers') return this.printAllTeachers();
-      if (mode === 'allRooms') return this.printAllRooms();
-      return this.printCurrentView();
+      this.runPrintAction('current');
     },
 
     printMasterAll(targetHl) {
@@ -1049,7 +1106,7 @@
             <div class="flex items-center justify-between gap-1">
               <div class="flex items-center gap-1 min-w-0">
                 <span class="w-2 h-2 rounded-full shrink-0 ${pal.dot}"></span>
-                <span class="font-bold text-slate-900 truncate">${isHl ? '★' : ''}${escapeHtml(g.name)}(${escapeHtml(fullTeacher(g.teacher))})</span>
+                <span class="font-bold text-slate-900 truncate">${escapeHtml(g.name)}(${escapeHtml(fullTeacher(g.teacher))})</span>
               </div>
               <div class="flex items-center gap-1 shrink-0">
                 ${rm ? `<span class="text-[10px] font-bold px-1 rounded bg-white/80 border border-current/20">${escapeHtml(rm)}</span>` : ''}
@@ -1169,13 +1226,13 @@
                 ${stuVertHtml ? `<div class="space-y-0.5">${stuVertHtml}</div>` : ''}
               `;
             } else {
-              // 總課表：色點 + ★(若醒目) + 組別(教師完整全名) + 單字地點；下方兩人一行且左右留白不貼框線
+              // 總課表：色點 + 組別(教師完整全名) + 單字地點；下方兩人一行且左右留白置中、醒目採純淡黃底色（無星號）
               const stuHtml = buildStudentRowsScreenHtml(g.students);
               block.innerHTML = `
                 <div class="flex items-center justify-between gap-1 pr-3.5">
                   <div class="flex items-center gap-1 min-w-0">
                     <span class="w-2 h-2 rounded-full shrink-0 ${isConflict ? 'bg-rose-600' : pal.dot}"></span>
-                    <span class="font-bold leading-tight truncate">${isConflict ? '⚠️' : ''}${isHl ? '★' : ''}${escapeHtml(g.name)}(${escapeHtml(fullTeacher(g.teacher))})</span>
+                    <span class="font-bold leading-tight truncate">${isConflict ? '⚠️' : ''}${escapeHtml(g.name)}(${escapeHtml(fullTeacher(g.teacher))})</span>
                   </div>
                   ${rm ? `<span class="text-[10px] font-bold px-1 rounded bg-white/80 border border-current/20 shrink-0">${escapeHtml(rm)}</span>` : ''}
                 </div>
