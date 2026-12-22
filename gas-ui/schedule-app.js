@@ -1,5 +1,8 @@
 (function () {
   const DAYS = ['', '週一', '週二', '週三', '週四', '週五'];
+  const WEEKDAYS_FULL = ['星期一', '星期二', '星期三', '星期四', '星期五'];
+  const DEFAULT_START_DATE = '2026-08-31';
+
   const PERIODS = [
     { id: 1, label: '第1節', cnLabel: '第一節', start: '08:20', end: '09:05', time: '08:20-09:05' },
     { id: 2, label: '第2節', cnLabel: '第二節', start: '09:15', end: '10:00', time: '09:15-10:00' },
@@ -14,6 +17,7 @@
     { id: 8, label: '第8節', cnLabel: '第八節', start: '16:00', end: '16:45', time: '16:00-16:45' }
   ];
 
+  const PRESET_ROOMS = ['異想C', '異想M', '異想E', '異想L', '合作社', '直播室'];
   const ITINERANT_KEY = '巡迴輔導';
   const SUPPORT_KEY = '支持性服務';
 
@@ -27,29 +31,32 @@
     { card: 'bg-indigo-50 border-indigo-300 text-indigo-950', dot: 'bg-indigo-500', printBg: '#eef2ff', printBorder: '#a5b4fc', printDot: '#6366f1' }
   ];
 
+  const CHECK_PALETTE = ['#be123c', '#15803d', '#1d4ed8', '#a21caf', '#b45309', '#0369a1', '#be185d', '#4d7c0f', '#4338ca', '#0f766e'];
+
   let groups = [];
-  let viewMode = 'all'; // all | teacher | room | class | student
+  let viewMode = 'all'; // all | teacher | class | student（教室版已移至列印選單）
   let filterValue = '';
-  let highlightTarget = ''; // '' = 不標示, or teacher full name / '巡迴輔導' / '支持性服務'
-  let showOrigSubjectHint = false; // 總課表／教師版括號顯示學生原班科目開關
-  let selectedBlock = null; // { groupIdx, code } (code === null means from unplaced pool)
+  let highlightTarget = '';
+  let showOrigSubjectHint = false;
+  let selectedBlock = null; // { groupIdx, code }
   let isDirty = false;
   let undoStack = [];
   let toastTimer = null;
   let versionCode = '';
   let sidebarOpen = window.innerWidth >= 768;
-  let sidebarSection = 'all'; // all | conflicts | unplaced
+  let sidebarSection = 'all';
   let sidebarEl = null;
+  let activeSheetModalType = 'check'; // 'check' | 'diary'
 
   // A5 原班課表底圖（唯讀）
   let a5State = {
-    status: 'idle', // idle | loading | loaded | empty | error
+    status: 'idle',
     errorMsg: '',
     version: '',
     specialTeamText: '',
     contactInfoText: '',
     groupsDict: {},
-    students: [] // [{ class, name, label, tutor, counselor, orig: { '11': '科目\n教師', ... } }]
+    students: []
   };
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -71,6 +78,13 @@
     return COLORS[Math.abs(h) % COLORS.length];
   }
 
+  function getCheckGroupColor(subject) {
+    if (!subject) return '#000000';
+    let h = 0;
+    for (let i = 0; i < subject.length; i++) h = subject.charCodeAt(i) + ((h << 5) - h);
+    return CHECK_PALETTE[Math.abs(h) % CHECK_PALETTE.length];
+  }
+
   function fullTeacher(name) {
     const s = String(name || '').trim();
     return s || '未定';
@@ -85,33 +99,35 @@
   function isSupportGroup(g) {
     if (!g) return false;
     const t = String(g.teacher || '').trim();
-    return t === SUPPORT_KEY || t.includes('支持') || g.subject === '訓練';
+    return t === SUPPORT_KEY || t.includes('支持') || (!t && g.subject === '訓練');
   }
 
   function getTeacherSheetKey(g) {
     if (isItinerantGroup(g)) return ITINERANT_KEY;
+    if (isSupportGroup(g)) return SUPPORT_KEY;
     return String(g.teacher || '').trim();
   }
 
+  // 固定輸出順序：常態特教教師（各自 1 份）＋ 支持性服務（1 份）＋ 巡迴輔導（合併 1 份）
   function getOrderedTeacherSheetKeys() {
     const regularSet = new Set();
-    let hasItinerant = false;
     let hasSupport = false;
+    let hasItinerant = false;
 
     groups.forEach(g => {
       if (isItinerantGroup(g)) {
         hasItinerant = true;
+      } else if (isSupportGroup(g)) {
+        hasSupport = true;
       } else {
         const t = String(g.teacher || '').trim();
-        if (!t) return;
-        if (t === SUPPORT_KEY) hasSupport = true;
-        else regularSet.add(t);
+        if (t) regularSet.add(t);
       }
     });
 
     const list = [...regularSet].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
-    if (hasItinerant) list.push(ITINERANT_KEY);
     if (hasSupport) list.push(SUPPORT_KEY);
+    if (hasItinerant) list.push(ITINERANT_KEY);
     return list;
   }
 
@@ -164,12 +180,56 @@
     return '';
   }
 
+  function getAllRoomOptions() {
+    const set = new Set(PRESET_ROOMS);
+    groups.forEach(g => {
+      const r = String(g.room || '').trim();
+      if (r) set.add(r);
+    });
+    Object.values(a5State.groupsDict || {}).flat().forEach(entry => {
+      const r = String((entry && entry.location) || '').trim();
+      if (r) set.add(r);
+    });
+    return [...set];
+  }
+
   function escapeHtml(str) {
     return String(str || '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  // ---- 21 週日期計算工具（比照 table-check / table-diary） ----
+  function parseUtcDate(value) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || DEFAULT_START_DATE);
+    if (!m) return new Date(Date.UTC(2026, 7, 31));
+    return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  }
+
+  function addUtcDays(date, days) {
+    const r = new Date(date.getTime());
+    r.setUTCDate(r.getUTCDate() + days);
+    return r;
+  }
+
+  function getMondayOfWeek(date) {
+    const day = date.getUTCDay();
+    const dist = day === 0 ? -6 : 1 - day;
+    return addUtcDays(date, dist);
+  }
+
+  function generate21Weeks(startValue) {
+    const firstMonday = getMondayOfWeek(parseUtcDate(startValue));
+    return Array.from({ length: 21 }, (_, weekIndex) => ({
+      number: weekIndex + 1,
+      dates: Array.from({ length: 5 }, (_, dayIndex) => addUtcDays(firstMonday, weekIndex * 7 + dayIndex))
+    }));
+  }
+
+  function formatMonthDay(date) {
+    return `${date.getUTCMonth() + 1}/${date.getUTCDate()}`;
   }
 
   // ---- A5 原班課表解析與比對工具 ----
@@ -314,7 +374,6 @@
     return byName.length === 1 ? byName[0] : null;
   }
 
-  // 取得所有學生清單（優先 A5，並補上僅出現在 A3 的學生，避免未接 A5 時完全空白）
   function getAllStudentsCatalog() {
     const map = new Map();
     a5State.students.forEach(s => {
@@ -382,13 +441,13 @@
   // ---- table-class / table-student 專用配色與簡稱規則 ----
   function getClassDotColor(subject) {
     const s = String(subject || '');
-    if (s.includes('國文') || s.includes('國')) return '#dc2626'; // 紅
-    if (s.includes('英語') || s.includes('英文') || s.includes('英')) return '#1e40af'; // 藍
-    if (s.includes('數學') || s.includes('數')) return '#15803d'; // 綠
+    if (s.includes('國文') || s.includes('國')) return '#dc2626';
+    if (s.includes('英語') || s.includes('英文') || s.includes('英')) return '#1e40af';
+    if (s.includes('數學') || s.includes('數')) return '#15803d';
     if (s.includes('生活') || s.includes('訓練') || s.includes('社交') || s.includes('自閉') || s.includes('溝通') || s.includes('生管') || s.includes('社巧')) {
-      return '#6d28d9'; // 紫
+      return '#6d28d9';
     }
-    return '#b45309'; // 琥珀
+    return '#b45309';
   }
 
   function getStudentStampStyle(subject) {
@@ -431,7 +490,6 @@
     return Array.from(display).slice(0, 4).join('');
   }
 
-  // 節次時間統一轉為三行置中顯示（10:10 / ～ / 10:55）
   function buildThreeLineTimeHtml(timeStr, fontSizeCss, lineHeightCss, extraClass) {
     const parts = String(timeStr || '').split('-');
     const start = escapeHtml(parts[0] || '');
@@ -553,8 +611,13 @@
     return { issues, conflictIdxSet };
   }
 
+  function closeRoomPopover() {
+    const pop = document.getElementById('schRoomPopover');
+    if (pop) pop.classList.add('hidden');
+  }
+
   function injectEnhancedUI() {
-    // 1. 動態注入 A4 純淨列印樣式 ＋ table-class / table-student 公文版面樣式
+    // 1. 動態注入 A4 純淨列印樣式（含總課表、教師/教室版、班級通知單、學生個人、點名表、教室日誌）
     if (!document.getElementById('schAppExtraStyle')) {
       const style = document.createElement('style');
       style.id = 'schAppExtraStyle';
@@ -571,7 +634,7 @@
           print-color-adjust: exact !important;
         }
 
-        /* 班級通知單與學生個人課表：嚴格復刻 table-class.html / table-student.html 公文風 */
+        /* 班級通知單與學生個人課表：復刻 table-class.html / table-student.html */
         .sch-official-doc {
           font-family: "DFKai-SB", "標楷體", "BiauKai", "Noto Serif TC", serif !important;
           color: #000;
@@ -587,7 +650,7 @@
           width: 210mm;
           min-height: 296mm;
           padding: 12mm 15mm;
-          margin: 12px auto;
+          margin: 10px auto;
           box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
           border: 1px solid #cbd5e1;
         }
@@ -681,7 +744,6 @@
           color: #111;
           line-height: 1.15;
         }
-        /* 班級版固定物理三軌：原班科目 25px / 原班教師 17px / 最多三列抽離清單 51px (總 93px) */
         .sch-class-cell-wrap {
           height: 93px;
           display: grid;
@@ -750,11 +812,7 @@
           min-height: 18.5px;
           line-height: 18.5px;
         }
-        .sch-ext-bullet {
-          flex: 0 0 auto;
-          font-size: 10px;
-          line-height: 1;
-        }
+        .sch-ext-bullet { flex: 0 0 auto; font-size: 10px; line-height: 1; }
         .sch-ext-text {
           display: inline-block;
           min-width: 0;
@@ -766,11 +824,7 @@
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
         }
-        .sch-ext-loc {
-          font-size: 11px;
-          letter-spacing: -0.25px;
-        }
-        /* 學生版固定三軌 84px（對應 table-student.html） */
+        .sch-ext-loc { font-size: 11px; letter-spacing: -0.25px; }
         .sch-stu-cell-wrap {
           height: 84px;
           display: grid;
@@ -808,20 +862,31 @@
           margin-top: 4px;
           text-align: left;
         }
-        .sch-footer-ver {
-          font-size: 14px;
-          font-weight: bold;
-          margin-bottom: 2px;
-        }
-        .sch-footer-line {
-          width: 100%;
-          white-space: pre-wrap;
-          overflow-wrap: anywhere;
-        }
-        .sch-footer-cont {
-          box-sizing: border-box;
-          padding-left: 5em;
-        }
+        .sch-footer-ver { font-size: 14px; font-weight: bold; margin-bottom: 2px; }
+        .sch-footer-line { width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
+        .sch-footer-cont { box-sizing: border-box; padding-left: 5em; }
+
+        /* 點名表與教室日誌：復刻 table-check.html / table-diary.html */
+        .sch-att-title { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: 4px; line-height: 1.25; text-align: center; }
+        .sch-att-subtitle { margin: 3px 0 0; font-size: 19.5px; font-weight: 700; letter-spacing: 2px; line-height: 1.25; text-align: center; }
+        .sch-att-meta { display: flex; justify-content: space-between; align-items: baseline; margin: 10px 6px 4px; font-size: 15px; font-weight: 700; }
+        .sch-att-meta-val { display: inline-block; min-width: 80px; padding: 0 8px 1px; border-bottom: 1.5px solid #000; text-align: center; }
+        .sch-att-week-val { display: inline-block; min-width: 56px; padding: 0 4px 1px; border-bottom: 1.5px solid #000; text-align: center; }
+        .sch-diary-title-row { display: flex; justify-content: flex-end; align-items: baseline; gap: 14px; margin: 0 4px 5px; font-size: 18px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+        .sch-diary-title { font-size: 20px; letter-spacing: 2px; }
+        .sch-att-table { width: 100%; border: 2.5px solid #000; border-collapse: collapse; table-layout: fixed; }
+        .sch-att-table th, .sch-att-table td { border: 1px solid #000; }
+        .sch-att-table th { height: 27px; padding: 2px; background: #fff !important; font-size: 14.5px; font-weight: 700; line-height: 1.15; text-align: center; }
+        .sch-att-table thead tr:last-child th { border-bottom-width: 2px; }
+        .sch-att-table tbody td { padding: 1px 2px; overflow: hidden; vertical-align: middle; font-size: 11.5px; line-height: 1.05; }
+        .sch-att-period-cell { width: 15%; padding: 2px 1px !important; vertical-align: middle !important; font-size: 14.5px !important; font-weight: 700; line-height: 1.15; text-align: center; }
+        .sch-att-period-time { margin-top: 2px; color: #374151; font-size: 12px; font-weight: 400; line-height: 1.08; }
+        .sch-check-course-row td { height: 85px; }
+        .sch-diary-course-row td { height: 97px; padding-top: 5px; }
+        .sch-diary-course-row td:not(.sch-att-period-cell) { vertical-align: top !important; }
+        .sch-att-abs-row td { height: 26px; padding: 1px 3px; vertical-align: middle; font-size: 14px; line-height: 1; }
+        .sch-att-abs-label { font-size: 14px; font-weight: 700; text-align: center; }
+        .sch-att-sig-row { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 5px; font-size: 15px; font-weight: 700; line-height: 1.2; margin-top: 4px; }
 
         @media print {
           @page { size: A4 portrait; margin: 0; }
@@ -840,7 +905,7 @@
           }
           body.sch-printing > *:not(#schPrintRoot) { display: none !important; }
           body.sch-printing > #schPrintRoot { display: block !important; }
-          header, aside, #schToolbarBar, #toast, .no-print { display: none !important; }
+          header, aside, #schToolbarBar, #toast, #schRoomPopover, #schSheetPrintModal, .no-print { display: none !important; }
           .sch-print-page {
             width: 210mm;
             height: 296mm;
@@ -853,30 +918,19 @@
             page-break-after: always;
             break-after: page;
           }
-          .sch-print-master {
-            padding: 4mm;
-          }
-          .sch-print-spacious {
-            padding: 10mm 12mm;
-          }
-          .sch-print-doc {
-            padding: 11mm 14mm;
-            justify-content: space-between;
-          }
-          .sch-print-doc .sch-doc-receipt-stamp {
-            top: 11mm;
-            right: 14mm;
-          }
-          .sch-print-page:last-child {
-            page-break-after: auto;
-            break-after: auto;
-          }
+          .sch-print-master { padding: 4mm; }
+          .sch-print-spacious { padding: 10mm 12mm; }
+          .sch-print-doc { padding: 11mm 14mm; justify-content: space-between; }
+          .sch-print-doc .sch-doc-receipt-stamp { top: 11mm; right: 14mm; }
+          .sch-print-sheet { padding: 12mm 15mm; justify-content: space-between; }
+          .sch-print-diary { padding: 12mm 15mm; justify-content: flex-start; }
+          .sch-print-page:last-child { page-break-after: auto; break-after: auto; }
         }
       `;
       document.head.appendChild(style);
     }
 
-    // 2. 調整畫面上主課表表頭欄寬
+    // 2. 在主課表上方建立「A5 狀態提醒列」、「螢幕正式表頭」與「班級版公文預覽」容器
     const scheduleBody = document.getElementById('scheduleBody');
     const scheduleTable = scheduleBody ? scheduleBody.closest('table') : null;
     if (scheduleTable) {
@@ -886,12 +940,17 @@
         ths[0].style.width = '8%';
         for (let i = 1; i <= 5; i++) ths[i].style.width = '18.4%';
       }
-      // 在主課表旁建立「班級版公文預覽」與「A5 狀態提醒列」容器
       if (!document.getElementById('schA5NoticeBar')) {
         const notice = document.createElement('div');
         notice.id = 'schA5NoticeBar';
         notice.className = 'no-print hidden mb-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 flex items-center justify-between gap-2';
         scheduleTable.parentElement.insertBefore(notice, scheduleTable);
+      }
+      if (!document.getElementById('schScreenHeader')) {
+        const hdr = document.createElement('div');
+        hdr.id = 'schScreenHeader';
+        hdr.className = 'no-print mb-2 bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 shadow-sm';
+        scheduleTable.parentElement.insertBefore(hdr, scheduleTable);
       }
       if (!document.getElementById('schClassPreviewWrap')) {
         const wrap = document.createElement('div');
@@ -901,23 +960,27 @@
       }
     }
 
-    // 3. 正式啟用「班級版(導師)」與「學生版(個人)」視圖切換按鈕
+    // 3. 精簡頂部視圖切換列：隱藏「教室版」，保留 總課表 / 教師版 / 班級版 / 學生版 四個分頁
     const btnRoom = document.getElementById('btnView_room');
-    if (btnRoom && btnRoom.parentElement && !document.getElementById('btnView_class')) {
-      const makeViewBtn = (id, mode, label) => {
-        const b = document.createElement('button');
-        b.id = id;
-        b.type = 'button';
-        b.textContent = label;
-        b.className = 'px-3 py-1.5 rounded-md font-medium text-slate-600 hover:bg-slate-200/70 whitespace-nowrap';
-        b.onclick = () => SchApp.setView(mode);
-        return b;
-      };
-      btnRoom.parentElement.appendChild(makeViewBtn('btnView_class', 'class', '班級版(導師)'));
-      btnRoom.parentElement.appendChild(makeViewBtn('btnView_student', 'student', '學生版(個人)'));
+    if (btnRoom) {
+      btnRoom.classList.add('hidden');
+      btnRoom.style.display = 'none';
+      if (btnRoom.parentElement && !document.getElementById('btnView_class')) {
+        const makeViewBtn = (id, mode, label) => {
+          const b = document.createElement('button');
+          b.id = id;
+          b.type = 'button';
+          b.textContent = label;
+          b.className = 'px-3 py-1.5 rounded-md font-medium text-slate-600 hover:bg-slate-200/70 whitespace-nowrap';
+          b.onclick = () => SchApp.setView(mode);
+          return b;
+        };
+        btnRoom.parentElement.appendChild(makeViewBtn('btnView_class', 'class', '班級版'));
+        btnRoom.parentElement.appendChild(makeViewBtn('btnView_student', 'student', '學生版'));
+      }
     }
 
-    // 4. 尋找左側側邊欄容器（包含 unplacedPool 與 conflictList）
+    // 4. 尋找左側側邊欄容器
     const unplacedPool = document.getElementById('unplacedPool');
     if (unplacedPool) {
       sidebarEl = unplacedPool.closest('aside') || unplacedPool.parentElement?.parentElement || null;
@@ -943,7 +1006,7 @@
       });
     }
 
-    // 5. 在 header 下方注入極簡單行控制列（衝堂/未排、原班科目括號開關、移回未排、單顆展開式列印按鈕）
+    // 5. 精簡工具列＋整合完整「🖨️ 列印 ▾」選單（含教室課表、出缺席點名表、教室日誌）
     const header = document.querySelector('header');
     if (header && !document.getElementById('schToolbarBar')) {
       const bar = document.createElement('div');
@@ -972,47 +1035,118 @@
           </button>
           <div id="schPrintMenu" class="hidden absolute right-0 top-full mt-1 w-60 bg-white border border-slate-200 rounded-xl shadow-xl py-1 z-50 text-xs text-slate-800">
             <button type="button" onclick="SchApp.runPrintAction('current')" class="w-full text-left px-3 py-2 hover:bg-indigo-50 hover:text-indigo-700 font-medium">
-              列印本頁（目前畫面）
+              列印本頁
             </button>
             <button type="button" onclick="SchApp.runPrintAction('all')" class="w-full text-left px-3 py-2 hover:bg-indigo-50 hover:text-indigo-700 font-medium">
-              列印總課表（A4 直式 1 頁）
+              列印總課表
+            </button>
+            <button type="button" onclick="SchApp.runPrintAction('allTeachers')" class="w-full text-left px-3 py-2 hover:bg-indigo-50 hover:text-indigo-700 font-medium">
+              列印所有教師課表
             </button>
             <button type="button" onclick="SchApp.runPrintAction('allHighlightedMasters')" class="w-full text-left px-3 py-2 hover:bg-amber-50 hover:text-amber-800 font-medium">
               列印所有教師醒目版總課表
             </button>
-            <div class="my-1 border-t border-slate-100"></div>
-            <button type="button" onclick="SchApp.runPrintAction('allTeachers')" class="w-full text-left px-3 py-2 hover:bg-indigo-50 hover:text-indigo-700 font-medium">
-              列印所有教師（一人一頁）
-            </button>
             <button type="button" onclick="SchApp.runPrintAction('allRooms')" class="w-full text-left px-3 py-2 hover:bg-indigo-50 hover:text-indigo-700 font-medium">
-              列印所有教室（一間一頁）
+              列印所有教室課表
+            </button>
+            <div class="my-1 border-t border-slate-100"></div>
+            <button type="button" onclick="SchApp.openSheetPrintModal('check')" class="w-full text-left px-3 py-2 hover:bg-teal-50 hover:text-teal-800 font-medium">
+              列印出缺席點名表…
+            </button>
+            <button type="button" onclick="SchApp.openSheetPrintModal('diary')" class="w-full text-left px-3 py-2 hover:bg-teal-50 hover:text-teal-800 font-medium">
+              列印教室日誌…
             </button>
             <div class="my-1 border-t border-slate-100"></div>
             <button type="button" onclick="SchApp.runPrintAction('allClasses')" class="w-full text-left px-3 py-2 hover:bg-emerald-50 hover:text-emerald-700 font-medium">
-              列印所有班級通知單（一班一頁）
+              列印所有班級通知單
             </button>
             <button type="button" onclick="SchApp.runPrintAction('allStudents')" class="w-full text-left px-3 py-2 hover:bg-emerald-50 hover:text-emerald-700 font-medium">
-              列印所有學生個人課表（一人一頁）
+              列印所有學生個人課表
             </button>
           </div>
         </div>
       `;
       header.insertAdjacentElement('afterend', bar);
-
-      document.addEventListener('click', (e) => {
-        const wrap = document.getElementById('schPrintMenuWrap');
-        const menu = document.getElementById('schPrintMenu');
-        if (menu && !menu.classList.contains('hidden') && wrap && !wrap.contains(e.target)) {
-          menu.classList.add('hidden');
-        }
-      });
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          const menu = document.getElementById('schPrintMenu');
-          if (menu) menu.classList.add('hidden');
-        }
-      });
     }
+
+    // 6. 地點快速切換浮動選單（點擊卡片上的 C/M/E/L 或 未 時彈出）
+    if (!document.getElementById('schRoomPopover')) {
+      const pop = document.createElement('div');
+      pop.id = 'schRoomPopover';
+      pop.className = 'no-print hidden fixed z-[60] w-36 bg-white border border-slate-300 rounded-xl shadow-xl py-1 text-xs text-slate-800';
+      document.body.appendChild(pop);
+    }
+
+    // 7. 點名表 / 教室日誌 列印設定輕量小視窗
+    if (!document.getElementById('schSheetPrintModal')) {
+      const modal = document.createElement('div');
+      modal.id = 'schSheetPrintModal';
+      modal.className = 'no-print hidden fixed inset-0 z-[70] bg-slate-900/40 items-center justify-center p-4';
+      modal.innerHTML = `
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm p-4 space-y-3.5 text-sm" onclick="event.stopPropagation()">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <h3 id="schSheetModalTitle" class="font-bold text-base text-slate-900">🖨️ 列印出缺席點名表</h3>
+            <button type="button" onclick="SchApp.closeSheetPrintModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+          </div>
+          <div class="space-y-2">
+            <div class="text-xs font-bold text-slate-600">列印範圍</div>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="schSheetScope" value="all6" checked onchange="SchApp.onSheetScopeChange()" class="accent-indigo-600" />
+              <span id="schSheetAllLabel">全部 6 份（常態教師＋支持性服務＋巡迴輔導）</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="schSheetScope" value="single" onchange="SchApp.onSheetScopeChange()" class="accent-indigo-600" />
+              <span>單一教師：</span>
+              <select id="schSheetSingleSelect" class="flex-1 border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white disabled:bg-slate-100 disabled:text-slate-400"></select>
+            </label>
+          </div>
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <div class="text-xs font-bold text-slate-600">日期格式</div>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="schSheetDateMode" value="blank" checked onchange="SchApp.onSheetDateModeChange()" class="accent-indigo-600" />
+              <span>空白（預設，每份 1 頁）</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="schSheetDateMode" value="auto" onchange="SchApp.onSheetDateModeChange()" class="accent-indigo-600" />
+              <span>帶入 21 週日期</span>
+            </label>
+            <div class="pl-6 flex items-center gap-2 text-xs">
+              <span class="text-slate-600 whitespace-nowrap">開學日：</span>
+              <input id="schSheetStartDate" type="date" value="${DEFAULT_START_DATE}" disabled class="flex-1 border border-slate-300 rounded-lg px-2 py-1 bg-white disabled:bg-slate-100 disabled:text-slate-400" />
+            </div>
+            <p class="pl-6 text-[11px] text-slate-500 leading-snug">會自動回推至該週星期一，連續產生 21 週日期。</p>
+          </div>
+          <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <button type="button" onclick="SchApp.closeSheetPrintModal()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50 text-xs font-medium">取消</button>
+            <button type="button" onclick="SchApp.confirmSheetPrint()" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow-sm">🖨️ 開始列印</button>
+          </div>
+        </div>
+      `;
+      modal.onclick = () => SchApp.closeSheetPrintModal();
+      document.body.appendChild(modal);
+    }
+
+    // 8. 全域點擊外部 / Esc / 捲動自動關閉彈窗
+    document.addEventListener('click', (e) => {
+      const printWrap = document.getElementById('schPrintMenuWrap');
+      const printMenu = document.getElementById('schPrintMenu');
+      if (printMenu && !printMenu.classList.contains('hidden') && printWrap && !printWrap.contains(e.target)) {
+        printMenu.classList.add('hidden');
+      }
+      const roomPop = document.getElementById('schRoomPopover');
+      if (roomPop && !roomPop.classList.contains('hidden') && !roomPop.contains(e.target)) {
+        roomPop.classList.add('hidden');
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const printMenu = document.getElementById('schPrintMenu');
+        if (printMenu) printMenu.classList.add('hidden');
+        closeRoomPopover();
+        SchApp.closeSheetPrintModal();
+      }
+    });
+    window.addEventListener('scroll', closeRoomPopover, true);
 
     applySidebarVisibility();
   }
@@ -1054,7 +1188,61 @@
     }
   }
 
-  // ---- 共用列印頁尾（A5 版本代號＋專團＋聯絡資訊） ----
+  // 螢幕預覽正式表頭（讓總課表、教師版、學生版的畫面預覽與列印長相一致）
+  function renderScreenHeader(activeStudentObj) {
+    const el = document.getElementById('schScreenHeader');
+    if (!el) return;
+    if (viewMode === 'class') {
+      el.classList.add('hidden');
+      return;
+    }
+    el.classList.remove('hidden');
+    const verText = a5State.version || versionCode || formatVersionNow('');
+
+    if (viewMode === 'all') {
+      const hlBadge = highlightTarget
+        ? `<span class="inline-block ml-2 px-2 py-0.5 rounded bg-yellow-200 border border-yellow-400 text-xs font-bold text-slate-900">醒目：${escapeHtml(highlightTarget)}</span>`
+        : '';
+      el.innerHTML = `
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <div class="font-bold text-base sm:text-lg text-slate-900 flex flex-wrap items-center">
+            <span>臺南市立新市國民中學 115學年度第一學期 異想教室總課表</span>${hlBadge}
+          </div>
+          <div class="text-xs text-slate-500 whitespace-nowrap">版本：${escapeHtml(verText)}</div>
+        </div>
+      `;
+    } else if (viewMode === 'teacher') {
+      const key = filterValue || '未指定';
+      const isIt = (key === ITINERANT_KEY);
+      const tGroups = groups.filter(g => getTeacherSheetKey(g) === key);
+      const totalP = tGroups.reduce((s, g) => s + (g._codes ? g._codes.length : 0), 0);
+      let leftMeta = `教師姓名：<b class="text-base text-slate-900">${escapeHtml(key)}</b>（共 ${totalP} 節）`;
+      if (isIt) {
+        const itNames = [...new Set(tGroups.map(g => String(g.teacher || '').trim()).filter(Boolean))];
+        leftMeta = `巡迴輔導教師：<b class="text-base text-slate-900">${escapeHtml(itNames.join('、') || ITINERANT_KEY)}</b>（共 ${totalP} 節）`;
+      }
+      el.innerHTML = `
+        <div class="text-center font-bold text-base sm:text-lg text-slate-900">臺南市立新市國民中學 115學年度第一學期 異想教室教師課表</div>
+        <div class="mt-1 flex flex-wrap items-baseline justify-between gap-2 text-sm text-slate-700">
+          <div>${leftMeta}</div>
+          <div class="text-xs text-slate-500 whitespace-nowrap">版本：${escapeHtml(verText)}</div>
+        </div>
+      `;
+    } else if (viewMode === 'student') {
+      const stu = activeStudentObj || { class: '', name: '未指定', tutor: '', counselor: '' };
+      const clsTxt = formatClassLabel(stu.class) || '未填班級';
+      el.innerHTML = `
+        <div class="text-center font-bold text-base sm:text-lg text-slate-900">臺南市立新市國民中學 115學年度第一學期 異想教室個別學生課表</div>
+        <div class="mt-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm text-slate-700">
+          <div>班級/學生：<b class="text-slate-900">${escapeHtml(clsTxt)} ${escapeHtml(stu.name || '')}</b></div>
+          <div>導師：<b class="text-slate-900">${escapeHtml(stu.tutor || '未填寫')}</b></div>
+          <div>輔導教師：<b class="text-slate-900">${escapeHtml(stu.counselor || '未填寫')}</b></div>
+          <div class="text-xs text-slate-500 whitespace-nowrap">版本：${escapeHtml(verText)}</div>
+        </div>
+      `;
+    }
+  }
+
   function buildOfficialFooterHtml() {
     const ver = a5State.version || versionCode || formatVersionNow('');
     const lines = [a5State.specialTeamText, a5State.contactInfoText].filter(Boolean);
@@ -1091,7 +1279,7 @@
       `</div>`;
   }
 
-  // 1. 總課表（all）：A4 直式 1 頁、節次欄 8%（週一～五各 18.4%）、時間三行置中、教師全名、淡黃螢光筆打亮（無星號）
+  // 1. 總課表列印（A4 直式 1 頁、第 1～7 節）
   function buildMasterPrintPageHtml(title, activeHighlight) {
     const AVAILABLE_BODY_MM = 269.5;
     const rowWeights = PERIODS.map(p => {
@@ -1181,7 +1369,7 @@
     `;
   }
 
-  // 2. 教師版（teacher）
+  // 2. 教師課表列印（第 1～7 節等高）
   function buildTeacherPrintPageHtml(sheetKey) {
     const key = sheetKey || '未指定';
     const isItinerantSheet = (key === ITINERANT_KEY);
@@ -1257,7 +1445,7 @@
     `;
   }
 
-  // 3. 教室版（room）
+  // 3. 教室課表列印（第 1～7 節、無學生姓名）
   function buildRoomPrintPageHtml(roomName) {
     const rName = roomName || '未指定';
     const roomGroups = groups.filter(g => g.room === roomName);
@@ -1316,7 +1504,143 @@
     `;
   }
 
-  // 4. 班級版（給導師）：完全復刻 table-class.html 公文風（標楷體、右上虛線雙聯鋼印、雙欄班級/學生與導師、固定三軌 93px、黃底標籤＋色圓點、A5 頁尾）
+  // 4. 出缺席點名表列印（復刻 table-check.html，第 1～7 節，含學生名單＋出缺席空列＋圖例）
+  function buildAttendanceCheckPageHtml(sheetKey, week) {
+    const key = sheetKey || '未指定';
+    const isItinerant = (key === ITINERANT_KEY);
+    const targetGroups = groups.filter(g => getTeacherSheetKey(g) === key);
+    const dates = week ? week.dates.map(formatMonthDay) : ['', '', '', '', ''];
+    const weekNum = week ? String(week.number) : '';
+
+    const tbodyHtml = PERIODS.map(p => {
+      const courseCells = Array.from({ length: 5 }, (_, dIdx) => {
+        const code = `${dIdx + 1}${p.id}`;
+        const cellGs = targetGroups.filter(g => g._codes.includes(code));
+        if (!cellGs.length) return `<td><span style="color:transparent;">－</span></td>`;
+        const inner = cellGs.map((g, gIdx) => {
+          const color = getCheckGroupColor(g.name);
+          const teaLine = isItinerant
+            ? `<div style="margin-top:1px;font-size:11px;font-weight:400;line-height:1.05;color:${color};">（${escapeHtml(fullTeacher(g.teacher))}）</div>`
+            : '';
+          const stus = (g.students || []).filter(Boolean);
+          const stuHtml = stus.length
+            ? stus.map(st => `<div style="white-space:nowrap;">${escapeHtml(st)}</div>`).join('')
+            : `<div style="white-space:nowrap;">（無學生資料）</div>`;
+          return `<div style="width:100%;text-align:center;${gIdx > 0 ? 'margin-top:2px;padding-top:1px;' : ''}">
+            <div style="font-size:14.5px;font-weight:700;line-height:1.05;color:${color};">${escapeHtml(g.name)}</div>
+            ${teaLine}
+            <div style="margin-top:2px;font-size:12.5px;font-weight:700;line-height:1.05;color:${color};">${stuHtml}</div>
+          </div>`;
+        }).join('');
+        return `<td>${inner}</td>`;
+      }).join('');
+
+      const absCells = Array.from({ length: 5 }, () => `<td style="background:#fff;text-align:left;">&nbsp;</td>`).join('');
+      return `
+        <tr class="sch-check-course-row">
+          <td class="sch-att-period-cell">
+            <div>${p.cnLabel}</div>
+            <div class="sch-att-period-time">${p.start}<br>${p.end}</div>
+          </td>
+          ${courseCells}
+        </tr>
+        <tr class="sch-att-abs-row">
+          <td class="sch-att-abs-label">出缺席</td>
+          ${absCells}
+        </tr>
+      `;
+    }).join('');
+
+    return `
+      <div class="sch-print-page sch-print-sheet sch-official-doc">
+        <div>
+          <div class="sch-att-title">臺南市立新市國民中學</div>
+          <div class="sch-att-subtitle">115學年度第一學期 異想教室教師出缺席點名表</div>
+          <div class="sch-att-meta">
+            <div>教師：<span class="sch-att-meta-val">${escapeHtml(key)}</span></div>
+            <div>第<span class="sch-att-week-val">${escapeHtml(weekNum)}</span>週</div>
+          </div>
+        </div>
+        <div>
+          <table class="sch-att-table">
+            <thead>
+              <tr><th style="width:15%;">日期</th>${dates.map(dt => `<th style="width:17%;">${escapeHtml(dt)}</th>`).join('')}</tr>
+              <tr><th>星期</th>${WEEKDAYS_FULL.map(wd => `<th>${wd}</th>`).join('')}</tr>
+            </thead>
+            <tbody>${tbodyHtml}</tbody>
+          </table>
+        </div>
+        <div class="sch-att-sig-row">
+          <div style="white-space:nowrap;">任課教師簽章：<span style="display:inline-block;width:52mm;height:18px;vertical-align:bottom;"></span></div>
+          <div style="font-size:14px;font-weight:400;white-space:nowrap;">（○全部出席　×缺席　班級姓名）</div>
+        </div>
+      </div>
+    `;
+  }
+
+  // 5. 教室日誌列印（復刻 table-diary.html，第 1～7 節，僅課程名稱＋缺席空列＋三欄簽核）
+  function buildClassroomDiaryPageHtml(sheetKey, week) {
+    const key = sheetKey || '未指定';
+    const targetGroups = groups.filter(g => getTeacherSheetKey(g) === key);
+    const dates = week ? week.dates.map(formatMonthDay) : ['', '', '', '', ''];
+    const weekNum = week ? String(week.number) : '';
+
+    const tbodyHtml = PERIODS.map(p => {
+      const courseCells = Array.from({ length: 5 }, (_, dIdx) => {
+        const code = `${dIdx + 1}${p.id}`;
+        const cellGs = targetGroups.filter(g => g._codes.includes(code));
+        if (!cellGs.length) return `<td><span style="color:transparent;">－</span></td>`;
+        const inner = cellGs.map((g, gIdx) => {
+          const color = getCheckGroupColor(g.name);
+          return `<div style="width:100%;text-align:center;${gIdx > 0 ? 'margin-top:2px;padding-top:1px;' : ''}">
+            <div style="font-size:14.5px;font-weight:700;line-height:1.1;color:${color};">${escapeHtml(g.name)}</div>
+          </div>`;
+        }).join('');
+        return `<td>${inner}</td>`;
+      }).join('');
+
+      const absCells = Array.from({ length: 5 }, () => `<td style="background:#fff;text-align:left;">&nbsp;</td>`).join('');
+      return `
+        <tr class="sch-diary-course-row">
+          <td class="sch-att-period-cell">
+            <div>${p.cnLabel}</div>
+            <div class="sch-att-period-time">${p.start}<br>${p.end}</div>
+          </td>
+          ${courseCells}
+        </tr>
+        <tr class="sch-att-abs-row">
+          <td class="sch-att-abs-label">缺席</td>
+          ${absCells}
+        </tr>
+      `;
+    }).join('');
+
+    return `
+      <div class="sch-print-page sch-print-diary sch-official-doc">
+        <div class="sch-diary-title-row">
+          <span class="sch-diary-title">異想教室日誌</span>
+          <span>教師：<span class="sch-att-meta-val">${escapeHtml(key)}</span></span>
+          <span>（第<span class="sch-att-week-val" style="min-width:36px;">${escapeHtml(weekNum)}</span>週）</span>
+        </div>
+        <div>
+          <table class="sch-att-table">
+            <thead>
+              <tr><th style="width:15%;">日期</th>${dates.map(dt => `<th style="width:17%;">${escapeHtml(dt)}</th>`).join('')}</tr>
+              <tr><th>星期</th>${WEEKDAYS_FULL.map(wd => `<th>${wd}</th>`).join('')}</tr>
+            </thead>
+            <tbody>${tbodyHtml}</tbody>
+          </table>
+        </div>
+        <div class="sch-att-sig-row" style="margin-top:8px;">
+          <div style="white-space:nowrap;">任課教師：<span style="display:inline-block;width:28mm;height:18px;vertical-align:bottom;"></span></div>
+          <div style="white-space:nowrap;">輔導主任：<span style="display:inline-block;width:28mm;height:18px;vertical-align:bottom;"></span></div>
+          <div style="white-space:nowrap;">教務主任：<span style="display:inline-block;width:28mm;height:18px;vertical-align:bottom;"></span></div>
+        </div>
+      </div>
+    `;
+  }
+
+  // 6. 班級版（給導師）：復刻 table-class.html（早自習＋第 1～8 節）
   function buildClassNoticePageHtml(classCode, isPreview) {
     const cls = normalizeClassCode(classCode);
     const allStudents = getAllStudentsCatalog();
@@ -1326,7 +1650,6 @@
     const studentNamesStr = classStudents.map(s => s.name).filter(Boolean).join(' ');
     const displayClassName = formatClassLabel(cls) || '未指定班級';
 
-    // 找原班課表來源（比照 table-class.html，若為 303 可優先查 903，否則找本班任一有原班課表的學生）
     let origSource = null;
     if (cls === '303') {
       origSource = allStudents.find(s => normalizeClassCode(s.class) === '903' && s.orig && Object.keys(s.orig).length > 0);
@@ -1360,7 +1683,6 @@
         const parsedOrig = parseCourseDetail(origRaw);
         const origFont = parsedOrig.subject.length > 4 ? 'font-size:12px;' : 'font-size:15.5px;';
 
-        // 掃描本班所有特教生在此節次被抽離的即時組別（來自目前 groups）
         const extractedBadges = [];
         classStudents.forEach(stu => {
           groups.forEach(g => {
@@ -1434,7 +1756,7 @@
     `;
   }
 
-  // 5. 學生版（個人）列印：完全復刻 table-student.html 公文風（固定三軌 84px＋彩色框印章＋A5 頁尾）
+  // 7. 學生版（個人）列印：復刻 table-student.html（早自習＋第 1～8 節、乾淨印章僅顯示課名與單字地點）
   function buildStudentPrintPageHtml(studentObj) {
     const stu = studentObj || { class: '', name: '未指定', label: '', tutor: '', counselor: '', orig: {} };
     const displayClass = formatClassLabel(stu.class) || '未填班級';
@@ -1551,6 +1873,18 @@
     }, 80);
   }
 
+  // 建立卡片上的可點擊地點縮寫按鈕（點擊直接跳出地點切換選單，不觸發卡片移動）
+  function buildClickableRoomBadge(groupIdx, g, extraCls) {
+    const rm = shortRoom(g.room);
+    const hasRoom = Boolean(rm);
+    const label = hasRoom ? rm : '未';
+    const title = hasRoom ? `目前地點：${g.room}（點擊快速更換教室）` : '未填地點（點擊快速指定教室）';
+    const cls = hasRoom
+      ? `no-print inline-flex items-center justify-center text-[10px] font-bold px-1 rounded bg-white/90 hover:bg-indigo-100 border border-current/25 hover:border-indigo-400 text-slate-800 cursor-pointer shrink-0 transition ${extraCls || ''}`
+      : `no-print inline-flex items-center justify-center text-[10px] font-medium px-1 rounded bg-white/60 hover:bg-indigo-100 border border-dashed border-slate-400/70 text-slate-400 hover:text-indigo-700 cursor-pointer shrink-0 transition ${extraCls || ''}`;
+    return `<button type="button" title="${escapeHtml(title)}" onclick="SchApp.openRoomPicker(event, ${groupIdx})" class="${cls}">${escapeHtml(label)}</button>`;
+  }
+
   window.SchApp = {
     hideToast() {
       const el = document.getElementById('toast');
@@ -1593,8 +1927,65 @@
       this.render();
     },
 
+    // 快速更換地點彈窗
+    openRoomPicker(e, groupIdx) {
+      if (e) { e.stopPropagation(); e.preventDefault(); }
+      const g = groups[groupIdx];
+      const pop = document.getElementById('schRoomPopover');
+      if (!g || !pop) return;
+
+      const currentRoom = String(g.room || '').trim();
+      const roomOpts = getAllRoomOptions();
+      const rows = [
+        { val: '', label: '未指定' },
+        ...roomOpts.map(r => ({ val: r, label: r }))
+      ];
+
+      pop.innerHTML = `
+        <div class="px-2.5 py-1 text-[10px] font-bold text-slate-400 border-b border-slate-100 truncate">
+          ${escapeHtml(g.name)} 換教室
+        </div>
+        <div class="max-h-56 overflow-y-auto py-0.5">
+          ${rows.map(opt => {
+            const active = opt.val === currentRoom;
+            const shortTag = opt.val ? `<span class="text-[10px] px-1 rounded bg-slate-100 text-slate-600 font-bold">${escapeHtml(shortRoom(opt.val))}</span>` : '';
+            return `<button type="button" onclick="SchApp.setGroupRoom(${groupIdx}, '${escapeHtml(opt.val).replace(/'/g, '&#39;')}')" class="w-full text-left px-2.5 py-1.5 hover:bg-indigo-50 flex items-center justify-between gap-1 ${active ? 'bg-indigo-50/80 text-indigo-700 font-bold' : 'text-slate-700'}">
+              <span class="truncate">${active ? '✓ ' : ''}${escapeHtml(opt.label)}</span>
+              ${shortTag}
+            </button>`;
+          }).join('')}
+        </div>
+      `;
+
+      pop.classList.remove('hidden');
+      const rect = e.currentTarget.getBoundingClientRect();
+      const popW = pop.offsetWidth || 144;
+      const popH = pop.offsetHeight || 220;
+      let left = rect.left;
+      let top = rect.bottom + 4;
+      if (left + popW > window.innerWidth - 8) left = window.innerWidth - popW - 8;
+      if (left < 8) left = 8;
+      if (top + popH > window.innerHeight - 8) top = Math.max(8, rect.top - popH - 4);
+      pop.style.left = `${left}px`;
+      pop.style.top = `${top}px`;
+    },
+
+    setGroupRoom(groupIdx, newRoom) {
+      const g = groups[groupIdx];
+      closeRoomPopover();
+      if (!g) return;
+      const cleaned = String(newRoom || '').trim();
+      if (String(g.room || '').trim() === cleaned) return;
+      pushUndo();
+      g.room = cleaned;
+      markDirty();
+      this.render();
+      showToast('success', '已更新地點', `${g.name} → ${cleaned || '未指定'}（已重算衝堂）`);
+    },
+
     togglePrintMenu(e) {
       if (e) e.stopPropagation();
+      closeRoomPopover();
       const menu = document.getElementById('schPrintMenu');
       if (menu) menu.classList.toggle('hidden');
     },
@@ -1602,6 +1993,92 @@
     closePrintMenu() {
       const menu = document.getElementById('schPrintMenu');
       if (menu) menu.classList.add('hidden');
+    },
+
+    // 點名表 / 教室日誌 列印設定小視窗
+    openSheetPrintModal(type) {
+      this.closePrintMenu();
+      activeSheetModalType = type === 'diary' ? 'diary' : 'check';
+      const modal = document.getElementById('schSheetPrintModal');
+      const titleEl = document.getElementById('schSheetModalTitle');
+      const singleSel = document.getElementById('schSheetSingleSelect');
+      const allLabel = document.getElementById('schSheetAllLabel');
+      if (!modal || !titleEl || !singleSel) return;
+
+      const keys = getOrderedTeacherSheetKeys();
+      if (!keys.length) {
+        showToast('info', '尚無教師排課資料', '');
+        return;
+      }
+
+      titleEl.textContent = activeSheetModalType === 'diary' ? '🖨️ 列印教室日誌' : '🖨️ 列印出缺席點名表';
+      if (allLabel) {
+        allLabel.textContent = `全部 ${keys.length} 份（常態教師＋支持性服務＋巡迴輔導）`;
+      }
+      singleSel.innerHTML = keys.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
+
+      const scopeRadios = modal.querySelectorAll('input[name="schSheetScope"]');
+      if (viewMode === 'teacher' && filterValue && keys.includes(filterValue)) {
+        singleSel.value = filterValue;
+        scopeRadios.forEach(r => { r.checked = (r.value === 'single'); });
+      } else {
+        singleSel.value = keys[0];
+        scopeRadios.forEach(r => { r.checked = (r.value === 'all6'); });
+      }
+
+      const dateRadios = modal.querySelectorAll('input[name="schSheetDateMode"]');
+      dateRadios.forEach(r => { r.checked = (r.value === 'blank'); });
+
+      this.onSheetScopeChange();
+      this.onSheetDateModeChange();
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    },
+
+    closeSheetPrintModal() {
+      const modal = document.getElementById('schSheetPrintModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    },
+
+    onSheetScopeChange() {
+      const scope = document.querySelector('input[name="schSheetScope"]:checked')?.value || 'all6';
+      const sel = document.getElementById('schSheetSingleSelect');
+      if (sel) sel.disabled = (scope !== 'single');
+    },
+
+    onSheetDateModeChange() {
+      const mode = document.querySelector('input[name="schSheetDateMode"]:checked')?.value || 'blank';
+      const dateInput = document.getElementById('schSheetStartDate');
+      if (dateInput) dateInput.disabled = (mode !== 'auto');
+    },
+
+    confirmSheetPrint() {
+      const scope = document.querySelector('input[name="schSheetScope"]:checked')?.value || 'all6';
+      const singleKey = document.getElementById('schSheetSingleSelect')?.value || '';
+      const dateMode = document.querySelector('input[name="schSheetDateMode"]:checked')?.value || 'blank';
+      const startDate = document.getElementById('schSheetStartDate')?.value || DEFAULT_START_DATE;
+
+      const allKeys = getOrderedTeacherSheetKeys();
+      const targets = (scope === 'single' && singleKey) ? [singleKey] : allKeys;
+      if (!targets.length) return showToast('info', '沒有可列印的對象', '');
+
+      const weeks = dateMode === 'auto' ? generate21Weeks(startDate) : [null];
+      const pages = targets.flatMap(t =>
+        weeks.map(w => activeSheetModalType === 'diary'
+          ? buildClassroomDiaryPageHtml(t, w)
+          : buildAttendanceCheckPageHtml(t, w))
+      ).join('');
+
+      const prefix = activeSheetModalType === 'diary' ? '115-1_教室日誌' : '115-1_出缺席點名表';
+      const scopeTxt = scope === 'single' ? singleKey : `全部${targets.length}份`;
+      const dateTxt = dateMode === 'auto' ? '_21週' : '_空白';
+      const docTitle = `${prefix}_${scopeTxt}${dateTxt}`;
+
+      this.closeSheetPrintModal();
+      triggerInPlacePrint(pages, docTitle);
     },
 
     runPrintAction(mode) {
@@ -1677,7 +2154,6 @@
             _codes: parseCodes(g.timeCode)
           }));
           versionCode = data.updatedAt || formatVersionNow('已同步');
-          // 若後端已在 getInitialData 夾帶 a5Base，順手先載入
           if (data.a5Base || data.baseTimetable) {
             a5State = normalizeA5Data(data.a5Base || data.baseTimetable);
           }
@@ -1688,7 +2164,6 @@
           this.refreshFilterOptions();
           this.render();
           showToast('success', '讀取完成', `共 ${groups.length} 個組別。`);
-          // 同步背景唯讀載入 A5 原班課表底圖（絕不影響主排課流程）
           if (a5State.status !== 'loaded') {
             this.loadA5Base(false);
           }
@@ -1730,10 +2205,12 @@
     },
 
     setView(mode) {
+      if (mode === 'room') mode = 'all';
       viewMode = mode;
       filterValue = '';
       selectedBlock = null;
-      ['all', 'teacher', 'room', 'class', 'student'].forEach(m => {
+      closeRoomPopover();
+      ['all', 'teacher', 'class', 'student'].forEach(m => {
         const el = document.getElementById('btnView_' + m);
         if (!el) return;
         el.className = (m === mode)
@@ -1789,12 +2266,7 @@
         return;
       }
 
-      let items = [];
-      if (viewMode === 'teacher') {
-        items = getOrderedTeacherSheetKeys();
-      } else {
-        items = [...new Set(groups.map(g => g.room).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
-      }
+      const items = getOrderedTeacherSheetKeys();
       if (!items.includes(filterValue)) filterValue = items[0] || '';
       sel.innerHTML = items.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
       sel.value = filterValue;
@@ -1867,8 +2339,8 @@
     printMasterAll(targetHl) {
       const title = '臺南市立新市國民中學 115學年度第一學期 異想教室總課表';
       const fileTitle = targetHl
-        ? `115-1異想教室總課表_醒目_${targetHl}`
-        : '115-1異想教室總課表';
+        ? `115-1_異想教室總課表_醒目_${targetHl}`
+        : '115-1_異想教室總課表';
       triggerInPlacePrint(buildMasterPrintPageHtml(title, targetHl || ''), fileTitle);
     },
 
@@ -1879,18 +2351,14 @@
       );
       if (!targets.length) return showToast('info', '尚無已排課教師可列印', '');
       const pages = targets.map(t => buildMasterPrintPageHtml(title, t)).join('');
-      triggerInPlacePrint(pages, '115-1異想教室總課表_所有教師醒目版');
+      triggerInPlacePrint(pages, '115-1_異想教室總課表_所有教師醒目版');
     },
 
     printCurrentView() {
       if (viewMode === 'all') return this.printMasterAll(highlightTarget);
       if (viewMode === 'teacher') {
         const key = filterValue || '未指定';
-        return triggerInPlacePrint(buildTeacherPrintPageHtml(key), `115-1異想教室教師課表_${key}`);
-      }
-      if (viewMode === 'room') {
-        const rm = filterValue || '未指定';
-        return triggerInPlacePrint(buildRoomPrintPageHtml(rm), `115-1異想教室教室課表_${rm}`);
+        return triggerInPlacePrint(buildTeacherPrintPageHtml(key), `115-1_教師課表_${key}`);
       }
       if (viewMode === 'class') {
         const cls = filterValue;
@@ -1909,14 +2377,14 @@
       const teacherKeys = getOrderedTeacherSheetKeys();
       if (!teacherKeys.length) return showToast('info', '尚無教師資料', '');
       const pages = teacherKeys.map(k => buildTeacherPrintPageHtml(k)).join('');
-      triggerInPlacePrint(pages, '115-1異想教室教師課表_全部教師');
+      triggerInPlacePrint(pages, '115-1_教師課表_全部教師');
     },
 
     printAllRooms() {
       const rooms = [...new Set(groups.map(g => g.room).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
       if (!rooms.length) return showToast('info', '尚無教室資料', '');
       const pages = rooms.map(r => buildRoomPrintPageHtml(r)).join('');
-      triggerInPlacePrint(pages, '115-1異想教室教室課表_全部教室');
+      triggerInPlacePrint(pages, '115-1_教室課表_全部教室');
     },
 
     printAllClasses() {
@@ -1941,7 +2409,8 @@
         ? (getAllStudentsCatalog().find(s => s.label === filterValue) || null)
         : null;
 
-      // 統計未排滿組別數（學生版時僅計該生相關組別）
+      renderScreenHeader(activeStudentObj);
+
       let unplacedCount = 0;
       groups.forEach(g => {
         if (viewMode === 'student' && activeStudentObj && !doesGroupIncludeStudent(g, activeStudentObj)) return;
@@ -1949,7 +2418,6 @@
         if (g._codes.length < target) unplacedCount++;
       });
 
-      // 更新頂部控制列按鈕狀態
       const btnCon = document.getElementById('btnToggleConflicts');
       if (btnCon) {
         btnCon.textContent = `⚠️ 衝堂 (${issues.length})`;
@@ -1974,7 +2442,7 @@
       }
       if (hintEl) {
         if (viewMode === 'class') {
-          hintEl.textContent = '班級排課通知單即時同步 A3 排課結果（唯讀預覽，點右上角列印）';
+          hintEl.textContent = '班級排課通知單即時同步 A3 排課（唯讀預覽）';
         } else if (selectedBlock && selectedBlock.code) {
           const sg = groups[selectedBlock.groupIdx];
           hintEl.textContent = `已選「${sg ? sg.name : ''}」→ 點目標節次移動，或點「移回未排」`;
@@ -1982,13 +2450,12 @@
           const sg = groups[selectedBlock.groupIdx];
           hintEl.textContent = `已選未排組別「${sg ? sg.name : ''}」→ 點課表節次排入`;
         } else if (viewMode === 'student') {
-          hintEl.textContent = '灰底為原班課表；可直接拖曳或點選抽離組別（同組學生同步連動）';
+          hintEl.textContent = '灰底為原班課表（1～8 節）；可直接拖曳或點選抽離組別';
         } else {
-          hintEl.textContent = '可拖曳卡片，或點卡片→點目標節次移動';
+          hintEl.textContent = '點卡片移動節次，點右側地點縮寫（如 C/M/E/L）快速換教室';
         }
       }
 
-      // 衝堂摘要列
       const badge = document.getElementById('conflictBadge');
       const panel = document.getElementById('conflictList');
       if (badge) {
@@ -2026,13 +2493,11 @@
           const placed = g._codes.length;
           if (placed >= target) return;
           const pal = teacherPalette(g.teacher);
-          const rm = resolveGroupLocationChar(g);
           const isHl = viewMode === 'all' && isGroupHighlighted(g, highlightTarget);
           const stuHtml = buildStudentRowsScreenHtml(g.students, '');
-          const chip = document.createElement('button');
-          chip.type = 'button';
+          const chip = document.createElement('div');
           const isSel = selectedBlock && selectedBlock.groupIdx === idx && selectedBlock.code === null;
-          chip.className = `w-full text-left p-2 rounded-lg border text-xs transition ${isHl ? 'sch-hl-screen shadow-sm' : pal.card} ` +
+          chip.className = `w-full text-left p-2 rounded-lg border text-xs cursor-pointer transition ${isHl ? 'sch-hl-screen shadow-sm' : pal.card} ` +
             (isSel ? 'ring-2 ring-indigo-600 bg-indigo-50 border-indigo-400' : 'hover:brightness-95');
           chip.innerHTML = `
             <div class="flex items-center justify-between gap-1">
@@ -2041,7 +2506,7 @@
                 <span class="font-bold text-slate-900 truncate">${escapeHtml(g.name)}(${escapeHtml(fullTeacher(g.teacher))})</span>
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                ${rm ? `<span class="text-[10px] font-bold px-1 rounded bg-white/80 border border-current/20">${escapeHtml(rm)}</span>` : ''}
+                ${buildClickableRoomBadge(idx, g)}
                 <span class="text-[10px] font-bold text-amber-800 bg-amber-100 px-1 rounded">${placed}/${target}</span>
               </div>
             </div>
@@ -2066,7 +2531,6 @@
         }
       }
 
-      // 主區域切換：班級版顯示 A4 公文預覽；其餘模式顯示互動排課表
       const tbody = document.getElementById('scheduleBody');
       if (!tbody) return;
       const scheduleTable = tbody.closest('table');
@@ -2101,11 +2565,8 @@
         }
       }
 
-      // 學生版支援顯示第 1～7 節互動格（若 A5 有第 8 節則附掛第 8 節唯讀原班列）
-      const activePeriods = (viewMode === 'student' && activeStudentObj && activeStudentObj.orig &&
-        ['18', '28', '38', '48', '58'].some(c => activeStudentObj.orig[c]))
-        ? PERIODS_8
-        : PERIODS;
+      // 學生版一律顯示第 1～8 節（補齊原班第 8 節輔導課）；總課表與教師版維持第 1～7 節
+      const activePeriods = (viewMode === 'student') ? PERIODS_8 : PERIODS;
 
       tbody.innerHTML = '';
       activePeriods.forEach(p => {
@@ -2122,8 +2583,8 @@
         for (let d = 1; d <= 5; d++) {
           const code = `${d}${p.id}`;
           const td = document.createElement('td');
-          const alignCls = (viewMode === 'teacher' || viewMode === 'room') ? 'align-middle' : 'align-top';
-          const baseBg = (viewMode === 'student') ? 'bg-slate-50/70' : 'bg-white';
+          const alignCls = (viewMode === 'teacher') ? 'align-middle' : 'align-top';
+          const baseBg = (viewMode === 'student') ? (isReadOnlyPeriod ? 'bg-slate-100/70' : 'bg-slate-50/70') : 'bg-white';
           td.className = `border border-slate-300 px-2 py-1.5 ${alignCls} h-24 transition-colors ` +
             (!isReadOnlyPeriod && selectedBlock ? 'hover:bg-indigo-50 cursor-pointer ' + baseBg : baseBg);
 
@@ -2147,7 +2608,7 @@
             };
           }
 
-          // 學生版：在格子底部墊入灰色唯讀「原班課表底圖」（原11～原58）
+          // 學生版：格子底部墊入灰色唯讀原班課表（原11～原58）
           if (viewMode === 'student' && activeStudentObj) {
             const origRaw = (activeStudentObj.orig && activeStudentObj.orig[code]) ? activeStudentObj.orig[code] : '';
             const parsedOrig = parseCourseDetail(origRaw);
@@ -2156,7 +2617,7 @@
             origBox.innerHTML = parsedOrig.subject
               ? `<div class="text-xs font-bold text-slate-600 leading-tight truncate">${escapeHtml(parsedOrig.subject)}</div>
                  <div class="text-[10px] text-slate-500 leading-tight truncate">${escapeHtml(parsedOrig.teacher || '　')}</div>`
-              : `<div class="text-[10px] text-slate-400 italic py-0.5">（原班無資料）</div>`;
+              : `<div class="text-[10px] text-slate-400 italic py-0.5">${isReadOnlyPeriod ? '（無第8節）' : '（原班無資料）'}</div>`;
             td.appendChild(origBox);
           }
 
@@ -2167,7 +2628,6 @@
             groups.forEach((g, idx) => {
               if (!g._codes.includes(code)) return;
               if (viewMode === 'teacher' && getTeacherSheetKey(g) !== filterValue) return;
-              if (viewMode === 'room' && g.room !== filterValue) return;
               if (viewMode === 'student' && (!activeStudentObj || !doesGroupIncludeStudent(g, activeStudentObj))) return;
 
               const isSel = selectedBlock && selectedBlock.groupIdx === idx && selectedBlock.code === code;
@@ -2183,29 +2643,22 @@
                 : (isHl ? 'sch-hl-screen shadow-sm ring-1 ring-yellow-400' : pal.card);
               block.className = `group relative rounded border px-2 py-1 text-xs cursor-move select-none transition ${colorCls} ${isSel ? 'ring-2 ring-indigo-600 shadow-sm' : ''}`;
 
-              if (viewMode === 'room') {
-                block.innerHTML = `
-                  <div class="text-center py-1 px-2">
-                    <div class="font-bold text-[15px] leading-snug truncate">${isConflict ? '⚠️' : ''}${escapeHtml(g.name)}</div>
-                    <div class="text-[13px] opacity-90 truncate mt-0.5">${escapeHtml(fullTeacher(g.teacher))}</div>
-                  </div>
-                `;
-              } else if (viewMode === 'teacher') {
+              if (viewMode === 'teacher') {
+                // 教師版：組別＋可點擊地點縮寫（未填顯示「未」）、巡迴輔導加註教師、學生直排置中
                 const stuVertHtml = buildStudentVerticalScreenHtml(g.students, code);
                 const isItSheet = (filterValue === ITINERANT_KEY);
                 block.innerHTML = `
                   <div class="text-center pr-3 pb-1 mb-1 border-b border-current/15">
-                    <div class="flex items-baseline justify-center gap-1 whitespace-nowrap">
+                    <div class="flex items-center justify-center gap-1 whitespace-nowrap">
                       <span class="font-bold text-[14.5px] leading-snug truncate">${isConflict ? '⚠️' : ''}${escapeHtml(g.name)}</span>
-                      ${rm ? `<span class="text-xs font-bold opacity-80 shrink-0">(${escapeHtml(rm)})</span>` : ''}
+                      ${buildClickableRoomBadge(idx, g)}
                     </div>
                     ${isItSheet ? `<div class="text-xs font-bold text-slate-700 leading-tight mt-0.5">（${escapeHtml(fullTeacher(g.teacher))}）</div>` : ''}
                   </div>
                   ${stuVertHtml ? `<div class="space-y-0.5">${stuVertHtml}</div>` : ''}
                 `;
               } else if (viewMode === 'student') {
-                // 學生版：疊在原班課表底圖上方的可拖曳抽離組別方塊
-                const peersCount = (g.students || []).length;
+                // 學生版：清爽可拖曳卡片（移除多餘的「同組 X 人」字樣）
                 block.innerHTML = `
                   <div class="flex items-center justify-between gap-1 pr-3.5">
                     <div class="flex items-center gap-1 min-w-0">
@@ -2214,12 +2667,10 @@
                     </div>
                     ${rm ? `<span class="text-[10px] font-bold px-1 rounded bg-white/90 border border-current/20 shrink-0">${escapeHtml(rm)}</span>` : ''}
                   </div>
-                  <div class="text-[11px] opacity-85 truncate mt-0.5 flex items-center justify-between gap-1">
-                    <span>${escapeHtml(fullTeacher(g.teacher))}</span>
-                    ${peersCount > 1 ? `<span class="text-[10px] opacity-75">同組${peersCount}人</span>` : ''}
-                  </div>
+                  <div class="text-[11px] opacity-85 truncate mt-0.5">${escapeHtml(fullTeacher(g.teacher))}</div>
                 `;
               } else {
+                // 總課表：色點＋組別(教師全名)＋可點擊地點縮寫（未填顯示「未」）；學生兩人一行置中留白
                 const stuHtml = buildStudentRowsScreenHtml(g.students, code);
                 block.innerHTML = `
                   <div class="flex items-center justify-between gap-1 pr-3.5">
@@ -2227,7 +2678,7 @@
                       <span class="w-2 h-2 rounded-full shrink-0 ${isConflict ? 'bg-rose-600' : pal.dot}"></span>
                       <span class="font-bold leading-tight truncate">${isConflict ? '⚠️' : ''}${escapeHtml(g.name)}(${escapeHtml(fullTeacher(g.teacher))})</span>
                     </div>
-                    ${rm ? `<span class="text-[10px] font-bold px-1 rounded bg-white/80 border border-current/20 shrink-0">${escapeHtml(rm)}</span>` : ''}
+                    ${buildClickableRoomBadge(idx, g)}
                   </div>
                   ${stuHtml ? `<div class="mt-0.5">${stuHtml}</div>` : ''}
                 `;
