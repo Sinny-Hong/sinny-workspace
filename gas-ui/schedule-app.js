@@ -62,13 +62,13 @@
     if (!room) return '';
     const r = String(room).trim();
     const upper = r.toUpperCase();
-    for (const ch of ['C', 'M', 'E', 'L']) {
-      if (upper.includes(ch)) return ch;
-    }
-    for (const ch of ['合', '校', '直']) {
+    const letterMatch = upper.match(/[A-Z]/);
+    if (letterMatch) return letterMatch[0];
+    for (const ch of ['合', '校', '直', '巡', '原']) {
       if (r.includes(ch)) return ch;
     }
-    return r.length > 1 ? r.slice(-1) : r;
+    const stripped = r.replace(/^異想/, '').replace(/教室$/, '').trim();
+    return stripped ? stripped.slice(0, 1) : r.slice(0, 1);
   }
 
   function escapeHtml(str) {
@@ -100,6 +100,14 @@
       }
     }
     return rows.join('');
+  }
+
+  function buildStudentVerticalScreenHtml(studentList) {
+    const list = (studentList || []).filter(Boolean);
+    if (!list.length) return '';
+    return list
+      .map(st => `<div class="whitespace-nowrap truncate text-xs leading-snug text-slate-800">${escapeHtml(st)}</div>`)
+      .join('');
   }
 
   function formatVersionNow(note) {
@@ -180,7 +188,7 @@
   }
 
   function injectEnhancedUI() {
-    // 1. 動態注入 A4 純淨列印樣式（含就地列印隱藏網頁 UI）
+    // 1. 動態注入 A4 純淨列印樣式（總課表與教師/教室版各自擁有獨立邊界與版面）
     if (!document.getElementById('schAppExtraStyle')) {
       const style = document.createElement('style');
       style.id = 'schAppExtraStyle';
@@ -203,7 +211,6 @@
           .sch-print-page {
             width: 210mm;
             height: 296mm;
-            padding: 4mm;
             overflow: hidden;
             box-sizing: border-box;
             display: flex;
@@ -212,6 +219,12 @@
             color: #000;
             page-break-after: always;
             break-after: page;
+          }
+          .sch-print-master {
+            padding: 4mm;
+          }
+          .sch-print-spacious {
+            padding: 10mm 12mm;
           }
           .sch-print-page:last-child {
             page-break-after: auto;
@@ -321,11 +334,19 @@
       `</div>`;
   }
 
+  function buildPrintStudentsVerticalHtml(studentList) {
+    const list = (studentList || []).filter(Boolean);
+    if (!list.length) return '';
+    return `<div style="display:flex;flex-direction:column;gap:1.5px;font-size:12.5px;line-height:1.38;color:#000;">` +
+      list.map(st => `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(st)}</div>`).join('') +
+      `</div>`;
+  }
+
+  // 1. 總課表（all）：極致緊湊單頁（padding: 4mm，兩人一行，動態列高死守 1 頁）
   function buildMasterPrintPageHtml(title) {
-    // 動態計算 7 節列高，總和精準鎖定 270mm（296mm - 8mm padding - 11mm 標題 - 7mm 表頭 = 270mm）
     const AVAILABLE_BODY_MM = 270;
     const rowWeights = PERIODS.map(p => {
-      let maxLines = 2; // 空節次保底權重
+      let maxLines = 2;
       for (let d = 1; d <= 5; d++) {
         const code = `${d}${p.id}`;
         const cellGroups = groups.filter(g => g._codes.includes(code));
@@ -346,8 +367,8 @@
     PERIODS.forEach((p, idx) => {
       const hMm = rowHeightsMm[idx].toFixed(2);
       let rowCells = `<td style="border:1px solid #000;text-align:center;vertical-align:middle;width:13mm;padding:1px;font-weight:bold;color:#000;">
-        <div style="font-size:10.5px;line-height:12px;">${p.label}</div>
-        <div style="font-size:8px;line-height:10px;font-weight:normal;">${p.time}</div>
+        <div style="font-size:10.5px;line-height:12px;white-space:nowrap;">${p.label}</div>
+        <div style="font-size:8px;line-height:10px;font-weight:normal;white-space:nowrap;">${p.time}</div>
       </td>`;
 
       for (let d = 1; d <= 5; d++) {
@@ -358,7 +379,7 @@
           const rm = shortRoom(g.room);
           const stuHtml = buildPrintStudentsGridHtml(g.students, 10, 11.5);
           return `<div style="${gIdx > 0 ? 'margin-top:2px;padding-top:1.5px;border-top:0.5px dotted #94a3b8;' : ''}">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:2px;font-size:10.5px;line-height:12px;font-weight:bold;color:#000;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:2px;font-size:10.5px;line-height:12px;font-weight:bold;color:#000;white-space:nowrap;">
               <span style="display:flex;align-items:center;gap:2.5px;min-width:0;overflow:hidden;">
                 <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${pal.printDot};flex-shrink:0;"></span>
                 <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(g.name)}(${escapeHtml(shortTeacher(g.teacher))})</span>
@@ -376,10 +397,10 @@
 
     const verText = versionCode || formatVersionNow('');
     return `
-      <div class="sch-print-page" style="font-family:'Microsoft JhengHei','Noto Sans TC',sans-serif;">
-        <div style="height:11mm;display:flex;align-items:flex-end;justify-content:space-between;padding-bottom:1.5mm;box-sizing:border-box;">
-          <div style="font-size:15px;font-weight:bold;line-height:1.1;color:#000;">${escapeHtml(title)}</div>
-          <div style="font-size:9.5px;color:#333;white-space:nowrap;">版本：${escapeHtml(verText)}</div>
+      <div class="sch-print-page sch-print-master" style="font-family:'Microsoft JhengHei','Noto Sans TC',sans-serif;">
+        <div style="height:10mm;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding-bottom:1.5mm;box-sizing:border-box;white-space:nowrap;">
+          <div style="font-size:15px;font-weight:bold;line-height:1.2;color:#000;white-space:nowrap;">${escapeHtml(title)}</div>
+          <div style="font-size:9.5px;line-height:1.2;color:#333;white-space:nowrap;">版本：${escapeHtml(verText)}</div>
         </div>
         <table style="width:100%;height:277mm;border-collapse:collapse;table-layout:fixed;border:1.5px solid #000;">
           <thead>
@@ -398,58 +419,77 @@
     `;
   }
 
-  function buildOfficialPrintPageHtml(title, targetMode, targetFilter) {
-    // 教師版 / 教室版：標楷體公文風，無底色、純黑粗框線、無卡片陰影
-    const rowHeightMm = (264 / PERIODS.length).toFixed(2);
+  // 2. 教師版（teacher）：寬鬆公文風（padding: 10mm 12mm，標題強制單行，學生直排一列一人，底部預留備註欄）
+  function buildTeacherPrintPageHtml(teacherName) {
+    const tName = teacherName || '未指定';
+    const teacherGroups = groups.filter(g => g.teacher === teacherName);
+    const totalPlacedPeriods = teacherGroups.reduce((sum, g) => sum + (g._codes ? g._codes.length : 0), 0);
+
+    // 可用總高度 276mm (296 - 20)：標題與資訊列 17.5mm + 表格表頭 8.5mm + 表格內容 227.5mm + 底部備註區 21mm (含間距) = 274.5mm
+    const AVAILABLE_BODY_MM = 227.5;
+    const rowWeights = PERIODS.map(p => {
+      let maxWeight = 4.2; // 寬鬆保底高度，確保單組 1~3 人時版面依然勻稱舒適
+      for (let d = 1; d <= 5; d++) {
+        const code = `${d}${p.id}`;
+        const cellGroups = teacherGroups.filter(g => g._codes.includes(code));
+        if (!cellGroups.length) continue;
+        let w = 0;
+        cellGroups.forEach(g => {
+          const stCount = (g.students || []).filter(Boolean).length;
+          w += 1.3 + stCount + 0.3;
+        });
+        if (w > maxWeight) maxWeight = w;
+      }
+      return maxWeight;
+    });
+    const totalWeight = rowWeights.reduce((a, b) => a + b, 0) || 1;
+    const rowHeightsMm = rowWeights.map(w => (w / totalWeight) * AVAILABLE_BODY_MM);
+
     let tbodyHtml = '';
-    PERIODS.forEach(p => {
-      let rowCells = `<td style="border:1px solid #000;text-align:center;vertical-align:middle;width:18mm;padding:2px;font-weight:bold;color:#000;">
-        <div style="font-size:12pt;line-height:1.2;">${p.label}</div>
-        <div style="font-size:8.5pt;line-height:1.1;font-weight:normal;">${p.time}</div>
+    PERIODS.forEach((p, idx) => {
+      const hMm = rowHeightsMm[idx].toFixed(2);
+      let rowCells = `<td style="border:1px solid #000;text-align:center;vertical-align:middle;width:19mm;padding:3px 2px;color:#000;">
+        <div style="font-size:13px;font-weight:bold;line-height:1.35;white-space:nowrap;">${p.label}</div>
+        <div style="font-size:9.5px;line-height:1.25;color:#222;white-space:nowrap;margin-top:1px;">${p.time}</div>
       </td>`;
 
       for (let d = 1; d <= 5; d++) {
         const code = `${d}${p.id}`;
-        const cellGroups = groups.filter(g => {
-          if (!g._codes.includes(code)) return false;
-          if (targetMode === 'teacher' && g.teacher !== targetFilter) return false;
-          if (targetMode === 'room' && g.room !== targetFilter) return false;
-          return true;
-        });
-
+        const cellGroups = teacherGroups.filter(g => g._codes.includes(code));
         const itemsHtml = cellGroups.map((g, gIdx) => {
-          if (targetMode === 'room') {
-            return `<div style="text-align:center;${gIdx > 0 ? 'margin-top:4px;padding-top:3px;border-top:0.5px dashed #666;' : ''}">
-              <div style="font-size:13pt;font-weight:bold;line-height:1.25;color:#000;">${escapeHtml(g.name)}</div>
-              <div style="font-size:11pt;line-height:1.2;color:#000;margin-top:2px;">${escapeHtml(g.teacher || '未定')}</div>
-            </div>`;
-          }
-          const rm = g.room ? `（${escapeHtml(g.room)}）` : '';
-          const stuHtml = buildPrintStudentsGridHtml(g.students, 11, 13.5);
-          return `<div style="${gIdx > 0 ? 'margin-top:4px;padding-top:3px;border-top:0.5px dashed #666;' : ''}">
-            <div style="font-size:12pt;font-weight:bold;line-height:1.25;color:#000;text-align:center;">
-              ${escapeHtml(g.name)}<span style="font-size:10pt;font-weight:normal;">${rm}</span>
+          const rm = shortRoom(g.room);
+          const stuHtml = buildPrintStudentsVerticalHtml(g.students);
+          return `<div style="${gIdx > 0 ? 'margin-top:5px;padding-top:4px;border-top:0.5px dashed #64748b;' : ''}">
+            <div style="display:flex;align-items:baseline;justify-content:space-between;gap:4px;white-space:nowrap;font-size:13px;font-weight:bold;line-height:1.35;color:#000;padding-bottom:2px;margin-bottom:2.5px;border-bottom:0.5px solid #cbd5e1;">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(g.name)}</span>
+              ${rm ? `<span style="font-size:12px;font-weight:bold;flex-shrink:0;">${escapeHtml(rm)}</span>` : ''}
             </div>
-            ${stuHtml ? `<div style="margin-top:2px;">${stuHtml}</div>` : ''}
+            ${stuHtml}
           </div>`;
         }).join('');
 
-        rowCells += `<td style="border:1px solid #000;vertical-align:middle;padding:3px 4px;overflow:hidden;">${itemsHtml}</td>`;
+        rowCells += `<td style="border:1px solid #000;vertical-align:top;padding:4px 6px;overflow:hidden;">${itemsHtml}</td>`;
       }
-      tbodyHtml += `<tr style="height:${rowHeightMm}mm;">${rowCells}</tr>`;
+      tbodyHtml += `<tr style="height:${hMm}mm;">${rowCells}</tr>`;
     });
 
     const verText = versionCode || formatVersionNow('');
+    const mainTitle = '臺南市立新市國民中學 115學年度第一學期 異想教室教師課表';
     return `
-      <div class="sch-print-page" style="font-family:'DFKai-SB','BiauKai','標楷體',serif;">
-        <div style="height:16mm;display:flex;flex-direction:column;justify-content:center;align-items:center;position:relative;">
-          <div style="font-size:17pt;font-weight:bold;line-height:1.2;color:#000;text-align:center;">${escapeHtml(title)}</div>
-          <div style="font-size:9pt;color:#000;position:absolute;right:0;bottom:1mm;">版本：${escapeHtml(verText)}</div>
+      <div class="sch-print-page sch-print-spacious" style="font-family:'Microsoft JhengHei','Noto Sans TC',sans-serif;">
+        <div style="height:17.5mm;display:flex;flex-direction:column;justify-content:space-between;padding-bottom:2mm;box-sizing:border-box;">
+          <div style="font-size:19px;font-weight:bold;line-height:1.3;text-align:center;white-space:nowrap;color:#000;letter-spacing:0.5px;">
+            ${escapeHtml(mainTitle)}
+          </div>
+          <div style="display:flex;align-items:baseline;justify-content:space-between;font-size:13px;line-height:1.35;color:#000;white-space:nowrap;">
+            <span>教師姓名：<b>${escapeHtml(tName)}</b>（共 ${totalPlacedPeriods} 節）</span>
+            <span style="font-size:11px;color:#333;">版本：${escapeHtml(verText)}</span>
+          </div>
         </div>
-        <table style="width:100%;height:272mm;border-collapse:collapse;table-layout:fixed;border:2px solid #000;">
+        <table style="width:100%;border-collapse:collapse;table-layout:fixed;border:1.5px solid #000;">
           <thead>
-            <tr style="height:8mm;font-size:12pt;font-weight:bold;color:#000;">
-              <th style="border:1px solid #000;width:18mm;padding:2px;">節次</th>
+            <tr style="height:8.5mm;font-size:13px;font-weight:bold;color:#000;">
+              <th style="border:1px solid #000;width:19mm;padding:2px;">節次</th>
               <th style="border:1px solid #000;padding:2px;">週一</th>
               <th style="border:1px solid #000;padding:2px;">週二</th>
               <th style="border:1px solid #000;padding:2px;">週三</th>
@@ -459,6 +499,71 @@
           </thead>
           <tbody>${tbodyHtml}</tbody>
         </table>
+        <div style="margin-top:2.5mm;height:18.5mm;border:1px solid #000;padding:2mm 3mm;box-sizing:border-box;font-size:12.5px;line-height:1.4;color:#000;">
+          <span style="font-weight:bold;">備註：</span>
+        </div>
+      </div>
+    `;
+  }
+
+  // 3. 教室版（room）：比照教師版寬鬆公文風（padding: 10mm 12mm，標題單行，僅組別與教師置中放大、無學生姓名，底部預留備註欄）
+  function buildRoomPrintPageHtml(roomName) {
+    const rName = roomName || '未指定';
+    const roomGroups = groups.filter(g => g.room === roomName);
+    const totalPlacedPeriods = roomGroups.reduce((sum, g) => sum + (g._codes ? g._codes.length : 0), 0);
+    const rowHeightMm = (227.5 / PERIODS.length).toFixed(2);
+
+    let tbodyHtml = '';
+    PERIODS.forEach(p => {
+      let rowCells = `<td style="border:1px solid #000;text-align:center;vertical-align:middle;width:19mm;padding:3px 2px;color:#000;">
+        <div style="font-size:13px;font-weight:bold;line-height:1.35;white-space:nowrap;">${p.label}</div>
+        <div style="font-size:9.5px;line-height:1.25;color:#222;white-space:nowrap;margin-top:1px;">${p.time}</div>
+      </td>`;
+
+      for (let d = 1; d <= 5; d++) {
+        const code = `${d}${p.id}`;
+        const cellGroups = roomGroups.filter(g => g._codes.includes(code));
+        const itemsHtml = cellGroups.map((g, gIdx) => `
+          <div style="text-align:center;${gIdx > 0 ? 'margin-top:6px;padding-top:5px;border-top:0.5px dashed #64748b;' : ''}">
+            <div style="font-size:15px;font-weight:bold;line-height:1.4;color:#000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(g.name)}</div>
+            <div style="font-size:13px;line-height:1.35;color:#111;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(g.teacher || '未定')}</div>
+          </div>
+        `).join('');
+
+        rowCells += `<td style="border:1px solid #000;vertical-align:middle;padding:4px 6px;overflow:hidden;">${itemsHtml}</td>`;
+      }
+      tbodyHtml += `<tr style="height:${rowHeightMm}mm;">${rowCells}</tr>`;
+    });
+
+    const verText = versionCode || formatVersionNow('');
+    const mainTitle = '臺南市立新市國民中學 115學年度第一學期 異想教室教室課表';
+    return `
+      <div class="sch-print-page sch-print-spacious" style="font-family:'Microsoft JhengHei','Noto Sans TC',sans-serif;">
+        <div style="height:17.5mm;display:flex;flex-direction:column;justify-content:space-between;padding-bottom:2mm;box-sizing:border-box;">
+          <div style="font-size:19px;font-weight:bold;line-height:1.3;text-align:center;white-space:nowrap;color:#000;letter-spacing:0.5px;">
+            ${escapeHtml(mainTitle)}
+          </div>
+          <div style="display:flex;align-items:baseline;justify-content:space-between;font-size:13px;line-height:1.35;color:#000;white-space:nowrap;">
+            <span>教室名稱：<b>${escapeHtml(rName)}</b>（共 ${totalPlacedPeriods} 節）</span>
+            <span style="font-size:11px;color:#333;">版本：${escapeHtml(verText)}</span>
+          </div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;table-layout:fixed;border:1.5px solid #000;">
+          <thead>
+            <tr style="height:8.5mm;font-size:13px;font-weight:bold;color:#000;">
+              <th style="border:1px solid #000;width:19mm;padding:2px;">節次</th>
+              <th style="border:1px solid #000;padding:2px;">週一</th>
+              <th style="border:1px solid #000;padding:2px;">週二</th>
+              <th style="border:1px solid #000;padding:2px;">週三</th>
+              <th style="border:1px solid #000;padding:2px;">週四</th>
+              <th style="border:1px solid #000;padding:2px;">週五</th>
+            </tr>
+          </thead>
+          <tbody>${tbodyHtml}</tbody>
+        </table>
+        <div style="margin-top:2.5mm;height:18.5mm;border:1px solid #000;padding:2mm 3mm;box-sizing:border-box;font-size:12.5px;line-height:1.4;color:#000;">
+          <span style="font-weight:bold;">備註：</span>
+        </div>
       </div>
     `;
   }
@@ -674,32 +779,24 @@
     printCurrentView() {
       if (viewMode === 'all') return this.printMasterAll();
       if (viewMode === 'teacher') {
-        const title = `臺南市立新市國民中學 115學年度第一學期 異想教室教師課表（${filterValue || '未指定'}）`;
-        return triggerInPlacePrint(buildOfficialPrintPageHtml(title, 'teacher', filterValue));
+        return triggerInPlacePrint(buildTeacherPrintPageHtml(filterValue));
       }
       if (viewMode === 'room') {
-        const title = `臺南市立新市國民中學 115學年度第一學期 異想教室教室課表（${filterValue || '未指定'}）`;
-        return triggerInPlacePrint(buildOfficialPrintPageHtml(title, 'room', filterValue));
+        return triggerInPlacePrint(buildRoomPrintPageHtml(filterValue));
       }
     },
 
     printAllTeachers() {
       const teachers = [...new Set(groups.map(g => g.teacher).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
       if (!teachers.length) return showToast('info', '尚無教師資料', '');
-      const pages = teachers.map(t => {
-        const title = `臺南市立新市國民中學 115學年度第一學期 異想教室教師課表（${t}）`;
-        return buildOfficialPrintPageHtml(title, 'teacher', t);
-      }).join('');
+      const pages = teachers.map(t => buildTeacherPrintPageHtml(t)).join('');
       triggerInPlacePrint(pages);
     },
 
     printAllRooms() {
       const rooms = [...new Set(groups.map(g => g.room).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
       if (!rooms.length) return showToast('info', '尚無教室資料', '');
-      const pages = rooms.map(r => {
-        const title = `臺南市立新市國民中學 115學年度第一學期 異想教室教室課表（${r}）`;
-        return buildOfficialPrintPageHtml(title, 'room', r);
-      }).join('');
+      const pages = rooms.map(r => buildRoomPrintPageHtml(r)).join('');
       triggerInPlacePrint(pages);
     },
 
@@ -874,18 +971,28 @@
             block.className = `group relative rounded border px-1.5 py-1 text-xs cursor-move select-none transition ${isConflict ? 'bg-rose-100 border-rose-500 text-rose-900 ring-1 ring-rose-400' : pal.card} ${isSel ? 'ring-2 ring-indigo-600 shadow-sm' : ''}`;
 
             if (viewMode === 'room') {
-              // 教室版：不顯示學生姓名，僅顯示組別名稱與教師姓名
+              // 教室版：不顯示學生姓名，僅置中顯示組別名稱與教師姓名
               block.innerHTML = `
-                <div class="flex items-center justify-between gap-1 pr-4">
+                <div class="text-center py-1 px-2">
+                  <div class="font-bold text-sm leading-snug truncate">${isConflict ? '⚠️' : ''}${escapeHtml(g.name)}</div>
+                  <div class="text-xs opacity-90 truncate mt-0.5">${escapeHtml(g.teacher || '未定')}</div>
+                </div>
+              `;
+            } else if (viewMode === 'teacher') {
+              // 教師版：第一行組別名稱＋單字地點（同一行不亂斷行），下方學生一直排（一列一人）
+              const stuVertHtml = buildStudentVerticalScreenHtml(g.students);
+              block.innerHTML = `
+                <div class="flex items-center justify-between gap-1.5 pr-4 pb-1 mb-1 border-b border-current/15 whitespace-nowrap">
                   <div class="flex items-center gap-1 min-w-0">
                     <span class="w-2 h-2 rounded-full shrink-0 ${isConflict ? 'bg-rose-600' : pal.dot}"></span>
-                    <span class="font-bold leading-tight truncate">${isConflict ? '⚠️' : ''}${escapeHtml(g.name)}</span>
+                    <span class="font-bold text-[13px] leading-snug truncate">${isConflict ? '⚠️' : ''}${escapeHtml(g.name)}</span>
                   </div>
+                  ${rm ? `<span class="text-[11px] font-bold px-1 rounded bg-white/85 border border-current/20 shrink-0">${escapeHtml(rm)}</span>` : ''}
                 </div>
-                <div class="text-[11px] opacity-85 truncate mt-0.5">${escapeHtml(g.teacher || '未定')}</div>
+                ${stuVertHtml ? `<div class="space-y-0.5">${stuVertHtml}</div>` : ''}
               `;
             } else {
-              // 總課表 / 教師版：第 1 行色點+組別(老師簡稱)+單字地點；第 2 行起學生兩人一行
+              // 總課表：第 1 行色點+組別(老師簡稱)+單字地點；第 2 行起學生兩人一行緊湊排列
               const stuHtml = buildStudentRowsHtml(g.students, false);
               block.innerHTML = `
                 <div class="flex items-center justify-between gap-1 pr-4">
