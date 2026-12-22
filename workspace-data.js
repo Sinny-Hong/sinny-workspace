@@ -8,7 +8,8 @@ window.WORKSPACE_CATEGORIES = [
 
 // 不在 works/ 裡的作品（外部網站、試算表、心評工具）寫在這裡。
 window.WORKSPACE_LINKS = [
-  { id: "assessment", title: "心評測驗評分換算", category: "admin", url: "assessment-library.html", description: "識字量、聽覺理解、閱讀推理、數學計算、社會適應、SBASC", status: "", displayMode: "newtab" }
+  { id: "assessment", title: "心評測驗評分換算", category: "admin", url: "assessment-library.html", description: "識字量、聽覺理解、閱讀推理、數學計算、社會適應、SBASC", status: "", displayMode: "newtab" },
+  { id: "grouping-115", title: "115 異想教室分組與需求系統", category: "development", url: "https://script.google.com/macros/s/AKfycbwSMd-CACNa00Xwp0lPYNYY5jV6GHB9q0hSvbQf5N5dla5vI3iKpddVC-3d3fkgi0om6Q/exec", description: "GAS 試算表連線版（A2 需求勾選、A3 組別表、分組配對與 A4 輸出）", status: "GAS", displayMode: "newtab" }
 ];
 
 // 選填：依「檔名」補充名稱與說明，搬資料夾不受影響。沒寫的作品用網頁標題。
@@ -22,8 +23,7 @@ window.WORKSPACE_INFO = {
   "map.html": { title: "台灣 3D 立體紙地圖" },
   "ssjhs-campus-3d.html": { title: "新市國中 3D 互動校園導覽圖" },
   "ssjhs-58.html": { title: "第58屆校慶運動會｜班級＆檢錄查詢系統", description: "賽程時間表、班級選手、檢錄單、工作職掌" },
-  "christmas-tree-3d.html": { title: "Merry Christmas｜3D 互動聖誕樹", description: "發光粒子與螺旋光帶、自由掛飾品與音樂盒" },
-  "grouping.html": { title: "115 異想教室分組與需求系統", description: "GAS 薄殼版（A2 需求勾選、A3 組別表、分組配對與 A4 輸出）" }
+  "christmas-tree-3d.html": { title: "Merry Christmas｜3D 互動聖誕樹", description: "發光粒子與螺旋光帶、自由掛飾品與音樂盒" }
 };
 
 // 備援清單：第一次開啟就查不到 GitHub 時使用。
@@ -32,7 +32,6 @@ window.WORKSPACE_FALLBACK = [
   "works/development/motion-wall.html",
   "works/development/sinny-test.html",
   "works/development/malaysia-trip.html",
-  "works/development/grouping.html",
   "works/admin/ssjhs-58.html",
   "works/teaching/where_is_the_cat_index.html",
   "works/teaching/where_is_the_cat_v2.html",
