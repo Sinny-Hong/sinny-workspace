@@ -49,14 +49,15 @@
   let activeSheetModalType = 'check'; // 'check' | 'diary'
   let localSnapshots = []; // 當次操作存檔的時間方案快照（方便快速切換比對）
 
-  // A5 原班課表底圖（唯讀）
-  let a5State = {
+  // A4 原班課表底圖（唯讀，支援「一班一列」或「一生一列」格式）
+  let a4State = {
     status: 'idle',
     errorMsg: '',
     version: '',
     specialTeamText: '',
     contactInfoText: '',
     groupsDict: {},
+    classes: {}, // { '102': { class: '102', tutor: '...', orig: { '11': '...', ... } } }
     students: []
   };
 
@@ -170,7 +171,7 @@
   function resolveGroupLocationChar(g) {
     if (!g) return '';
     if (g.room) return shortRoom(g.room);
-    const dict = a5State.groupsDict || {};
+    const dict = a4State.groupsDict || {};
     const entries = dict[String(g.name || '').trim()] || [];
     if (entries.length && entries[0].location) return shortRoom(entries[0].location);
     return '';
@@ -182,7 +183,7 @@
       const r = String(g.room || '').trim();
       if (r) set.add(r);
     });
-    Object.values(a5State.groupsDict || {}).flat().forEach(entry => {
+    Object.values(a4State.groupsDict || {}).flat().forEach(entry => {
       const r = String((entry && entry.location) || '').trim();
       if (r) set.add(r);
     });
@@ -228,7 +229,7 @@
     return `${date.getUTCMonth() + 1}/${date.getUTCDate()}`;
   }
 
-  // ---- A5 原班課表解析與比對工具 ----
+  // ---- A4 原班課表解析與比對工具（相容「一班一列」與「一生一列」格式） ----
   function normalizeClassCode(cls) {
     return String(cls || '').trim().replace(/班$/, '');
   }
@@ -245,7 +246,30 @@
     return { cls: '', name: clean, label: clean };
   }
 
-  function normalizeA5Data(raw) {
+  function extractOrigSlots(item) {
+    const orig = {};
+    if (!item || typeof item !== 'object') return orig;
+    if (item.orig && typeof item.orig === 'object') {
+      Object.entries(item.orig).forEach(([k, v]) => {
+        const code = String(k).replace(/^原/, '').trim();
+        if (/^[1-5][1-8]$/.test(code) && String(v || '').trim()) {
+          orig[code] = String(v).trim();
+        }
+      });
+    }
+    for (let d = 1; d <= 5; d++) {
+      for (let p = 1; p <= 8; p++) {
+        const code = `${d}${p}`;
+        if (!orig[code]) {
+          const val = item[`原${code}`] || item[code] || '';
+          if (String(val).trim()) orig[code] = String(val).trim();
+        }
+      }
+    }
+    return orig;
+  }
+
+  function normalizeA4Data(raw) {
     const emptyState = {
       status: 'empty',
       errorMsg: '',
@@ -253,56 +277,93 @@
       specialTeamText: '',
       contactInfoText: '',
       groupsDict: {},
+      classes: {},
       students: []
     };
     if (!raw) return emptyState;
 
-    const rawList = Array.isArray(raw) ? raw : (raw.students || raw.rows || raw.data || []);
+    const classes = {};
     const students = [];
 
+    // 1. 支援 raw.classes 物件或陣列（一班一列）
+    if (!Array.isArray(raw) && raw.classes) {
+      if (Array.isArray(raw.classes)) {
+        raw.classes.forEach(item => {
+          const cls = normalizeClassCode(item.class || item.className || item['班級'] || '');
+          if (!cls) return;
+          classes[cls] = {
+            class: cls,
+            tutor: String(item.tutor || item.homeroomTeacher || item['導師'] || '').trim(),
+            orig: extractOrigSlots(item)
+          };
+        });
+      } else if (typeof raw.classes === 'object') {
+        Object.entries(raw.classes).forEach(([k, item]) => {
+          const cls = normalizeClassCode((item && (item.class || item.className || item['班級'])) || k);
+          if (!cls) return;
+          const orig = (item && item.orig) ? extractOrigSlots(item) : extractOrigSlots(item);
+          classes[cls] = {
+            class: cls,
+            tutor: String((item && (item.tutor || item.homeroomTeacher || item['導師'])) || '').trim(),
+            orig
+          };
+        });
+      }
+    }
+
+    // 2. 支援陣列列資料（可能是「一班一列」或「一生一列」）
+    const rawList = Array.isArray(raw) ? raw : (raw.students || raw.rows || raw.data || []);
     (rawList || []).forEach(item => {
       if (!item || typeof item !== 'object') return;
       const cls = normalizeClassCode(item.class || item.className || item['班級'] || (item._resolved_info && item._resolved_info.class) || '');
       const name = String(item.name || item.studentName || item['姓名'] || (item._resolved_info && item._resolved_info.name) || '').trim();
-      if (!name || name === '姓名') return;
       const tutor = String(item.tutor || item.homeroomTeacher || item['導師'] || (item._resolved_info && item._resolved_info.tutor) || '').trim();
       const counselor = String(item.counselor || item.caseTeacher || item['輔導教師'] || item['個管'] || (item._resolved_info && item._resolved_info.counselor) || '').trim();
-      const orig = {};
+      const orig = extractOrigSlots(item);
 
-      if (item.orig && typeof item.orig === 'object') {
-        Object.entries(item.orig).forEach(([k, v]) => {
-          const code = String(k).replace(/^原/, '').trim();
-          if (/^[1-5][1-8]$/.test(code) && String(v || '').trim()) {
-            orig[code] = String(v).trim();
-          }
-        });
-      }
-      for (let d = 1; d <= 5; d++) {
-        for (let p = 1; p <= 8; p++) {
-          const code = `${d}${p}`;
-          if (!orig[code]) {
-            const val = item[`原${code}`] || item[code] || '';
-            if (String(val).trim()) orig[code] = String(val).trim();
-          }
+      if (cls && (Object.keys(orig).length > 0 || tutor)) {
+        if (!classes[cls] || Object.keys(orig).length > Object.keys(classes[cls].orig || {}).length) {
+          classes[cls] = {
+            class: cls,
+            tutor: tutor || (classes[cls] && classes[cls].tutor) || '',
+            orig: Object.keys(orig).length ? orig : ((classes[cls] && classes[cls].orig) || {})
+          };
+        } else if (tutor && !classes[cls].tutor) {
+          classes[cls].tutor = tutor;
         }
       }
 
-      const label = String(item.label || `${cls}${name}`).replace(/\s+/g, '').trim();
-      students.push({ class: cls, name, label, tutor, counselor, orig });
+      if (name && name !== '姓名') {
+        const label = String(item.label || `${cls}${name}`).replace(/\s+/g, '').trim();
+        students.push({ class: cls, name, label, tutor, counselor, orig });
+      }
+    });
+
+    // 若學生沒有獨立 orig/tutor，從對應班級補上
+    students.forEach(s => {
+      const cObj = s.class ? classes[s.class] : null;
+      if (cObj) {
+        if (!s.tutor && cObj.tutor) s.tutor = cObj.tutor;
+        if (!Object.keys(s.orig || {}).length && Object.keys(cObj.orig || {}).length) {
+          s.orig = { ...cObj.orig };
+        }
+      }
     });
 
     const version = String((!Array.isArray(raw) && (raw.version || raw.versionString || raw.versionCode || raw['版本代號'])) || '').trim();
     const specialTeamText = String((!Array.isArray(raw) && (raw.specialTeamText || raw.specialTeam || raw['專團'])) || '').trim();
     const contactInfoText = String((!Array.isArray(raw) && (raw.contactInfoText || raw.contactInfo || raw['聯絡資訊'])) || '').trim();
     const groupsDict = (!Array.isArray(raw) && (raw.groupsDict || raw.specialEdGroupsDict)) || {};
+    const hasData = students.length > 0 || Object.keys(classes).length > 0;
 
     return {
-      status: students.length ? 'loaded' : 'empty',
+      status: hasData ? 'loaded' : 'empty',
       errorMsg: '',
       version,
       specialTeamText,
       contactInfoText,
       groupsDict,
+      classes,
       students
     };
   }
@@ -325,70 +386,51 @@
     return { subject: s, teacher: '' };
   }
 
-  function shortOrigSubject(subject) {
-    const s = String(subject || '').trim();
-    if (!s) return '';
-    if (s.includes('國文') || s === '國語') return '國';
-    if (s.includes('英語') || s.includes('英文')) return '英';
-    if (s.includes('數學')) return '數';
-    if (s.includes('歷史')) return '歷';
-    if (s.includes('地理')) return '地';
-    if (s.includes('公民')) return '公';
-    if (s.includes('社會')) return '社';
-    if (s.includes('理化')) return '理';
-    if (s.includes('生物')) return '生';
-    if (s.includes('地科') || s.includes('地球')) return '地科';
-    if (s.includes('自然')) return '自';
-    if (s.includes('體育')) return '體';
-    if (s.includes('健體') || s.includes('健康')) return '健';
-    if (s.includes('音樂')) return '音';
-    if (s.includes('視覺') || s.includes('美術')) return '美';
-    if (s.includes('表演')) return '表';
-    if (s.includes('童軍')) return '童';
-    if (s.includes('家政')) return '家';
-    if (s.includes('輔導')) return '輔';
-    if (s.includes('綜合')) return '綜';
-    if (s.includes('班會')) return '班';
-    if (s.includes('社團')) return '團';
-    if (s.includes('資訊') || s.includes('科技') || s.includes('生科')) return '科';
-    if (s.includes('本土') || s.includes('閩南') || s.includes('母語')) return '本';
-    if (s.includes('彈性')) return '彈';
-    return Array.from(s).slice(0, 2).join('');
-  }
-
-  function findA5StudentByLabel(label) {
-    if (!label || !a5State.students.length) return null;
+  function findA4StudentByLabel(label) {
+    if (!label || !a4State.students.length) return null;
     const clean = String(label).replace(/\s+/g, '').trim();
-    let hit = a5State.students.find(s => s.label === clean || `${s.class}${s.name}` === clean);
+    let hit = a4State.students.find(s => s.label === clean || `${s.class}${s.name}` === clean);
     if (hit) return hit;
     const parsed = parseStudentLabelFallback(clean);
     if (parsed.cls && parsed.name) {
-      hit = a5State.students.find(s => s.class === parsed.cls && s.name === parsed.name);
+      hit = a4State.students.find(s => s.class === parsed.cls && s.name === parsed.name);
       if (hit) return hit;
     }
-    const byName = a5State.students.filter(s => s.name === (parsed.name || clean));
+    const byName = a4State.students.filter(s => s.name === (parsed.name || clean));
     return byName.length === 1 ? byName[0] : null;
+  }
+
+  function getA4ClassOrig(cls) {
+    const c = normalizeClassCode(cls);
+    if (!c) return null;
+    return a4State.classes[c] || null;
   }
 
   function getAllStudentsCatalog() {
     const map = new Map();
-    a5State.students.forEach(s => {
+    a4State.students.forEach(s => {
       const key = s.label || `${s.class}${s.name}`;
-      map.set(key, s);
+      const cObj = getA4ClassOrig(s.class);
+      map.set(key, {
+        ...s,
+        tutor: s.tutor || (cObj && cObj.tutor) || '',
+        orig: Object.keys(s.orig || {}).length ? s.orig : ((cObj && cObj.orig) || {})
+      });
     });
     groups.forEach(g => {
       (g.students || []).forEach(lbl => {
         const clean = String(lbl || '').replace(/\s+/g, '').trim();
         if (!clean) return;
-        if (findA5StudentByLabel(clean) || map.has(clean)) return;
+        if (findA4StudentByLabel(clean) || map.has(clean)) return;
         const p = parseStudentLabelFallback(clean);
+        const cObj = getA4ClassOrig(p.cls);
         map.set(p.label, {
           class: p.cls,
           name: p.name,
           label: p.label,
-          tutor: '',
+          tutor: (cObj && cObj.tutor) || '',
           counselor: '',
-          orig: {}
+          orig: (cObj && cObj.orig) ? { ...cObj.orig } : {}
         });
       });
     });
@@ -422,9 +464,15 @@
 
   function getStudentOrigSubjectFull(label, code) {
     if (!code) return '';
-    const stu = findA5StudentByLabel(label);
-    if (!stu || !stu.orig || !stu.orig[code]) return '';
-    const parsed = parseCourseDetail(stu.orig[code]);
+    const stu = findA4StudentByLabel(label);
+    let rawCourse = (stu && stu.orig && stu.orig[code]) ? stu.orig[code] : '';
+    if (!rawCourse) {
+      const parsedStu = parseStudentLabelFallback(label);
+      const cObj = getA4ClassOrig(parsedStu.cls);
+      if (cObj && cObj.orig && cObj.orig[code]) rawCourse = cObj.orig[code];
+    }
+    if (!rawCourse) return '';
+    const parsed = parseCourseDetail(rawCourse);
     return parsed.subject || '';
   }
 
@@ -939,7 +987,7 @@
       document.head.appendChild(style);
     }
 
-    // 2. 在主課表上方建立「A5 狀態提醒列」、「螢幕正式表頭」與「班級版公文預覽」容器
+    // 2. 在主課表上方建立「A4 狀態提醒列」、「螢幕正式表頭」與「班級版公文預覽」容器
     const scheduleBody = document.getElementById('scheduleBody');
     const scheduleTable = scheduleBody ? scheduleBody.closest('table') : null;
     if (scheduleTable) {
@@ -949,9 +997,9 @@
         ths[0].style.width = '8%';
         for (let i = 1; i <= 5; i++) ths[i].style.width = '18.4%';
       }
-      if (!document.getElementById('schA5NoticeBar')) {
+      if (!document.getElementById('schA4NoticeBar')) {
         const notice = document.createElement('div');
-        notice.id = 'schA5NoticeBar';
+        notice.id = 'schA4NoticeBar';
         notice.className = 'no-print hidden mb-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 flex items-center justify-between gap-2';
         scheduleTable.parentElement.insertBefore(notice, scheduleTable);
       }
@@ -1228,23 +1276,23 @@
     }
   }
 
-  function renderA5NoticeBar() {
-    const bar = document.getElementById('schA5NoticeBar');
+  function renderA4NoticeBar() {
+    const bar = document.getElementById('schA4NoticeBar');
     if (!bar) return;
-    const needsA5 = (viewMode === 'class' || viewMode === 'student' || showOrigSubjectHint);
-    if (!needsA5 || a5State.status === 'loaded') {
+    const needsA4 = (viewMode === 'class' || viewMode === 'student' || showOrigSubjectHint);
+    if (!needsA4 || a4State.status === 'loaded') {
       bar.classList.add('hidden');
       return;
     }
     bar.classList.remove('hidden');
-    if (a5State.status === 'loading') {
-      bar.innerHTML = `<span>⏳ 正在讀取 A5 原班課表底圖...</span>`;
-    } else if (a5State.status === 'error') {
-      bar.innerHTML = `<span>⚠️ 尚未接通 A5 原班課表（${escapeHtml(a5State.errorMsg || 'Code.gs 尚未新增 getA5BaseTimetable()')}），目前僅顯示特教抽離課程；不影響 A3 排課與儲存。</span>
-        <button type="button" onclick="SchApp.loadA5Base(true)" class="px-2 py-0.5 rounded bg-amber-200 hover:bg-amber-300 text-amber-900 font-bold shrink-0">重試讀取 A5</button>`;
+    if (a4State.status === 'loading') {
+      bar.innerHTML = `<span>⏳ 正在讀取 A4 原班課表底圖...</span>`;
+    } else if (a4State.status === 'error') {
+      bar.innerHTML = `<span>⚠️ 尚未接通 A4 原班課表（${escapeHtml(a4State.errorMsg || 'Code.gs 尚未新增 getA4BaseTimetable()')}），目前僅顯示特教抽離課程；不影響 A3 排課與存檔。</span>
+        <button type="button" onclick="SchApp.loadA4Base(true)" class="px-2 py-0.5 rounded bg-amber-200 hover:bg-amber-300 text-amber-900 font-bold shrink-0">重試讀取 A4</button>`;
     } else {
-      bar.innerHTML = `<span>ℹ️ A5 分頁目前暫無原班課表資料（原11～原58），目前僅顯示特教抽離課程。</span>
-        <button type="button" onclick="SchApp.loadA5Base(true)" class="px-2 py-0.5 rounded bg-amber-200 hover:bg-amber-300 text-amber-900 font-bold shrink-0">重新讀取 A5</button>`;
+      bar.innerHTML = `<span>ℹ️ A4 分頁目前暫無原班課表資料（原11～原58），目前僅顯示特教抽離課程。</span>
+        <button type="button" onclick="SchApp.loadA4Base(true)" class="px-2 py-0.5 rounded bg-amber-200 hover:bg-amber-300 text-amber-900 font-bold shrink-0">重新讀取 A4</button>`;
     }
   }
 
@@ -1257,7 +1305,7 @@
       return;
     }
     el.classList.remove('hidden');
-    const verText = a5State.version || versionCode || formatVersionNow('');
+    const verText = a4State.version || versionCode || formatVersionNow('');
 
     if (viewMode === 'all') {
       const hlBadge = highlightTarget
@@ -1304,8 +1352,8 @@
   }
 
   function buildOfficialFooterHtml() {
-    const ver = a5State.version || versionCode || formatVersionNow('');
-    const lines = [a5State.specialTeamText, a5State.contactInfoText].filter(Boolean);
+    const ver = a4State.version || versionCode || formatVersionNow('');
+    const lines = [a4State.specialTeamText, a4State.contactInfoText].filter(Boolean);
     return `
       <div class="sch-doc-footer">
         <div class="sch-footer-ver">版本代號：${escapeHtml(ver)}</div>
@@ -1399,7 +1447,7 @@
       tbodyHtml += `<tr style="height:${hMm}mm;">${rowCells}</tr>`;
     });
 
-    const verText = a5State.version || versionCode || formatVersionNow('');
+    const verText = a4State.version || versionCode || formatVersionNow('');
     const hlBadge = activeHighlight
       ? `<span class="sch-hl-print" style="background-color:#fff7ae !important;border:1px solid #ca8a04;border-radius:3px;padding:0.5px 6px;margin-left:8px;font-size:12px;font-weight:bold;color:#000;">醒目：${escapeHtml(activeHighlight)}</span>`
       : '';
@@ -1475,7 +1523,7 @@
       tbodyHtml += `<tr style="height:${rowHeightMm}mm;">${rowCells}</tr>`;
     });
 
-    const verText = a5State.version || versionCode || formatVersionNow('');
+    const verText = a4State.version || versionCode || formatVersionNow('');
     const mainTitle = '臺南市立新市國民中學 115學年度第一學期 異想教室教師課表';
     return `
       <div class="sch-print-page sch-print-spacious" style="font-family:'Microsoft JhengHei','Noto Sans TC',sans-serif;">
@@ -1534,7 +1582,7 @@
       tbodyHtml += `<tr style="height:${rowHeightMm}mm;">${rowCells}</tr>`;
     });
 
-    const verText = a5State.version || versionCode || formatVersionNow('');
+    const verText = a4State.version || versionCode || formatVersionNow('');
     const mainTitle = '臺南市立新市國民中學 115學年度第一學期 異想教室教室課表';
     return `
       <div class="sch-print-page sch-print-spacious" style="font-family:'Microsoft JhengHei','Noto Sans TC',sans-serif;">
@@ -1706,14 +1754,12 @@
     const allStudents = getAllStudentsCatalog();
     const classStudents = allStudents.filter(s => normalizeClassCode(s.class) === cls);
 
-    const tutorName = (classStudents.find(s => s.tutor) || {}).tutor || '未填寫';
+    const a4Cls = getA4ClassOrig(cls);
+    const tutorName = (a4Cls && a4Cls.tutor) || (classStudents.find(s => s.tutor) || {}).tutor || '未填寫';
     const studentNamesStr = classStudents.map(s => s.name).filter(Boolean).join(' ');
     const displayClassName = formatClassLabel(cls) || '未指定班級';
 
-    let origSource = null;
-    if (cls === '303') {
-      origSource = allStudents.find(s => normalizeClassCode(s.class) === '903' && s.orig && Object.keys(s.orig).length > 0);
-    }
+    let origSource = (a4Cls && a4Cls.orig && Object.keys(a4Cls.orig).length > 0) ? a4Cls : null;
     if (!origSource) {
       origSource = classStudents.find(s => s.orig && Object.keys(s.orig).length > 0) || classStudents[0] || null;
     }
@@ -1971,8 +2017,8 @@
 
     toggleOrigSubjectHint(checked) {
       showOrigSubjectHint = Boolean(checked);
-      if (showOrigSubjectHint && a5State.status !== 'loaded') {
-        showToast('info', '尚未載入 A5 原班課表', '請確認 Code.gs 已補上 getA5BaseTimetable() 並更新部署。');
+      if (showOrigSubjectHint && a4State.status !== 'loaded') {
+        showToast('info', '尚未載入 A4 原班課表', '請確認 Code.gs 已補上 getA4BaseTimetable() 並更新部署。');
       }
       this.render();
     },
@@ -2274,46 +2320,53 @@
       showToast('info', '已返回上一步', '');
     },
 
-    loadA5Base(showFeedback) {
+    loadA4Base(showFeedback) {
       if (!window.google || !google.script || !google.script.run) {
-        a5State = { ...a5State, status: 'error', errorMsg: '非 GAS 連線環境' };
-        renderA5NoticeBar();
+        a4State = { ...a4State, status: 'error', errorMsg: '非 GAS 連線環境' };
+        renderA4NoticeBar();
         return;
       }
-      a5State.status = 'loading';
-      renderA5NoticeBar();
-      try {
-        google.script.run
-          .withSuccessHandler(raw => {
-            a5State = normalizeA5Data(raw);
-            if (a5State.version && !versionCode) versionCode = a5State.version;
-            if (viewMode === 'class' || viewMode === 'student') this.refreshFilterOptions();
-            this.render();
-            if (showFeedback) {
-              if (a5State.status === 'loaded') {
-                showToast('success', 'A5 底圖已同步', `已載入 ${a5State.students.length} 位學生原班課表。`);
-              } else {
-                showToast('info', 'A5 暫無資料', '已連線，但未讀取到原班課表學生列。');
-              }
-            }
-          })
-          .withFailureHandler(err => {
-            a5State = {
-              ...a5State,
-              status: 'error',
-              errorMsg: (err && err.message) ? err.message : String(err || '讀取失敗')
-            };
-            this.render();
-            if (showFeedback) showToast('info', 'A5 尚未就緒', a5State.errorMsg);
-          })
-          .getA5BaseTimetable();
-      } catch (err) {
-        a5State = {
-          ...a5State,
+      a4State.status = 'loading';
+      renderA4NoticeBar();
+
+      const onSuccess = raw => {
+        a4State = normalizeA4Data(raw);
+        if (a4State.version && !versionCode) versionCode = a4State.version;
+        if (viewMode === 'class' || viewMode === 'student') this.refreshFilterOptions();
+        this.render();
+        if (showFeedback) {
+          if (a4State.status === 'loaded') {
+            const clsCount = Object.keys(a4State.classes || {}).length;
+            const stuCount = (a4State.students || []).length;
+            const desc = clsCount ? `已載入 ${clsCount} 個班級原班課表。` : `已載入 ${stuCount} 位學生原班課表。`;
+            showToast('success', 'A4 原班課表已同步', desc);
+          } else {
+            showToast('info', 'A4 暫無資料', '已連線，但未讀取到原班課表資料列。');
+          }
+        }
+      };
+
+      const onFail = err => {
+        a4State = {
+          ...a4State,
           status: 'error',
-          errorMsg: 'Code.gs 尚未新增 getA5BaseTimetable()'
+          errorMsg: (err && err.message) ? err.message : String(err || '讀取失敗')
         };
         this.render();
+        if (showFeedback) showToast('info', 'A4 尚未就緒', a4State.errorMsg);
+      };
+
+      try {
+        const runner = google.script.run.withSuccessHandler(onSuccess).withFailureHandler(onFail);
+        if (typeof runner.getA4BaseTimetable === 'function') {
+          runner.getA4BaseTimetable();
+        } else if (typeof runner.getA5BaseTimetable === 'function') {
+          runner.getA5BaseTimetable();
+        } else {
+          onFail(new Error('Code.gs 尚未新增 getA4BaseTimetable()'));
+        }
+      } catch (err) {
+        onFail(new Error('Code.gs 尚未新增 getA4BaseTimetable()'));
       }
     },
 
@@ -2327,8 +2380,8 @@
             _codes: parseCodes(g.timeCode)
           }));
           versionCode = data.updatedAt || formatVersionNow('已同步');
-          if (data.a5Base || data.baseTimetable) {
-            a5State = normalizeA5Data(data.a5Base || data.baseTimetable);
+          if (data.a4Base || data.baseTimetable) {
+            a4State = normalizeA4Data(data.a4Base || data.baseTimetable);
           }
           selectedBlock = null;
           isDirty = false;
@@ -2337,8 +2390,8 @@
           this.refreshFilterOptions();
           this.render();
           showToast('success', '讀取完成', `共 ${groups.length} 個組別。`);
-          if (a5State.status !== 'loaded') {
-            this.loadA5Base(false);
+          if (a4State.status !== 'loaded') {
+            this.loadA4Base(false);
           }
         })
         .withFailureHandler(err => {
@@ -2591,7 +2644,7 @@
 
     render() {
       const { issues, conflictIdxSet } = findConflicts(groups);
-      renderA5NoticeBar();
+      renderA4NoticeBar();
 
       const activeStudentObj = viewMode === 'student'
         ? (getAllStudentsCatalog().find(s => s.label === filterValue) || null)
