@@ -11,22 +11,26 @@
   ];
 
   const COLORS = [
-    'bg-emerald-50 border-emerald-300 text-emerald-950',
-    'bg-sky-50 border-sky-300 text-sky-950',
-    'bg-rose-50 border-rose-300 text-rose-950',
-    'bg-amber-50 border-amber-300 text-amber-950',
-    'bg-purple-50 border-purple-300 text-purple-950',
-    'bg-teal-50 border-teal-300 text-teal-950',
-    'bg-indigo-50 border-indigo-300 text-indigo-950'
+    { card: 'bg-emerald-50 border-emerald-300 text-emerald-950', dot: 'bg-emerald-500', printBg: '#ecfdf5', printBorder: '#6ee7b7', printDot: '#10b981' },
+    { card: 'bg-sky-50 border-sky-300 text-sky-950', dot: 'bg-sky-500', printBg: '#f0f9ff', printBorder: '#7dd3fc', printDot: '#0ea5e9' },
+    { card: 'bg-rose-50 border-rose-300 text-rose-950', dot: 'bg-rose-500', printBg: '#fff1f2', printBorder: '#fda4af', printDot: '#f43f5e' },
+    { card: 'bg-amber-50 border-amber-300 text-amber-950', dot: 'bg-amber-500', printBg: '#fffbeb', printBorder: '#fcd34d', printDot: '#f59e0b' },
+    { card: 'bg-purple-50 border-purple-300 text-purple-950', dot: 'bg-purple-500', printBg: '#faf5ff', printBorder: '#d8b4fe', printDot: '#a855f7' },
+    { card: 'bg-teal-50 border-teal-300 text-teal-950', dot: 'bg-teal-500', printBg: '#f0fdfa', printBorder: '#5eead4', printDot: '#14b8a6' },
+    { card: 'bg-indigo-50 border-indigo-300 text-indigo-950', dot: 'bg-indigo-500', printBg: '#eef2ff', printBorder: '#a5b4fc', printDot: '#6366f1' }
   ];
 
   let groups = [];
   let viewMode = 'all'; // all | teacher | room
   let filterValue = '';
-  let selectedBlock = null; // { groupIdx, code }
+  let selectedBlock = null; // { groupIdx, code } (code === null means from unplaced pool)
   let isDirty = false;
   let undoStack = [];
   let toastTimer = null;
+  let versionCode = '';
+  let sidebarOpen = window.innerWidth >= 768;
+  let sidebarSection = 'all'; // all | conflicts | unplaced
+  let sidebarEl = null;
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function pushUndo() { undoStack.push(clone(groups)); if (undoStack.length > 20) undoStack.shift(); }
@@ -40,11 +44,69 @@
     return codes.map(c => `${DAYS[Number(c[0])]}(${c[1]})`).join('、');
   }
 
-  function teacherColor(name) {
+  function teacherPalette(name) {
     if (!name) return COLORS[0];
     let h = 0;
     for (let i = 0; i < name.length; i++) h = name.charCodeAt(i) + ((h << 5) - h);
     return COLORS[Math.abs(h) % COLORS.length];
+  }
+
+  function shortTeacher(name) {
+    if (!name) return '未';
+    const s = String(name).trim();
+    if (s.length >= 3) return s.slice(1); // 例：陳秋錡 -> 秋錡
+    return s;
+  }
+
+  function shortRoom(room) {
+    if (!room) return '';
+    const r = String(room).trim();
+    const upper = r.toUpperCase();
+    for (const ch of ['C', 'M', 'E', 'L']) {
+      if (upper.includes(ch)) return ch;
+    }
+    for (const ch of ['合', '校', '直']) {
+      if (r.includes(ch)) return ch;
+    }
+    return r.length > 1 ? r.slice(-1) : r;
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function buildStudentRowsHtml(studentList, isPrint) {
+    const list = (studentList || []).filter(Boolean);
+    if (!list.length) return '';
+    const rows = [];
+    for (let i = 0; i < list.length; i += 2) {
+      const pair = list.slice(i, i + 2);
+      if (isPrint) {
+        rows.push(
+          `<div style="display:flex;gap:4px;white-space:nowrap;line-height:1.25;">` +
+          pair.map(st => `<span style="white-space:nowrap;">${escapeHtml(st)}</span>`).join('') +
+          `</div>`
+        );
+      } else {
+        rows.push(
+          `<div class="flex items-center gap-1.5 whitespace-nowrap leading-tight text-[11px] opacity-90">` +
+          pair.map(st => `<span class="whitespace-nowrap">${escapeHtml(st)}</span>`).join('') +
+          `</div>`
+        );
+      }
+    }
+    return rows.join('');
+  }
+
+  function formatVersionNow(note) {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
+    return note ? `${stamp} (${note})` : stamp;
   }
 
   function setStatus(text, type) {
@@ -61,6 +123,7 @@
 
   function showToast(type, title, msg) {
     const toast = document.getElementById('toast');
+    if (!toast) return;
     document.getElementById('toastTitle').textContent = title;
     document.getElementById('toastMsg').textContent = msg;
     document.getElementById('toastBox').className = 'rounded-xl shadow-lg border px-4 py-3 text-sm flex items-start gap-2.5 ' +
@@ -88,7 +151,7 @@
       const items = byCode[code];
       const tMap = {}, rMap = {}, sMap = {};
       items.forEach(item => {
-        const { g, idx } = item;
+        const { g } = item;
         if (g.teacher) { (tMap[g.teacher] = tMap[g.teacher] || []).push(item); }
         if (g.room) { (rMap[g.room] = rMap[g.room] || []).push(item); }
         (g.students || []).forEach(st => { (sMap[st] = sMap[st] || []).push(item); });
@@ -116,8 +179,234 @@
     return { issues, conflictIdxSet };
   }
 
+  function injectEnhancedUI() {
+    // 1. 動態注入列印與小樣式
+    if (!document.getElementById('schAppExtraStyle')) {
+      const style = document.createElement('style');
+      style.id = 'schAppExtraStyle';
+      style.textContent = `
+        @media print {
+          header, aside, #schToolbarBar, #toast, .no-print { display: none !important; }
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    // 2. 在視圖切換列預留「班級版（給導師）」與「學生版（個人）」按鈕
+    const btnRoom = document.getElementById('btnView_room');
+    if (btnRoom && btnRoom.parentElement && !document.getElementById('btnView_class')) {
+      const makeComingSoonBtn = (id, label, tip) => {
+        const b = document.createElement('button');
+        b.id = id;
+        b.type = 'button';
+        b.disabled = true;
+        b.title = tip;
+        b.className = 'px-2.5 py-1.5 rounded-md font-medium text-slate-400 bg-slate-100/80 cursor-not-allowed flex items-center gap-1 whitespace-nowrap';
+        b.innerHTML = `<span>${label}</span><span class="text-[10px] px-1 py-0.2 rounded bg-slate-200 text-slate-500">即將開放</span>`;
+        return b;
+      };
+      btnRoom.parentElement.appendChild(
+        makeComingSoonBtn('btnView_class', '班級版(導師)', '即將開放：串接 A5 原班課表後，顯示同班多位特教生抽離彙整課表')
+      );
+      btnRoom.parentElement.appendChild(
+        makeComingSoonBtn('btnView_student', '學生版(個人)', '即將開放：串接 A5 原班課表後，顯示原班課表底圖與抽離原班科目括號提示')
+      );
+    }
+
+    // 3. 尋找左側側邊欄容器（包含 unplacedPool 與 conflictList）
+    const unplacedPool = document.getElementById('unplacedPool');
+    if (unplacedPool) {
+      sidebarEl = unplacedPool.closest('aside') || unplacedPool.parentElement?.parentElement || null;
+      // 支援點選左側未排池背景吸回，以及拖曳卡片到未排池移回未排
+      unplacedPool.addEventListener('click', (e) => {
+        if (e.target === unplacedPool && selectedBlock && selectedBlock.code) {
+          SchApp.removeCode(selectedBlock.groupIdx, selectedBlock.code);
+        }
+      });
+      unplacedPool.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        unplacedPool.classList.add('bg-amber-100/70', 'ring-2', 'ring-amber-400');
+      });
+      unplacedPool.addEventListener('dragleave', () => {
+        unplacedPool.classList.remove('bg-amber-100/70', 'ring-2', 'ring-amber-400');
+      });
+      unplacedPool.addEventListener('drop', (e) => {
+        e.preventDefault();
+        unplacedPool.classList.remove('bg-amber-100/70', 'ring-2', 'ring-amber-400');
+        try {
+          const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+          if (data && data.code) SchApp.removeCode(data.groupIdx, data.code);
+        } catch (_) {}
+      });
+    }
+
+    // 4. 在 header 下方注入緊湊控制列（衝堂/未排收合鈕、移回未排鈕、列印按鈕）
+    const header = document.querySelector('header');
+    if (header && !document.getElementById('schToolbarBar')) {
+      const bar = document.createElement('div');
+      bar.id = 'schToolbarBar';
+      bar.className = 'no-print bg-slate-50 border-b border-slate-200 px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs';
+      bar.innerHTML = `
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="btnToggleConflicts" type="button" onclick="SchApp.toggleSidebar('conflicts')" class="px-2.5 py-1 rounded-lg border font-bold bg-white border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+            ⚠️ 衝堂 (0)
+          </button>
+          <button id="btnToggleUnplaced" type="button" onclick="SchApp.toggleSidebar('unplaced')" class="px-2.5 py-1 rounded-lg border font-bold bg-white border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+            📌 未排 (0)
+          </button>
+          <button id="btnReturnUnplaced" type="button" onclick="SchApp.returnSelectedToUnplaced()" class="hidden px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold shadow-sm transition">
+            ↩ 移回未排
+          </button>
+          <span id="schSelectionHint" class="text-slate-500 hidden sm:inline"></span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="SchApp.printCurrentView()" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold">
+            🖨️ 列印目前課表
+          </button>
+          <button type="button" onclick="SchApp.printAllTeachers()" class="px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold">
+            📚 一鍵列印全部教師
+          </button>
+        </div>
+      `;
+      header.insertAdjacentElement('afterend', bar);
+    }
+
+    applySidebarVisibility();
+  }
+
+  function applySidebarVisibility() {
+    if (!sidebarEl) return;
+    sidebarEl.classList.toggle('hidden', !sidebarOpen);
+  }
+
+  function buildPrintTableHtml(title, targetMode, targetFilter) {
+    let tbodyHtml = '';
+    PERIODS.forEach(p => {
+      let rowCells = `<td style="background:#f8fafc;text-align:center;font-weight:bold;width:58px;padding:4px 2px;">
+        <div style="font-size:10pt;">${p.label}</div>
+        <div style="font-size:7.5pt;color:#64748b;font-weight:normal;">${p.time}</div>
+      </td>`;
+
+      for (let d = 1; d <= 5; d++) {
+        const code = `${d}${p.id}`;
+        const cellGroups = groups.filter(g => {
+          if (!g._codes.includes(code)) return false;
+          if (targetMode === 'teacher' && g.teacher !== targetFilter) return false;
+          if (targetMode === 'room' && g.room !== targetFilter) return false;
+          return true;
+        });
+
+        const cardsHtml = cellGroups.map(g => {
+          const pal = teacherPalette(g.teacher);
+          const rm = shortRoom(g.room);
+          if (targetMode === 'room') {
+            return `<div style="background:${pal.printBg};border:1px solid ${pal.printBorder};border-radius:4px;padding:3px 4px;margin-bottom:3px;page-break-inside:avoid;">
+              <div style="display:flex;align-items:center;gap:4px;font-weight:bold;font-size:9.5pt;line-height:1.2;">
+                <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${pal.printDot};flex-shrink:0;"></span>
+                <span>${escapeHtml(g.name)}</span>
+              </div>
+              <div style="font-size:8.5pt;color:#334155;margin-top:1px;">${escapeHtml(g.teacher || '未定')}</div>
+            </div>`;
+          }
+          const stuRows = buildStudentRowsHtml(g.students, true);
+          return `<div style="background:${pal.printBg};border:1px solid ${pal.printBorder};border-radius:4px;padding:2.5px 4px;margin-bottom:3px;page-break-inside:avoid;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:3px;font-weight:bold;font-size:8.5pt;line-height:1.2;">
+              <span style="display:flex;align-items:center;gap:3px;min-width:0;">
+                <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${pal.printDot};flex-shrink:0;"></span>
+                <span>${escapeHtml(g.name)}(${escapeHtml(shortTeacher(g.teacher))})</span>
+              </span>
+              ${rm ? `<span style="font-size:8pt;background:#ffffff;border:1px solid ${pal.printBorder};border-radius:3px;padding:0 3px;flex-shrink:0;">${escapeHtml(rm)}</span>` : ''}
+            </div>
+            ${stuRows ? `<div style="font-size:8pt;color:#1e293b;margin-top:1.5px;">${stuRows}</div>` : ''}
+          </div>`;
+        }).join('');
+
+        rowCells += `<td style="vertical-align:top;padding:3px;width:18.5%;">${cardsHtml}</td>`;
+      }
+      tbodyHtml += `<tr>${rowCells}</tr>`;
+    });
+
+    const verText = versionCode || formatVersionNow('');
+    return `
+      <div class="print-page">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px;border-bottom:2px solid #1e293b;padding-bottom:4px;">
+          <h1 style="font-size:13.5pt;font-weight:bold;margin:0;">${escapeHtml(title)}</h1>
+          <span style="font-size:8.5pt;color:#475569;">版本：${escapeHtml(verText)}</span>
+        </div>
+        <table style="width:100%;border-collapse:collapse;table-layout:fixed;">
+          <thead>
+            <tr style="background:#e2e8f0;font-size:10pt;">
+              <th style="width:58px;padding:5px 2px;">節次</th>
+              <th style="padding:5px;">週一</th>
+              <th style="padding:5px;">週二</th>
+              <th style="padding:5px;">週三</th>
+              <th style="padding:5px;">週四</th>
+              <th style="padding:5px;">週五</th>
+            </tr>
+          </thead>
+          <tbody>${tbodyHtml}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function openPrintWindow(docTitle, pagesHtml) {
+    const win = window.open('', '_blank', 'width=900,height=1100');
+    if (!win) {
+      showToast('danger', '瀏覽器擋住彈出視窗', '請允許彈出視窗後再按一次列印。');
+      return;
+    }
+    win.document.write(`<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHtml(docTitle)}</title>
+  <style>
+    @page { size: A4 portrait; margin: 8mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; color: #0f172a; margin: 0; padding: 8px; }
+    table, th, td { border: 1px solid #475569; }
+    .print-page { page-break-after: always; }
+    .print-page:last-child { page-break-after: auto; }
+    .no-print { margin-bottom: 10px; text-align: right; }
+    @media print { body { padding: 0; } .no-print { display: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <button onclick="window.print()" style="padding:6px 14px;font-size:13px;font-weight:bold;cursor:pointer;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#fff;">🖨️ 立即列印 / 另存 PDF</button>
+  </div>
+  ${pagesHtml}
+</body>
+</html>`);
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 300);
+  }
+
   window.SchApp = {
-    hideToast() { document.getElementById('toast').classList.add('hidden'); },
+    hideToast() {
+      const el = document.getElementById('toast');
+      if (el) el.classList.add('hidden');
+    },
+
+    toggleSidebar(section) {
+      if (sidebarOpen && sidebarSection === section) {
+        sidebarOpen = false;
+      } else {
+        sidebarOpen = true;
+        sidebarSection = section || 'all';
+      }
+      applySidebarVisibility();
+      if (sidebarOpen) {
+        const targetEl = section === 'conflicts'
+          ? document.getElementById('conflictList')
+          : document.getElementById('unplacedPool');
+        if (targetEl && targetEl.scrollIntoView) {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+    },
 
     undoLast() {
       if (undoStack.length === 0) return showToast('info', '沒有可復原的動作', '');
@@ -137,6 +426,7 @@
             ...g,
             _codes: parseCodes(g.timeCode)
           }));
+          versionCode = data.updatedAt || formatVersionNow('已同步');
           selectedBlock = null;
           isDirty = false;
           undoStack = [];
@@ -156,7 +446,7 @@
       const note = prompt('請輸入這次排課儲存的版本備註：', '排課調整');
       if (note === null) return;
       const btn = document.getElementById('btnSave');
-      btn.disabled = true; btn.textContent = '儲存中...';
+      if (btn) { btn.disabled = true; btn.textContent = '儲存中...'; }
       setStatus('寫回 A3 中...', 'loading');
 
       const payload = groups.map(g => ({
@@ -167,12 +457,14 @@
 
       google.script.run
         .withSuccessHandler(res => {
-          btn.disabled = false; btn.textContent = '💾 儲存寫回 A3';
-          isDirty = false; setStatus('A3 已儲存', 'ok');
+          if (btn) { btn.disabled = false; btn.textContent = '💾 儲存寫回 A3'; }
+          isDirty = false;
+          versionCode = formatVersionNow(note);
+          setStatus('A3 已儲存', 'ok');
           showToast('success', '儲存成功', `已備份並寫回 ${res.count} 列。`);
         })
         .withFailureHandler(err => {
-          btn.disabled = false; btn.textContent = '💾 儲存寫回 A3';
+          if (btn) { btn.disabled = false; btn.textContent = '💾 儲存寫回 A3'; }
           setStatus('儲存失敗', 'dirty');
           showToast('danger', '儲存失敗', err.message || String(err));
         })
@@ -185,6 +477,7 @@
       selectedBlock = null;
       ['all', 'teacher', 'room'].forEach(m => {
         const el = document.getElementById('btnView_' + m);
+        if (!el) return;
         el.className = (m === mode)
           ? 'px-3 py-1.5 rounded-md font-bold bg-indigo-600 text-white shadow-sm'
           : 'px-3 py-1.5 rounded-md font-medium text-slate-600 hover:bg-slate-200/70';
@@ -195,6 +488,7 @@
 
     refreshFilterOptions() {
       const sel = document.getElementById('filterSelect');
+      if (!sel) return;
       if (viewMode === 'all') {
         sel.classList.add('hidden');
         return;
@@ -203,7 +497,7 @@
       const key = viewMode === 'teacher' ? 'teacher' : 'room';
       const items = [...new Set(groups.map(g => g[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
       if (!items.includes(filterValue)) filterValue = items[0] || '';
-      sel.innerHTML = items.map(v => `<option value="${v}">${v}</option>`).join('');
+      sel.innerHTML = items.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
       sel.value = filterValue;
     },
 
@@ -241,47 +535,168 @@
       showToast('success', '已排入', `${g.name} → ${DAYS[Number(toCode[0])]}第${toCode[1]}節`);
     },
 
+    removeCode(groupIdx, code) {
+      const g = groups[groupIdx];
+      if (!g || !code) return;
+      pushUndo();
+      g._codes = g._codes.filter(c => c !== code);
+      if (selectedBlock && selectedBlock.groupIdx === groupIdx && selectedBlock.code === code) {
+        selectedBlock = null;
+      }
+      markDirty();
+      this.render();
+      showToast('info', '已移回未排', `${g.name}（${DAYS[Number(code[0])]}第${code[1]}節）已移回未排池`);
+    },
+
+    returnSelectedToUnplaced() {
+      if (selectedBlock && selectedBlock.code) {
+        this.removeCode(selectedBlock.groupIdx, selectedBlock.code);
+      }
+    },
+
+    printCurrentView() {
+      let title = '臺南市立新市國民中學 115學年度第一學期 異想教室總課表';
+      if (viewMode === 'teacher') {
+        title = `臺南市立新市國民中學 115學年度第一學期 異想教室教師課表（${filterValue || '未指定'}）`;
+      } else if (viewMode === 'room') {
+        title = `臺南市立新市國民中學 115學年度第一學期 異想教室教室課表（${filterValue || '未指定'}）`;
+      }
+      const html = buildPrintTableHtml(title, viewMode, filterValue);
+      openPrintWindow(title, html);
+    },
+
+    printAllTeachers() {
+      const teachers = [...new Set(groups.map(g => g.teacher).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+      if (!teachers.length) return showToast('info', '尚無教師資料', '');
+      const pages = teachers.map(t => {
+        const title = `臺南市立新市國民中學 115學年度第一學期 異想教室教師課表（${t}）`;
+        return buildPrintTableHtml(title, 'teacher', t);
+      }).join('');
+      openPrintWindow('臺南市立新市國民中學 115學年度第一學期 異想教室全部教師課表', pages);
+    },
+
     render() {
       const { issues, conflictIdxSet } = findConflicts(groups);
+
+      // 統計未排滿組別數
+      let unplacedCount = 0;
+      groups.forEach(g => {
+        const target = Number(g.periods) || 0;
+        if (g._codes.length < target) unplacedCount++;
+      });
+
+      // 更新頂部控制列按鈕狀態
+      const btnCon = document.getElementById('btnToggleConflicts');
+      if (btnCon) {
+        btnCon.textContent = `⚠️ 衝堂 (${issues.length})`;
+        btnCon.className = 'px-2.5 py-1 rounded-lg border font-bold transition ' +
+          (issues.length ? 'bg-rose-50 border-rose-300 text-rose-700 hover:bg-rose-100' : 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100');
+      }
+      const btnUnp = document.getElementById('btnToggleUnplaced');
+      if (btnUnp) {
+        btnUnp.textContent = `📌 未排 (${unplacedCount})`;
+        btnUnp.className = 'px-2.5 py-1 rounded-lg border font-bold transition ' +
+          (unplacedCount ? 'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100' : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-100');
+      }
+      const btnRet = document.getElementById('btnReturnUnplaced');
+      const hintEl = document.getElementById('schSelectionHint');
+      if (btnRet) {
+        const canReturn = Boolean(selectedBlock && selectedBlock.code);
+        btnRet.classList.toggle('hidden', !canReturn);
+        if (canReturn) {
+          const sg = groups[selectedBlock.groupIdx];
+          btnRet.textContent = `↩ 移回未排（${sg ? sg.name : ''}）`;
+        }
+      }
+      if (hintEl) {
+        if (selectedBlock && selectedBlock.code) {
+          const sg = groups[selectedBlock.groupIdx];
+          hintEl.textContent = `已選「${sg ? sg.name : ''}」→ 點目標節次移動，或點「移回未排」`;
+        } else if (selectedBlock) {
+          const sg = groups[selectedBlock.groupIdx];
+          hintEl.textContent = `已選未排組別「${sg ? sg.name : ''}」→ 點課表節次排入`;
+        } else {
+          hintEl.textContent = '可拖曳卡片，或點卡片→點目標節次移動';
+        }
+      }
 
       // 衝堂摘要列
       const badge = document.getElementById('conflictBadge');
       const panel = document.getElementById('conflictList');
-      badge.textContent = issues.length ? `衝堂 ${issues.length} 筆` : '✓ 無衝堂';
-      badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full ' + (issues.length ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700');
-      panel.innerHTML = issues.length
-        ? issues.map(i => `<div class="text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded px-2 py-1"><span class="font-bold">[${i.type}]</span> ${i.msg}</div>`).join('')
-        : '<div class="text-xs text-emerald-700">目前所有教師、教室、學生皆無同時段衝堂。</div>';
+      if (badge) {
+        badge.textContent = issues.length ? `衝堂 ${issues.length} 筆` : '✓ 無衝堂';
+        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full ' + (issues.length ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700');
+      }
+      if (panel) {
+        panel.innerHTML = issues.length
+          ? issues.map(i => `<div class="text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded px-2 py-1"><span class="font-bold">[${i.type}]</span> ${escapeHtml(i.msg)}</div>`).join('')
+          : '<div class="text-xs text-emerald-700">目前所有教師、教室、學生皆無同時段衝堂。</div>';
+      }
 
-      // 未排滿節數的組別（放左側池）
+      // 未排滿節數的組別（放左側池，預設顯示學生姓名兩人一行）
       const unplacedWrap = document.getElementById('unplacedPool');
-      unplacedWrap.innerHTML = '';
-      groups.forEach((g, idx) => {
-        const target = Number(g.periods) || 0;
-        const placed = g._codes.length;
-        if (placed >= target) return;
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        const isSel = selectedBlock && selectedBlock.groupIdx === idx && selectedBlock.code === null;
-        chip.className = 'w-full text-left p-2 rounded-lg border text-xs transition ' +
-          (isSel ? 'ring-2 ring-indigo-600 bg-indigo-50 border-indigo-400' : 'bg-amber-50 border-amber-200 hover:bg-amber-100');
-        chip.innerHTML = `<div class="font-bold text-slate-900 truncate">${g.name}</div><div class="text-[11px] text-slate-600">${g.teacher || '未定'} · 已排 ${placed}/${target} 節</div>`;
-        chip.draggable = true;
-        chip.ondragstart = e => {
-          e.dataTransfer.setData('text/plain', JSON.stringify({ groupIdx: idx, code: null }));
-        };
-        chip.onclick = () => {
-          selectedBlock = isSel ? null : { groupIdx: idx, code: null };
-          this.render();
-        };
-        unplacedWrap.appendChild(chip);
-      });
-      if (!unplacedWrap.children.length) {
-        unplacedWrap.innerHTML = '<div class="text-xs text-slate-400 text-center py-4">全部組別都已排滿節數</div>';
+      if (unplacedWrap) {
+        unplacedWrap.innerHTML = '';
+        if (selectedBlock && selectedBlock.code) {
+          unplacedWrap.classList.add('bg-amber-50/80', 'ring-2', 'ring-amber-300', 'cursor-pointer');
+          const returnBanner = document.createElement('button');
+          returnBanner.type = 'button';
+          returnBanner.className = 'w-full mb-1.5 px-2 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold text-center shadow-sm';
+          returnBanner.textContent = '↩ 點此將已選課程移回未排';
+          returnBanner.onclick = e => {
+            e.stopPropagation();
+            this.removeCode(selectedBlock.groupIdx, selectedBlock.code);
+          };
+          unplacedWrap.appendChild(returnBanner);
+        } else {
+          unplacedWrap.classList.remove('bg-amber-50/80', 'ring-2', 'ring-amber-300', 'cursor-pointer');
+        }
+
+        groups.forEach((g, idx) => {
+          const target = Number(g.periods) || 0;
+          const placed = g._codes.length;
+          if (placed >= target) return;
+          const pal = teacherPalette(g.teacher);
+          const rm = shortRoom(g.room);
+          const stuHtml = buildStudentRowsHtml(g.students, false);
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          const isSel = selectedBlock && selectedBlock.groupIdx === idx && selectedBlock.code === null;
+          chip.className = 'w-full text-left p-2 rounded-lg border text-xs transition ' +
+            (isSel ? 'ring-2 ring-indigo-600 bg-indigo-50 border-indigo-400' : `${pal.card} hover:brightness-95`);
+          chip.innerHTML = `
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex items-center gap-1 min-w-0">
+                <span class="w-2 h-2 rounded-full shrink-0 ${pal.dot}"></span>
+                <span class="font-bold text-slate-900 truncate">${escapeHtml(g.name)}(${escapeHtml(shortTeacher(g.teacher))})</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                ${rm ? `<span class="text-[10px] font-bold px-1 rounded bg-white/80 border border-current/20">${escapeHtml(rm)}</span>` : ''}
+                <span class="text-[10px] font-bold text-amber-800 bg-amber-100 px-1 rounded">${placed}/${target}</span>
+              </div>
+            </div>
+            ${stuHtml ? `<div class="mt-1 space-y-0.5">${stuHtml}</div>` : ''}
+          `;
+          chip.draggable = true;
+          chip.ondragstart = e => {
+            e.dataTransfer.setData('text/plain', JSON.stringify({ groupIdx: idx, code: null }));
+          };
+          chip.onclick = e => {
+            e.stopPropagation();
+            selectedBlock = isSel ? null : { groupIdx: idx, code: null };
+            this.render();
+          };
+          unplacedWrap.appendChild(chip);
+        });
+
+        if (unplacedCount === 0 && !(selectedBlock && selectedBlock.code)) {
+          unplacedWrap.innerHTML = '<div class="text-xs text-slate-400 text-center py-4">全部組別都已排滿節數</div>';
+        }
       }
 
       // 主課表網格
       const tbody = document.getElementById('scheduleBody');
+      if (!tbody) return;
       tbody.innerHTML = '';
       PERIODS.forEach(p => {
         const tr = document.createElement('tr');
@@ -323,11 +738,50 @@
 
             const isSel = selectedBlock && selectedBlock.groupIdx === idx && selectedBlock.code === code;
             const isConflict = conflictIdxSet.has(idx + '_' + code);
+            const pal = teacherPalette(g.teacher);
+            const rm = shortRoom(g.room);
 
             const block = document.createElement('div');
             block.draggable = true;
-            block.className = `rounded border px-1.5 py-1 text-xs cursor-move select-none transition ${isConflict ? 'bg-rose-100 border-rose-500 text-rose-900 ring-1 ring-rose-400' : teacherColor(g.teacher)} ${isSel ? 'ring-2 ring-indigo-600' : ''}`;
-            block.innerHTML = `<div class="font-bold leading-tight truncate">${isConflict ? '⚠️' : ''}${g.name}</div><div class="text-[10px] opacity-80 truncate">${g.teacher || ''}${g.room ? ' · ' + g.room : ''}</div>`;
+            block.className = `group relative rounded border px-1.5 py-1 text-xs cursor-move select-none transition ${isConflict ? 'bg-rose-100 border-rose-500 text-rose-900 ring-1 ring-rose-400' : pal.card} ${isSel ? 'ring-2 ring-indigo-600 shadow-sm' : ''}`;
+
+            if (viewMode === 'room') {
+              // 教室版：不顯示學生姓名，僅顯示組別名稱與教師姓名
+              block.innerHTML = `
+                <div class="flex items-center justify-between gap-1 pr-4">
+                  <div class="flex items-center gap-1 min-w-0">
+                    <span class="w-2 h-2 rounded-full shrink-0 ${isConflict ? 'bg-rose-600' : pal.dot}"></span>
+                    <span class="font-bold leading-tight truncate">${isConflict ? '⚠️' : ''}${escapeHtml(g.name)}</span>
+                  </div>
+                </div>
+                <div class="text-[11px] opacity-85 truncate mt-0.5">${escapeHtml(g.teacher || '未定')}</div>
+              `;
+            } else {
+              // 總課表 / 教師版：第 1 行色點+組別(老師簡稱)+單字地點；第 2 行起學生兩人一行
+              const stuHtml = buildStudentRowsHtml(g.students, false);
+              block.innerHTML = `
+                <div class="flex items-center justify-between gap-1 pr-4">
+                  <div class="flex items-center gap-1 min-w-0">
+                    <span class="w-2 h-2 rounded-full shrink-0 ${isConflict ? 'bg-rose-600' : pal.dot}"></span>
+                    <span class="font-bold leading-tight truncate">${isConflict ? '⚠️' : ''}${escapeHtml(g.name)}(${escapeHtml(shortTeacher(g.teacher))})</span>
+                  </div>
+                  ${rm ? `<span class="text-[10px] font-bold px-1 rounded bg-white/80 border border-current/20 shrink-0">${escapeHtml(rm)}</span>` : ''}
+                </div>
+                ${stuHtml ? `<div class="mt-0.5 space-y-0.5">${stuHtml}</div>` : ''}
+              `;
+            }
+
+            // 卡片右上角「× 移回未排」按鈕
+            const rmBtn = document.createElement('button');
+            rmBtn.type = 'button';
+            rmBtn.title = '移回未排';
+            rmBtn.className = 'no-print absolute top-0.5 right-0.5 w-4 h-4 rounded flex items-center justify-center text-[11px] leading-none text-slate-400 hover:text-rose-700 hover:bg-rose-100/90 transition';
+            rmBtn.textContent = '×';
+            rmBtn.onclick = e => {
+              e.stopPropagation();
+              this.removeCode(idx, code);
+            };
+            block.appendChild(rmBtn);
 
             block.ondragstart = e => {
               e.stopPropagation();
@@ -350,6 +804,7 @@
   };
 
   window.addEventListener('DOMContentLoaded', () => {
+    injectEnhancedUI();
     SchApp.loadData(false);
   });
 })();
