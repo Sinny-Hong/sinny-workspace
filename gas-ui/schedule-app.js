@@ -61,6 +61,127 @@
     students: []
   };
 
+  // A0設定（統一讀取學期代碼、當前版本、報表頁尾備註與 E:G 時間版本快照）
+  let a0State = {
+    loaded: false,
+    schoolName: '臺南市立新市國民中學',
+    termCode: '115-1',
+    semesterText: '115學年度第一學期',
+    currentVersion: '',
+    notes: [],    // [{ key, content, applyTo }]
+    versions: []  // [{ savedAt, name, snapshotRaw }]
+  };
+
+  function termCodeToSemester(code) {
+    const s = String(code || '').trim();
+    if (!s) return '115學年度第一學期';
+    const m = s.match(/^(\d+)\s*[-－–]\s*([12])$/);
+    if (m) return `${m[1]}學年度第${m[2] === '1' ? '一' : '二'}學期`;
+    if (s.includes('學年度')) return s;
+    return s;
+  }
+
+  function inferTermCodeFromSemester(sem) {
+    const s = String(sem || '').trim();
+    const m = s.match(/(\d+)\s*學年度.*第\s*([一二12])\s*學期/);
+    if (m) return `${m[1]}-${(m[2] === '二' || m[2] === '2') ? '2' : '1'}`;
+    return '';
+  }
+
+  function parseA0SheetRows(rawRows) {
+    const rows = Array.isArray(rawRows)
+      ? rawRows
+      : (rawRows && (rawRows.rows || rawRows.values || rawRows.data)) || [];
+    if (!Array.isArray(rows) || !rows.length) return;
+
+    let schoolName = a0State.schoolName || '臺南市立新市國民中學';
+    let termCode = a0State.termCode || '115-1';
+    let semesterText = a0State.semesterText || '115學年度第一學期';
+    let currentVersion = '';
+    const notes = [];
+    const versions = [];
+
+    rows.forEach(row => {
+      if (!Array.isArray(row)) return;
+      const colA = String(row[0] ?? '').trim();
+      const colB = String(row[1] ?? '').trim();
+      const colC = String(row[2] ?? '').trim();
+
+      const isLeftHeader = (colA === '項目' || colA === '項目名稱' || colA === '設定項目') &&
+        (colB === '內容' || colB === '設定內容' || colB === '值' || colC.includes('套用'));
+
+      if (!isLeftHeader && (colA || colB)) {
+        if (colA.includes('學期代碼') || colA === '學期') {
+          if (colB) {
+            const m = colB.match(/^(\d+)\s*[-－–]\s*([12])$/);
+            if (m) {
+              termCode = `${m[1]}-${m[2]}`;
+              semesterText = termCodeToSemester(termCode);
+            } else {
+              semesterText = termCodeToSemester(colB);
+              const inferred = inferTermCodeFromSemester(colB);
+              if (inferred) termCode = inferred;
+            }
+          }
+        } else if (colA.includes('當前版本') || colA === '版本代號' || colA === '版本') {
+          if (colB) currentVersion = colB;
+        } else if (colA.includes('學校名稱') || colA === '學校') {
+          if (colB) schoolName = colB;
+        } else if (colB && colC) {
+          notes.push({ key: colA, content: colB, applyTo: colC });
+        }
+      }
+
+      // 右半邊 E:G（index 4, 5, 6）：存檔時間、版本名稱、時間代碼快照
+      const colE = String(row[4] ?? '').trim();
+      const colF = String(row[5] ?? '').trim();
+      const colG = row[6];
+      const isRightHeader = (colE.includes('存檔時間') || colE === '時間') &&
+        (colF.includes('版本名稱') || colF.includes('版本'));
+
+      if (!isRightHeader && (colE || colF) && colG !== undefined && String(colG).trim() !== '') {
+        versions.push({
+          savedAt: colE,
+          name: colF || colE || '未命名版本',
+          snapshotRaw: colG
+        });
+      }
+    });
+
+    a0State = {
+      loaded: true,
+      schoolName,
+      termCode,
+      semesterText,
+      currentVersion,
+      notes,
+      versions: versions.reverse()
+    };
+  }
+
+  function getA0NotesFor(keywords) {
+    const kws = Array.isArray(keywords) ? keywords : [keywords];
+    return (a0State.notes || [])
+      .filter(n => n.content && n.applyTo && (n.applyTo.includes('全部') || kws.some(k => k && n.applyTo.includes(k))))
+      .map(n => n.content);
+  }
+
+  function getEffectiveVersion() {
+    return a0State.currentVersion || a4State.version || versionCode || formatVersionNow('');
+  }
+
+  function getSchoolName() {
+    return a0State.schoolName || '臺南市立新市國民中學';
+  }
+
+  function getSemesterText() {
+    return a0State.semesterText || termCodeToSemester(a0State.termCode) || '115學年度第一學期';
+  }
+
+  function getTermCode() {
+    return a0State.termCode || '115-1';
+  }
+
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function pushUndo() { undoStack.push(clone(groups)); if (undoStack.length > 20) undoStack.shift(); }
 
@@ -1305,7 +1426,8 @@
       return;
     }
     el.classList.remove('hidden');
-    const verText = a4State.version || versionCode || formatVersionNow('');
+    const verText = getEffectiveVersion();
+    const schoolSem = `${getSchoolName()} ${getSemesterText()}`;
 
     if (viewMode === 'all') {
       const hlBadge = highlightTarget
@@ -1314,7 +1436,7 @@
       el.innerHTML = `
         <div class="flex flex-wrap items-baseline justify-between gap-2">
           <div class="font-bold text-base sm:text-lg text-slate-900 flex flex-wrap items-center">
-            <span>臺南市立新市國民中學 115學年度第一學期 異想教室總課表</span>${hlBadge}
+            <span>${escapeHtml(schoolSem)} 異想教室總課表</span>${hlBadge}
           </div>
           <div class="text-xs text-slate-500 whitespace-nowrap">版本：${escapeHtml(verText)}</div>
         </div>
@@ -1330,7 +1452,7 @@
         leftMeta = `巡迴輔導教師：<b class="text-base text-slate-900">${escapeHtml(itNames.join('、') || ITINERANT_KEY)}</b>（共 ${totalP} 節）`;
       }
       el.innerHTML = `
-        <div class="text-center font-bold text-base sm:text-lg text-slate-900">臺南市立新市國民中學 115學年度第一學期 異想教室教師課表</div>
+        <div class="text-center font-bold text-base sm:text-lg text-slate-900">${escapeHtml(schoolSem)} 異想教室教師課表</div>
         <div class="mt-1 flex flex-wrap items-baseline justify-between gap-2 text-sm text-slate-700">
           <div>${leftMeta}</div>
           <div class="text-xs text-slate-500 whitespace-nowrap">版本：${escapeHtml(verText)}</div>
@@ -1340,7 +1462,7 @@
       const stu = activeStudentObj || { class: '', name: '未指定', tutor: '', counselor: '' };
       const clsTxt = formatClassLabel(stu.class) || '未填班級';
       el.innerHTML = `
-        <div class="text-center font-bold text-base sm:text-lg text-slate-900">臺南市立新市國民中學 115學年度第一學期 異想教室個別學生課表</div>
+        <div class="text-center font-bold text-base sm:text-lg text-slate-900">${escapeHtml(schoolSem)} 異想教室個別學生課表</div>
         <div class="mt-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm text-slate-700">
           <div>班級/學生：<b class="text-slate-900">${escapeHtml(clsTxt)} ${escapeHtml(stu.name || '')}</b></div>
           <div>導師：<b class="text-slate-900">${escapeHtml(stu.tutor || '未填寫')}</b></div>
@@ -1351,9 +1473,12 @@
     }
   }
 
-  function buildOfficialFooterHtml() {
-    const ver = a4State.version || versionCode || formatVersionNow('');
-    const lines = [a4State.specialTeamText, a4State.contactInfoText].filter(Boolean);
+  function buildOfficialFooterHtml(reportKeywords) {
+    const ver = getEffectiveVersion();
+    const a0Lines = getA0NotesFor(reportKeywords || ['班級', '學生']);
+    const lines = a0Lines.length
+      ? a0Lines
+      : [a4State.specialTeamText, a4State.contactInfoText].filter(Boolean);
     return `
       <div class="sch-doc-footer">
         <div class="sch-footer-ver">版本代號：${escapeHtml(ver)}</div>
@@ -1363,6 +1488,20 @@
         }).join('')}
       </div>
     `;
+  }
+
+  function buildCompactA0FooterHtml(reportKeywords, fontSizePx) {
+    const notes = getA0NotesFor(reportKeywords);
+    if (!notes.length) return { html: '', heightMm: 0 };
+    const lineCount = notes.reduce((sum, txt) => sum + String(txt).replace(/\r\n?/g, '\n').split('\n').length, 0);
+    const heightMm = Math.min(26, lineCount * (fontSizePx <= 9.5 ? 3.8 : 4.6) + 2.5);
+    const html = `<div style="margin-top:1.5mm;font-size:${fontSizePx}px;line-height:1.3;color:#111;">` +
+      notes.map(txt => {
+        const parts = String(txt).replace(/\r\n?/g, '\n').split('\n');
+        return `<div style="margin-bottom:0.5mm;">${parts.map(p => escapeHtml(p)).join('<br>')}</div>`;
+      }).join('') +
+      `</div>`;
+    return { html, heightMm };
   }
 
   function buildPrintStudentsGridHtml(studentList, fontSizePx, lineHeightPx, code) {
@@ -1389,7 +1528,9 @@
 
   // 1. 總課表列印（A4 直式 1 頁、第 1～7 節）
   function buildMasterPrintPageHtml(title, activeHighlight) {
-    const AVAILABLE_BODY_MM = 269.5;
+    const masterFooter = buildCompactA0FooterHtml(['總課表'], 9);
+    const AVAILABLE_BODY_MM = Math.max(240, 269.5 - masterFooter.heightMm);
+    const TABLE_HEIGHT_MM = (AVAILABLE_BODY_MM + 7.5).toFixed(2);
     const rowWeights = PERIODS.map(p => {
       let maxLines = 2.2;
       for (let d = 1; d <= 5; d++) {
@@ -1447,7 +1588,7 @@
       tbodyHtml += `<tr style="height:${hMm}mm;">${rowCells}</tr>`;
     });
 
-    const verText = a4State.version || versionCode || formatVersionNow('');
+    const verText = getEffectiveVersion();
     const hlBadge = activeHighlight
       ? `<span class="sch-hl-print" style="background-color:#fff7ae !important;border:1px solid #ca8a04;border-radius:3px;padding:0.5px 6px;margin-left:8px;font-size:12px;font-weight:bold;color:#000;">醒目：${escapeHtml(activeHighlight)}</span>`
       : '';
@@ -1460,7 +1601,7 @@
           </div>
           <div style="font-size:9.5px;line-height:1.2;color:#333;white-space:nowrap;">版本：${escapeHtml(verText)}</div>
         </div>
-        <table style="width:100%;height:277mm;border-collapse:collapse;table-layout:fixed;border:1.5px solid #000;">
+        <table style="width:100%;height:${TABLE_HEIGHT_MM}mm;border-collapse:collapse;table-layout:fixed;border:1.5px solid #000;">
           <thead>
             <tr style="height:7.5mm;font-size:12px;font-weight:bold;color:#000;">
               <th style="border:1px solid #000;width:8%;padding:1px;">節次</th>
@@ -1473,6 +1614,7 @@
           </thead>
           <tbody>${tbodyHtml}</tbody>
         </table>
+        ${masterFooter.html}
       </div>
     `;
   }
@@ -1491,7 +1633,8 @@
       headerTeacherHtml = `巡迴輔導教師：<b style="font-size:17px;">${escapeHtml(joinedNames)}</b>　<span style="font-size:15px;font-weight:bold;">（共 ${totalPlacedPeriods} 節）</span>`;
     }
 
-    const rowHeightMm = (245.5 / PERIODS.length).toFixed(2);
+    const teacherFooter = buildCompactA0FooterHtml(['教師'], 11);
+    const rowHeightMm = (Math.max(215, 245.5 - teacherFooter.heightMm) / PERIODS.length).toFixed(2);
     let tbodyHtml = '';
     PERIODS.forEach(p => {
       let rowCells = `<td style="border:1px solid #000;text-align:center;vertical-align:middle;width:10%;padding:2px;color:#000;">
@@ -1523,8 +1666,8 @@
       tbodyHtml += `<tr style="height:${rowHeightMm}mm;">${rowCells}</tr>`;
     });
 
-    const verText = a4State.version || versionCode || formatVersionNow('');
-    const mainTitle = '臺南市立新市國民中學 115學年度第一學期 異想教室教師課表';
+    const verText = getEffectiveVersion();
+    const mainTitle = `${getSchoolName()} ${getSemesterText()} 異想教室教師課表`;
     return `
       <div class="sch-print-page sch-print-spacious" style="font-family:'Microsoft JhengHei','Noto Sans TC',sans-serif;">
         <div style="height:19.5mm;display:flex;flex-direction:column;justify-content:space-between;padding-bottom:2.5mm;box-sizing:border-box;">
@@ -1549,6 +1692,7 @@
           </thead>
           <tbody>${tbodyHtml}</tbody>
         </table>
+        ${teacherFooter.html}
       </div>
     `;
   }
@@ -1558,7 +1702,8 @@
     const rName = roomName || '未指定';
     const roomGroups = groups.filter(g => g.room === roomName);
     const totalPlacedPeriods = roomGroups.reduce((sum, g) => sum + (g._codes ? g._codes.length : 0), 0);
-    const rowHeightMm = (245.5 / PERIODS.length).toFixed(2);
+    const roomFooter = buildCompactA0FooterHtml(['教室'], 11);
+    const rowHeightMm = (Math.max(215, 245.5 - roomFooter.heightMm) / PERIODS.length).toFixed(2);
 
     let tbodyHtml = '';
     PERIODS.forEach(p => {
@@ -1582,8 +1727,8 @@
       tbodyHtml += `<tr style="height:${rowHeightMm}mm;">${rowCells}</tr>`;
     });
 
-    const verText = a4State.version || versionCode || formatVersionNow('');
-    const mainTitle = '臺南市立新市國民中學 115學年度第一學期 異想教室教室課表';
+    const verText = getEffectiveVersion();
+    const mainTitle = `${getSchoolName()} ${getSemesterText()} 異想教室教室課表`;
     return `
       <div class="sch-print-page sch-print-spacious" style="font-family:'Microsoft JhengHei','Noto Sans TC',sans-serif;">
         <div style="height:19.5mm;display:flex;flex-direction:column;justify-content:space-between;padding-bottom:2.5mm;box-sizing:border-box;">
@@ -1608,6 +1753,7 @@
           </thead>
           <tbody>${tbodyHtml}</tbody>
         </table>
+        ${roomFooter.html}
       </div>
     `;
   }
@@ -1662,8 +1808,8 @@
     return `
       <div class="sch-print-page sch-print-sheet sch-official-doc">
         <div>
-          <div class="sch-att-title">臺南市立新市國民中學</div>
-          <div class="sch-att-subtitle">115學年度第一學期 異想教室教師出缺席點名表</div>
+          <div class="sch-att-title">${escapeHtml(getSchoolName())}</div>
+          <div class="sch-att-subtitle">${escapeHtml(getSemesterText())} 異想教室教師出缺席點名表</div>
           <div class="sch-att-meta">
             <div>教師：<span class="sch-att-meta-val">${escapeHtml(key)}</span></div>
             <div>第<span class="sch-att-week-val">${escapeHtml(weekNum)}</span>週</div>
@@ -1837,8 +1983,8 @@
           □ 點名簿留存
         </div>
         <div>
-          <div class="sch-doc-title">臺南市立新市國民中學</div>
-          <div class="sch-doc-subtitle">115學年度第一學期 異想教室排課通知單</div>
+          <div class="sch-doc-title">${escapeHtml(getSchoolName())}</div>
+          <div class="sch-doc-subtitle">${escapeHtml(getSemesterText())} 異想教室排課通知單</div>
           <div class="sch-student-info-line">
             <div class="sch-info-class-students">班級/學生：${escapeHtml(displayClassName)} &nbsp; ${escapeHtml(studentNamesStr)}</div>
             <div class="sch-info-tutor">導師：${escapeHtml(tutorName)}</div>
@@ -1857,7 +2003,7 @@
             <tbody>${tableRowsHtml}</tbody>
           </table>
         </div>
-        ${buildOfficialFooterHtml()}
+        ${buildOfficialFooterHtml(['班級'])}
       </div>
     `;
   }
@@ -1923,8 +2069,8 @@
     return `
       <div class="sch-print-page sch-print-doc sch-official-doc">
         <div>
-          <div class="sch-doc-title" style="padding:0;">臺南市立新市國民中學</div>
-          <div class="sch-doc-subtitle" style="margin-bottom:10px;">115學年度第一學期 異想教室個別學生課表</div>
+          <div class="sch-doc-title" style="padding:0;">${escapeHtml(getSchoolName())}</div>
+          <div class="sch-doc-subtitle" style="margin-bottom:10px;">${escapeHtml(getSemesterText())} 異想教室個別學生課表</div>
           <div class="sch-student-info-line" style="justify-content:space-between;padding-right:10px;">
             <div>班級/學生：${escapeHtml(displayClass)} ${escapeHtml(displayName)}</div>
             <div>導師：${escapeHtml(tutor)}</div>
@@ -1944,7 +2090,7 @@
             <tbody>${tableRowsHtml}</tbody>
           </table>
         </div>
-        ${buildOfficialFooterHtml()}
+        ${buildOfficialFooterHtml(['學生'])}
       </div>
     `;
   }
@@ -2178,7 +2324,8 @@
           : buildAttendanceCheckPageHtml(t, w))
       ).join('');
 
-      const prefix = activeSheetModalType === 'diary' ? '115-1_教室日誌' : '115-1_出缺席點名表';
+      const term = getTermCode();
+      const prefix = activeSheetModalType === 'diary' ? `${term}_教室日誌` : `${term}_出缺席點名表`;
       const scopeTxt = scope === 'single' ? singleKey : `全部${targets.length}份`;
       const dateTxt = dateMode === 'auto' ? '_21週' : '_空白';
       const docTitle = `${prefix}_${scopeTxt}${dateTxt}`;
@@ -2199,6 +2346,32 @@
       return this.printCurrentView();
     },
 
+    loadA0Settings(onDone) {
+      if (!window.google || !google.script || !google.script.run) {
+        if (typeof onDone === 'function') onDone(false);
+        return;
+      }
+      try {
+        const runner = google.script.run
+          .withSuccessHandler(rows => {
+            parseA0SheetRows(rows);
+            if (a0State.currentVersion) versionCode = a0State.currentVersion;
+            this.render();
+            if (typeof onDone === 'function') onDone(true);
+          })
+          .withFailureHandler(() => {
+            if (typeof onDone === 'function') onDone(false);
+          });
+        if (typeof runner.getSheetRows === 'function') {
+          runner.getSheetRows('A0設定');
+        } else if (typeof onDone === 'function') {
+          onDone(false);
+        }
+      } catch (_) {
+        if (typeof onDone === 'function') onDone(false);
+      }
+    },
+
     openVersionLoadModal() {
       const modal = document.getElementById('schVersionLoadModal');
       const listEl = document.getElementById('schVersionList');
@@ -2209,6 +2382,16 @@
 
       const renderVersionItems = (backendItems) => {
         const items = [];
+        // 1. A0設定 E:G 時間版本快照
+        (a0State.versions || []).forEach((v, vIdx) => {
+          items.push({
+            source: 'a0',
+            idx: vIdx,
+            label: v.name || '未命名版本',
+            time: v.savedAt || ''
+          });
+        });
+        // 2. 舊版雲端備份（若有）
         (backendItems || []).forEach(v => {
           items.push({
             source: 'backend',
@@ -2217,7 +2400,10 @@
             time: v.savedAt || v.time || ''
           });
         });
+        // 3. 本次工作階段尚未同步至 A0 的暫存快照
         localSnapshots.forEach((snap, sIdx) => {
+          const dupInA0 = (a0State.versions || []).some(v => v.name === snap.note && v.savedAt === snap.savedAt);
+          if (dupInA0) return;
           items.push({
             source: 'local',
             idx: sIdx,
@@ -2231,12 +2417,16 @@
           return;
         }
         listEl.innerHTML = items.map(it => {
-          const badge = it.source === 'local'
-            ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold shrink-0">本次存檔</span>'
-            : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-bold shrink-0">雲端備份</span>';
-          const handler = it.source === 'local'
-            ? `SchApp.loadLocalSnapshot(${it.idx})`
-            : `SchApp.loadBackendVersion('${escapeHtml(it.id).replace(/'/g, '&#39;')}')`;
+          const badge = it.source === 'a0'
+            ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold shrink-0">A0 版本</span>'
+            : (it.source === 'local'
+              ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold shrink-0">本次存檔</span>'
+              : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-bold shrink-0">雲端備份</span>');
+          const handler = it.source === 'a0'
+            ? `SchApp.loadA0VersionSnapshot(${it.idx})`
+            : (it.source === 'local'
+              ? `SchApp.loadLocalSnapshot(${it.idx})`
+              : `SchApp.loadBackendVersion('${escapeHtml(it.id).replace(/'/g, '&#39;')}')`);
           return `<button type="button" onclick="${handler}" class="w-full text-left px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 hover:border-indigo-300 transition flex items-center justify-between gap-2">
             <div class="min-w-0">
               <div class="font-bold text-slate-800 truncate">${escapeHtml(it.label)}</div>
@@ -2247,17 +2437,25 @@
         }).join('');
       };
 
-      listEl.innerHTML = '<div class="text-slate-400 text-center py-3">讀取版本清單中...</div>';
-      if (window.google && google.script && google.script.run) {
-        try {
-          google.script.run
-            .withSuccessHandler(arr => renderVersionItems(Array.isArray(arr) ? arr : []))
-            .withFailureHandler(() => renderVersionItems([]))
-            .getScheduleVersions();
+      listEl.innerHTML = '<div class="text-slate-400 text-center py-3">讀取 A0設定 版本清單中...</div>';
+      this.loadA0Settings(() => {
+        if ((a0State.versions || []).length > 0) {
+          renderVersionItems([]);
           return;
-        } catch (_) {}
-      }
-      renderVersionItems([]);
+        }
+        if (window.google && google.script && google.script.run) {
+          try {
+            const runner = google.script.run
+              .withSuccessHandler(arr => renderVersionItems(Array.isArray(arr) ? arr : []))
+              .withFailureHandler(() => renderVersionItems([]));
+            if (typeof runner.getScheduleVersions === 'function') {
+              runner.getScheduleVersions();
+              return;
+            }
+          } catch (_) {}
+        }
+        renderVersionItems([]);
+      });
     },
 
     closeVersionLoadModal() {
@@ -2265,6 +2463,82 @@
       if (!modal) return;
       modal.classList.add('hidden');
       modal.classList.remove('flex');
+    },
+
+    loadA0VersionSnapshot(idx) {
+      const v = (a0State.versions || [])[idx];
+      if (!v) return;
+      if (isDirty && !confirm(`尚有未儲存變更，確定切換到「${v.name}」嗎？`)) return;
+
+      let parsed = null;
+      try {
+        parsed = (typeof v.snapshotRaw === 'string') ? JSON.parse(v.snapshotRaw) : v.snapshotRaw;
+      } catch (err) {
+        showToast('danger', '快照格式無法解析', 'A0設定 G 欄 JSON 格式異常，請檢查試算表內容。');
+        return;
+      }
+
+      const snapList = Array.isArray(parsed)
+        ? parsed
+        : (parsed && Array.isArray(parsed.groups) ? parsed.groups : null);
+
+      this.closeVersionLoadModal();
+      pushUndo();
+
+      if (snapList) {
+        const byId = {};
+        const byNameTea = {};
+        const byName = {};
+        snapList.forEach(item => {
+          if (!item || typeof item !== 'object') return;
+          if (item.id) byId[String(item.id)] = item;
+          const nt = `${item.name || ''}|${item.teacher || ''}`;
+          if (item.name) {
+            byNameTea[nt] = item;
+            if (!byName[item.name]) byName[item.name] = item;
+          }
+        });
+
+        let matchedCount = 0;
+        groups.forEach(g => {
+          const hit = (g.id && byId[String(g.id)]) ||
+            byNameTea[`${g.name || ''}|${g.teacher || ''}`] ||
+            (g.name && byName[g.name]) || null;
+          if (hit) {
+            const tc = hit.timeCode !== undefined ? hit.timeCode : (hit.codes || '');
+            g.timeCode = Array.isArray(tc) ? tc.join(',') : String(tc || '');
+            g._codes = parseCodes(g.timeCode);
+            g.timeText = codesToText(g._codes);
+            if (hit.room !== undefined) g.room = hit.room;
+            matchedCount++;
+          }
+        });
+
+        if (matchedCount === 0 && snapList.length > 0 && snapList[0].name) {
+          groups = snapList.map(item => ({
+            ...item,
+            _codes: parseCodes(item.timeCode || '')
+          }));
+        }
+      } else if (parsed && typeof parsed === 'object') {
+        // 支援 { [groupIdOrName]: "11,23" } 簡化字典格式
+        groups.forEach(g => {
+          const tc = parsed[g.id] ?? parsed[`${g.name}|${g.teacher}`] ?? parsed[g.name];
+          if (tc !== undefined) {
+            g.timeCode = Array.isArray(tc) ? tc.join(',') : String(tc || '');
+            g._codes = parseCodes(g.timeCode);
+            g.timeText = codesToText(g._codes);
+          }
+        });
+      }
+
+      versionCode = v.name;
+      a0State.currentVersion = v.name;
+      selectedBlock = null;
+      markDirty();
+      this.refreshFilterOptions();
+      this.render();
+      showToast('success', '已載入 A0 時間版本', `已套用「${v.name}」（記得按「💾 存檔」才會寫回 A3）。`);
     },
 
     loadLocalSnapshot(idx) {
@@ -2275,6 +2549,7 @@
       pushUndo();
       groups = clone(snap.groups);
       versionCode = snap.versionCode || snap.note;
+      a0State.currentVersion = snap.note;
       selectedBlock = null;
       markDirty();
       this.refreshFilterOptions();
@@ -2294,6 +2569,7 @@
             pushUndo();
             groups = list.map(g => ({ ...g, _codes: parseCodes(g.timeCode) }));
             versionCode = (data && data.versionCode) || versionId;
+            a0State.currentVersion = versionCode;
             selectedBlock = null;
             markDirty();
             this.refreshFilterOptions();
@@ -2331,7 +2607,7 @@
 
       const onSuccess = raw => {
         a4State = normalizeA4Data(raw);
-        if (a4State.version && !versionCode) versionCode = a4State.version;
+        if (a4State.version && !versionCode && !a0State.currentVersion) versionCode = a4State.version;
         if (viewMode === 'class' || viewMode === 'student') this.refreshFilterOptions();
         this.render();
         if (showFeedback) {
@@ -2373,13 +2649,19 @@
     loadData(askConfirm) {
       if (askConfirm && isDirty && !confirm('尚有未儲存的變更，確定要重新讀取並覆蓋嗎？')) return;
       setStatus('讀取 A3授課中...', 'loading');
+      this.loadA0Settings();
       google.script.run
         .withSuccessHandler(data => {
           groups = (data.groups || []).map(g => ({
             ...g,
             _codes: parseCodes(g.timeCode)
           }));
-          versionCode = data.updatedAt || formatVersionNow('已同步');
+          if (!a0State.currentVersion) {
+            versionCode = data.updatedAt || formatVersionNow('已同步');
+          }
+          if (data.a0Rows) {
+            parseA0SheetRows(data.a0Rows);
+          }
           if (data.a4Base || data.baseTimetable) {
             a4State = normalizeA4Data(data.a4Base || data.baseTimetable);
           }
@@ -2416,18 +2698,42 @@
         timeText: codesToText(g._codes.sort())
       }));
 
+      const snapshotJson = JSON.stringify(payload.map(g => ({
+        id: g.id || '',
+        name: g.name || '',
+        teacher: g.teacher || '',
+        room: g.room || '',
+        timeCode: g.timeCode || ''
+      })));
+
       google.script.run
         .withSuccessHandler(res => {
           if (btn) { btn.disabled = false; btn.textContent = '💾 存檔'; }
           isDirty = false;
-          versionCode = formatVersionNow(note);
+          const savedAt = formatVersionNow('');
+          versionCode = note;
+          a0State.currentVersion = note;
+          a0State.versions.unshift({
+            savedAt,
+            name: note,
+            snapshotRaw: snapshotJson
+          });
           localSnapshots.unshift({
             note,
-            savedAt: versionCode,
-            versionCode,
+            savedAt,
+            versionCode: note,
             groups: clone(groups)
           });
           if (localSnapshots.length > 10) localSnapshots.pop();
+
+          // 同步更新 A0設定 的當前版本（B3）與 E:G 時間版本紀錄（若後端已部署）
+          try {
+            const runner = google.script.run.withFailureHandler(() => {});
+            if (typeof runner.saveScheduleVersionToA0 === 'function') {
+              runner.saveScheduleVersionToA0(note, savedAt, snapshotJson);
+            }
+          } catch (_) {}
+
           setStatus('A3 已存檔', 'ok');
           this.render();
           showToast('success', '存檔成功', `已備份「${note}」並寫回 ${res.count} 列。`);
@@ -2573,22 +2879,24 @@
     },
 
     printMasterAll(targetHl) {
-      const title = '臺南市立新市國民中學 115學年度第一學期 異想教室總課表';
+      const title = `${getSchoolName()} ${getSemesterText()} 異想教室總課表`;
+      const term = getTermCode();
       const fileTitle = targetHl
-        ? `115-1_異想教室總課表_醒目_${targetHl}`
-        : '115-1_異想教室總課表';
+        ? `${term}_異想教室總課表_醒目_${targetHl}`
+        : `${term}_異想教室總課表`;
       triggerInPlacePrint(buildMasterPrintPageHtml(title, targetHl || ''), fileTitle);
     },
 
     // 第 1 頁：無標示乾淨總課表；第 2～7 頁：常態教師、支持性服務、巡迴輔導各自淡黃底打亮（無星號）
     printMasterBundle7() {
-      const title = '臺南市立新市國民中學 115學年度第一學期 異想教室總課表';
+      const title = `${getSchoolName()} ${getSemesterText()} 異想教室總課表`;
+      const term = getTermCode();
       const targets = getOrderedTeacherSheetKeys();
       const pages = [
         buildMasterPrintPageHtml(title, ''),
         ...targets.map(t => buildMasterPrintPageHtml(title, t))
       ].join('');
-      triggerInPlacePrint(pages, `115-1_異想教室總課表_含${targets.length}師醒目版`);
+      triggerInPlacePrint(pages, `${term}_異想教室總課表_含${targets.length}師醒目版`);
     },
 
     printAllHighlightedMasters() {
@@ -2596,21 +2904,22 @@
     },
 
     printCurrentView() {
+      const term = getTermCode();
       if (viewMode === 'all') return this.printMasterAll(highlightTarget);
       if (viewMode === 'teacher') {
         const key = filterValue || '未指定';
-        return triggerInPlacePrint(buildTeacherPrintPageHtml(key), `115-1_教師課表_${key}`);
+        return triggerInPlacePrint(buildTeacherPrintPageHtml(key), `${term}_教師課表_${key}`);
       }
       if (viewMode === 'class') {
         const cls = filterValue;
         if (!cls) return showToast('info', '尚無班級資料', '');
-        return triggerInPlacePrint(buildClassNoticePageHtml(cls, false), `115-1_班級排課通知單_${formatClassLabel(cls)}`);
+        return triggerInPlacePrint(buildClassNoticePageHtml(cls, false), `${term}_班級排課通知單_${formatClassLabel(cls)}`);
       }
       if (viewMode === 'student') {
         const stus = getAllStudentsCatalog();
         const target = stus.find(s => s.label === filterValue) || stus[0];
         if (!target) return showToast('info', '尚無學生資料', '');
-        return triggerInPlacePrint(buildStudentPrintPageHtml(target), `115-1_學生個人課表_${target.label}`);
+        return triggerInPlacePrint(buildStudentPrintPageHtml(target), `${term}_學生個人課表_${target.label}`);
       }
     },
 
@@ -2618,28 +2927,28 @@
       const teacherKeys = getOrderedTeacherSheetKeys();
       if (!teacherKeys.length) return showToast('info', '尚無教師資料', '');
       const pages = teacherKeys.map(k => buildTeacherPrintPageHtml(k)).join('');
-      triggerInPlacePrint(pages, '115-1_教師課表_全部教師');
+      triggerInPlacePrint(pages, `${getTermCode()}_教師課表_全部教師`);
     },
 
     printAllRooms() {
       const rooms = [...new Set(groups.map(g => g.room).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
       if (!rooms.length) return showToast('info', '尚無教室資料', '');
       const pages = rooms.map(r => buildRoomPrintPageHtml(r)).join('');
-      triggerInPlacePrint(pages, '115-1_教室課表_全部教室');
+      triggerInPlacePrint(pages, `${getTermCode()}_教室課表_全部教室`);
     },
 
     printAllClasses() {
       const classes = getAllClassesCatalog();
       if (!classes.length) return showToast('info', '尚無班級資料可列印', '');
       const pages = classes.map(cls => buildClassNoticePageHtml(cls, false)).join('');
-      triggerInPlacePrint(pages, '115-1_班級排課通知單_全部');
+      triggerInPlacePrint(pages, `${getTermCode()}_班級排課通知單_全部`);
     },
 
     printAllStudents() {
       const stus = getAllStudentsCatalog();
       if (!stus.length) return showToast('info', '尚無學生資料可列印', '');
       const pages = stus.map(s => buildStudentPrintPageHtml(s)).join('');
-      triggerInPlacePrint(pages, '115-1_學生個人課表_全部');
+      triggerInPlacePrint(pages, `${getTermCode()}_學生個人課表_全部`);
     },
 
     render() {

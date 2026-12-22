@@ -26,9 +26,69 @@
 
   let meta = {
     schoolName: '臺南市立新市國民中學',
+    termCode: '115-1',
     semester: '115學年度第一學期',
-    version: ''
+    version: '',
+    notes: []
   };
+
+  function termCodeToSemester(code) {
+    const s = String(code || '').trim();
+    if (!s) return '115學年度第一學期';
+    const m = s.match(/^(\d+)\s*[-－–]\s*([12])$/);
+    if (m) return `${m[1]}學年度第${m[2] === '1' ? '一' : '二'}學期`;
+    return s;
+  }
+
+  function parseA0SheetRows(rawRows) {
+    const rows = Array.isArray(rawRows)
+      ? rawRows
+      : (rawRows && (rawRows.rows || rawRows.values || rawRows.data)) || [];
+    if (!Array.isArray(rows) || !rows.length) return;
+
+    let schoolName = meta.schoolName || '臺南市立新市國民中學';
+    let termCode = meta.termCode || '115-1';
+    let semester = meta.semester || '115學年度第一學期';
+    let version = meta.version || '';
+    const notes = [];
+
+    rows.forEach(row => {
+      if (!Array.isArray(row)) return;
+      const colA = String(row[0] ?? '').trim();
+      const colB = String(row[1] ?? '').trim();
+      const colC = String(row[2] ?? '').trim();
+      const isHeader = (colA === '項目' || colA === '項目名稱' || colA === '設定項目') &&
+        (colB === '內容' || colB === '設定內容' || colB === '值' || colC.includes('套用'));
+      if (isHeader || (!colA && !colB)) return;
+
+      if (colA.includes('學期代碼') || colA === '學期') {
+        if (colB) {
+          const m = colB.match(/^(\d+)\s*[-－–]\s*([12])$/);
+          if (m) {
+            termCode = `${m[1]}-${m[2]}`;
+            semester = termCodeToSemester(termCode);
+          } else {
+            semester = termCodeToSemester(colB);
+          }
+        }
+      } else if (colA.includes('當前版本') || colA === '版本代號' || colA === '版本') {
+        if (colB) version = colB;
+      } else if (colA.includes('學校名稱') || colA === '學校') {
+        if (colB) schoolName = colB;
+      } else if (colB && colC) {
+        notes.push({ key: colA, content: colB, applyTo: colC });
+      }
+    });
+
+    meta = { ...meta, schoolName, termCode, semester, version, notes };
+  }
+
+  function getA0NotesFor(keywords) {
+    const kws = Array.isArray(keywords) ? keywords : [keywords];
+    return (meta.notes || [])
+      .filter(n => n.content && n.applyTo && (n.applyTo.includes('全部') || kws.some(k => k && n.applyTo.includes(k))))
+      .map(n => n.content);
+  }
 
   let rawStudents = []; // A1 學生基本資料
   let rawGroups = [];   // A3 授課組別與時間代碼
@@ -538,12 +598,13 @@
   }
 
   function getTabMeta(tabId) {
-    const sem = meta.semester || '115學年度第一學期';
+    const term = meta.termCode || '115-1';
+    const sem = meta.semester || termCodeToSemester(term);
     const school = meta.schoolName || '臺南市立新市國民中學';
     if (tabId === 'summary') {
       return {
         title: `${school} ${sem} 異想教室成績評量比例總表`,
-        fileTitle: '115-1_特教成績比例總表',
+        fileTitle: `${term}_特教成績比例總表`,
         subtitle: '即時運算規則：國文(5節)抽離≥3節100%、數學(4節)抽離≥3節100%、英文(3節)抽離≥2節100%，其餘未過半皆為50%。'
       };
     }
@@ -551,13 +612,13 @@
       const rule = CORE_RULES[tabId];
       return {
         title: `${school} ${sem} 異想教室【${rule.label}科】成績比例與登錄表`,
-        fileTitle: `115-1_${rule.label}科成績比例與登錄表`,
+        fileTitle: `${term}_${rule.label}科成績比例與登錄表`,
         subtitle: `${rule.label}科原班每週 ${rule.total} 節：抽離 ≥ ${rule.fullThreshold} 節為 100%，未過半為 50%。`
       };
     }
     return {
       title: `${school} ${sem} 異想教室【其他科／巡迴】平時表現登記表`,
-      fileTitle: '115-1_其他科與巡迴平時表現登記表',
+      fileTitle: `${term}_其他科與巡迴平時表現登記表`,
       subtitle: '列出所有非國英數之原班抽離科目與巡迴課程，並提供三次段考平時表現空白登記格。'
     };
   }
@@ -788,6 +849,12 @@
 
   function buildPrintHtml(matrix) {
     const ver = meta.version || formatVersionNow();
+    const a0Notes = getA0NotesFor(['比例', '成績']);
+    const footerNotesHtml = a0Notes.length
+      ? `<div style="margin-top:8px;font-size:9.5pt;line-height:1.4;color:#111;">` +
+        a0Notes.map(n => `<div style="margin-bottom:2px;white-space:pre-wrap;">${escapeHtml(n)}</div>`).join('') +
+        `</div>`
+      : '';
     const ths = matrix.headers.map((h, i) => `<th style="width:${matrix.widths[i]};font-size:11pt;font-weight:bold;text-align:center;">${escapeHtml(h)}</th>`).join('');
     const trs = matrix.dataRows.map(row => {
       const tds = row.map((cell, idx) => {
@@ -811,6 +878,7 @@
           <thead><tr>${ths}</tr></thead>
           <tbody>${trs}</tbody>
         </table>
+        ${footerNotesHtml}
       </div>
     `;
   }
@@ -847,14 +915,32 @@
       renderTableContent();
     },
 
+    loadA0Settings() {
+      if (!window.google || !google.script || !google.script.run) return;
+      try {
+        const runner = google.script.run
+          .withSuccessHandler(rows => {
+            parseA0SheetRows(rows);
+            this.render();
+          })
+          .withFailureHandler(() => {});
+        if (typeof runner.getSheetRows === 'function') {
+          runner.getSheetRows('A0設定');
+        }
+      } catch (_) {}
+    },
+
     applyLoadedPayload(data) {
+      if (data && data.a0Rows) {
+        parseA0SheetRows(data.a0Rows);
+      }
       if (data && data.meta) {
         meta = { ...meta, ...data.meta };
       } else if (data && data.a0) {
         meta = { ...meta, ...data.a0 };
       }
       if (data && data.updatedAt && !meta.version) meta.version = data.updatedAt;
-      if (data && data.version) meta.version = data.version;
+      if (data && data.version && !meta.version) meta.version = data.version;
 
       rawStudents = (data && (data.students || data.a1Students)) || [];
       rawGroups = (data && (data.groups || data.a3Groups)) || [];
@@ -879,6 +965,8 @@
         this.render();
         return;
       }
+
+      this.loadA0Settings();
 
       const runner = google.script.run
         .withSuccessHandler(data => {
@@ -982,10 +1070,15 @@
       const btn = document.getElementById('btnExportWord');
       if (btn) { btn.disabled = true; btn.textContent = '產生 .docx 中...'; }
 
+      const a0Notes = getA0NotesFor(['比例', '成績']);
+      const footerLines = [
+        `${matrix.tMeta.subtitle}（版本：${meta.version || formatVersionNow()}）`,
+        ...a0Notes
+      ];
       const pagesData = [{
         heading: matrix.tMeta.title,
         rows: [matrix.headers, ...matrix.dataRows],
-        footerNote: `${matrix.tMeta.subtitle}（版本：${meta.version || formatVersionNow()}）`
+        footerNote: footerLines.join('\n')
       }];
 
       google.script.run

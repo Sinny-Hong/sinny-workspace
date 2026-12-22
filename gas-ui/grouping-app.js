@@ -15,6 +15,82 @@
   let previewRows = [];
   let toastTimer = null;
 
+  // A0設定（統一讀取學期代碼、當前版本與報表頁尾備註）
+  let a0State = {
+    loaded: false,
+    schoolName: '臺南市立新市國民中學',
+    termCode: '115-1',
+    semesterText: '115學年度第一學期',
+    currentVersion: '',
+    notes: []
+  };
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function termCodeToSemester(code) {
+    const s = String(code || '').trim();
+    if (!s) return '115學年度第一學期';
+    const m = s.match(/^(\d+)\s*[-－–]\s*([12])$/);
+    if (m) return `${m[1]}學年度第${m[2] === '1' ? '一' : '二'}學期`;
+    return s;
+  }
+
+  function parseA0SheetRows(rawRows) {
+    const rows = Array.isArray(rawRows)
+      ? rawRows
+      : (rawRows && (rawRows.rows || rawRows.values || rawRows.data)) || [];
+    if (!Array.isArray(rows) || !rows.length) return;
+
+    let schoolName = a0State.schoolName || '臺南市立新市國民中學';
+    let termCode = a0State.termCode || '115-1';
+    let semesterText = a0State.semesterText || '115學年度第一學期';
+    let currentVersion = '';
+    const notes = [];
+
+    rows.forEach(row => {
+      if (!Array.isArray(row)) return;
+      const colA = String(row[0] ?? '').trim();
+      const colB = String(row[1] ?? '').trim();
+      const colC = String(row[2] ?? '').trim();
+      const isHeader = (colA === '項目' || colA === '項目名稱' || colA === '設定項目') &&
+        (colB === '內容' || colB === '設定內容' || colB === '值' || colC.includes('套用'));
+      if (isHeader || (!colA && !colB)) return;
+
+      if (colA.includes('學期代碼') || colA === '學期') {
+        if (colB) {
+          const m = colB.match(/^(\d+)\s*[-－–]\s*([12])$/);
+          if (m) {
+            termCode = `${m[1]}-${m[2]}`;
+            semesterText = termCodeToSemester(termCode);
+          } else {
+            semesterText = termCodeToSemester(colB);
+          }
+        }
+      } else if (colA.includes('當前版本') || colA === '版本代號' || colA === '版本') {
+        if (colB) currentVersion = colB;
+      } else if (colA.includes('學校名稱') || colA === '學校') {
+        if (colB) schoolName = colB;
+      } else if (colB && colC) {
+        notes.push({ key: colA, content: colB, applyTo: colC });
+      }
+    });
+
+    a0State = { loaded: true, schoolName, termCode, semesterText, currentVersion, notes };
+  }
+
+  function getA0NotesFor(keywords) {
+    const kws = Array.isArray(keywords) ? keywords : [keywords];
+    return (a0State.notes || [])
+      .filter(n => n.content && n.applyTo && (n.applyTo.includes('全部') || kws.some(k => k && n.applyTo.includes(k))))
+      .map(n => n.content);
+  }
+
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function pushUndo() { undoStack.push(clone(groups)); if (undoStack.length > 15) undoStack.shift(); }
 
@@ -76,11 +152,25 @@
       showToast('info', '已復原上一步', '');
     },
 
+    loadA0Settings() {
+      if (!window.google || !google.script || !google.script.run) return;
+      try {
+        const runner = google.script.run
+          .withSuccessHandler(rows => parseA0SheetRows(rows))
+          .withFailureHandler(() => {});
+        if (typeof runner.getSheetRows === 'function') {
+          runner.getSheetRows('A0設定');
+        }
+      } catch (_) {}
+    },
+
     loadData(askConfirm) {
       if (askConfirm && isDirty && !confirm('尚有未儲存的變更，確定要重新讀取並覆蓋嗎？')) return;
       setStatus('讀取試算表中...', 'loading');
+      this.loadA0Settings();
       google.script.run
         .withSuccessHandler(data => {
+          if (data && data.a0Rows) parseA0SheetRows(data.a0Rows);
           students = (data.students || []).map(s => ({ ...s, flags: s.flags || {} }));
           groups = data.groups || [];
           teacherRoomMap = data.teacherRoomMap || {};
@@ -510,6 +600,13 @@
       });
       return { teachers, byT, maxR };
     },
+    getGroupingFooterLines(fallbackPrinciples) {
+      const a0Notes = getA0NotesFor(['分組', '分組表']);
+      if (a0Notes.length) return a0Notes;
+      return fallbackPrinciples
+        ? ['排課原則：1.以國英數為主，社會及輔導課不抽。2.三年級不抽輔導課。3.特殊抽課請依個別需求協調。']
+        : [];
+    },
     buildPageHtml(title, targetGroups, perRow, includePrinciples) {
       const { teachers, byT, maxR } = this.buildGroupMatrix(targetGroups);
       if (teachers.length === 0) return '';
@@ -523,8 +620,14 @@
           return `<td style="vertical-align:top;"><b>${g.name}</b>（${g.periods || 0}節）<br>${this.formatStuListHtml(g.students, perRow)}</td>`;
         }).join('') + '</tr>';
       }
-      const pHtml = includePrinciples ? `<p style="font-size:10pt; margin-top:8px;">排課原則：1.以國英數為主，社會及輔導課不抽。2.三年級不抽輔導課。3.特殊抽課請依個別需求協調。</p>` : '';
-      return `<h2 style="text-align:center; font-size:15pt; margin:0 0 8px 0;">${title}</h2><table style="width:100%; border-collapse:collapse; table-layout:fixed; font-size:10pt;"><thead>${head}</thead><tbody>${body}</tbody></table>${pHtml}`;
+      const footLines = includePrinciples ? this.getGroupingFooterLines(true) : [];
+      const pHtml = footLines.length
+        ? footLines.map(line => `<p style="font-size:10pt; margin:6px 0 0 0; white-space:pre-wrap;">${escapeHtml(line)}</p>`).join('')
+        : '';
+      const verLine = a0State.currentVersion
+        ? `<div style="text-align:right; font-size:9pt; color:#444; margin-bottom:4px;">版本：${escapeHtml(a0State.currentVersion)}</div>`
+        : '';
+      return `<h2 style="text-align:center; font-size:15pt; margin:0 0 4px 0;">${escapeHtml(title)}</h2>${verLine}<table style="width:100%; border-collapse:collapse; table-layout:fixed; font-size:10pt;"><thead>${head}</thead><tbody>${body}</tbody></table>${pHtml}`;
     },
     buildSupportSummaryHtml(perRow) {
       const rows = SUPPORT_FIELDS.map(f => {
@@ -541,21 +644,31 @@
       const p2 = document.getElementById('expP2').checked;
       const p3 = document.getElementById('expP3').checked;
       const perRow = Number(document.querySelector('input[name="stuPerRow"]:checked').value);
+      const term = a0State.termCode || '115-1';
+      const sem = a0State.semesterText || termCodeToSemester(term);
+      const verLine = a0State.currentVersion
+        ? `<div style="text-align:right; font-size:9pt; color:#444; margin-bottom:4px;">版本：${escapeHtml(a0State.currentVersion)}</div>`
+        : '';
       let html = '';
       if (p1) {
         const th = '<tr><th>班級姓名</th><th>障礙類別</th>' + BOOL_FIELDS.map(f => `<th>${f}</th>`).join('') + '<th>專團</th></tr>';
         const tb = students.map(s => '<tr><td style="white-space:nowrap;">' + s.label + '</td><td style="white-space:nowrap;">' + (s.cat || '') + '</td>' + BOOL_FIELDS.map(f => `<td style="text-align:center;">${s.flags && s.flags[f] ? '✓' : ''}</td>`).join('') + '<td>' + (s.teamText || '') + '</td></tr>').join('');
-        html += `<div class="page-block"><h2 style="text-align:center; font-size:15pt; margin:0 0 8px 0;">115-1 學生需求與特教服務總表</h2><table style="width:100%; border-collapse:collapse; font-size:9pt;"><thead>${th}</thead><tbody>${tb}</tbody></table></div>`;
+        html += `<div class="page-block"><h2 style="text-align:center; font-size:15pt; margin:0 0 4px 0;">${escapeHtml(sem)} 學生需求與特教服務總表</h2>${verLine}<table style="width:100%; border-collapse:collapse; font-size:9pt;"><thead>${th}</thead><tbody>${tb}</tbody></table></div>`;
       }
-      if (p2) html += `<div class="page-block">${this.buildPageHtml('115-1 異想教室課程分組表（六月主科）', groups.filter(g => JUNE_SUBJECTS.includes(g.subject)), perRow, true)}</div>`;
+      if (p2) html += `<div class="page-block">${this.buildPageHtml(`${sem} 異想教室課程分組表（六月主科）`, groups.filter(g => JUNE_SUBJECTS.includes(g.subject)), perRow, true)}</div>`;
       if (p3) {
         const septGroups = groups.filter(g => !JUNE_SUBJECTS.includes(g.subject));
-        html += `<div class="page-block">${this.buildPageHtml('115-1 支持性服務（訓練）與巡迴輔導', septGroups, perRow, false)}${this.buildSupportSummaryHtml(perRow)}</div>`;
+        const p3Foot = this.getGroupingFooterLines(false);
+        const p3FootHtml = p3Foot.length
+          ? p3Foot.map(line => `<p style="font-size:10pt; margin:6px 0 0 0; white-space:pre-wrap;">${escapeHtml(line)}</p>`).join('')
+          : '';
+        html += `<div class="page-block">${this.buildPageHtml(`${sem} 支持性服務（訓練）與巡迴輔導`, septGroups, perRow, false)}${this.buildSupportSummaryHtml(perRow)}${p3FootHtml}</div>`;
       }
       this.closeExportModal();
       const win = window.open('', '_blank', 'width=850,height=1000');
       if (!win) return showToast('danger', '瀏覽器擋住彈出視窗', '請允許彈出視窗後再試一次。');
-      win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><style>@page{size:A4 portrait;margin:8mm;}body{font-family:"Microsoft JhengHei",sans-serif;color:#000;}table,th,td{border:1px solid #333;}th,td{padding:4px 5px;}.page-block{page-break-after:always;}.page-block:last-child{page-break-after:auto;}</style></head><body>${html}</body></html>`);
+      const docTitle = `${term}_異想教室分組與需求表`;
+      win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${escapeHtml(docTitle)}</title><style>@page{size:A4 portrait;margin:8mm;}body{font-family:"Microsoft JhengHei",sans-serif;color:#000;}table,th,td{border:1px solid #333;}th,td{padding:4px 5px;}.page-block{page-break-after:always;}.page-block:last-child{page-break-after:auto;}</style></head><body>${html}</body></html>`);
       win.document.close(); win.focus();
       setTimeout(() => win.print(), 300);
     },
@@ -565,12 +678,15 @@
       const p2 = document.getElementById('expP2').checked;
       const p3 = document.getElementById('expP3').checked;
       const perRow = Number(document.querySelector('input[name="stuPerRow"]:checked').value);
+      const term = a0State.termCode || '115-1';
+      const sem = a0State.semesterText || termCodeToSemester(term);
+      const verSuffix = a0State.currentVersion ? `\n版本：${a0State.currentVersion}` : '';
       const pagesData = [];
 
       if (p1) {
         const rows = [['班級姓名', '障礙類別', ...BOOL_FIELDS, '專團']];
         students.forEach(s => rows.push([s.label, s.cat || '', ...BOOL_FIELDS.map(f => s.flags && s.flags[f] ? '✓' : ''), s.teamText || '']));
-        pagesData.push({ heading: '115-1 學生需求與特教服務總表', rows });
+        pagesData.push({ heading: `${sem} 學生需求與特教服務總表`, rows, footerNote: a0State.currentVersion ? `版本：${a0State.currentVersion}` : '' });
       }
       const addGroupPage = (title, gs, foot) => {
         const { teachers, byT, maxR } = this.buildGroupMatrix(gs);
@@ -585,12 +701,13 @@
         return { heading: title, rows, footerNote: foot };
       };
       if (p2) {
-        const pg = addGroupPage('115-1 異想教室課程分組表（六月主科）', groups.filter(g => JUNE_SUBJECTS.includes(g.subject)), '排課原則：1.以國英數為主，社會及輔導課不抽。2.三年級不抽輔導課。3.特殊抽課請依個別需求協調。');
+        const p2Foot = this.getGroupingFooterLines(true).join('\n') + verSuffix;
+        const pg = addGroupPage(`${sem} 異想教室課程分組表（六月主科）`, groups.filter(g => JUNE_SUBJECTS.includes(g.subject)), p2Foot.trim());
         if (pg) pagesData.push(pg);
       }
       if (p3) {
         const septGroups = groups.filter(g => !JUNE_SUBJECTS.includes(g.subject));
-        const pg = addGroupPage('115-1 支持性服務（訓練）與巡迴輔導', septGroups, '');
+        const pg = addGroupPage(`${sem} 支持性服務（訓練）與巡迴輔導`, septGroups, '');
         if (pg) pagesData.push(pg);
         const sRows = [['支持性服務項目', '學生名單']];
         SUPPORT_FIELDS.forEach(f => {
@@ -599,7 +716,8 @@
         });
         const teamList = students.filter(s => s.teamText).map(s => `${s.label}(${s.teamText})`);
         sRows.push(['專業團隊', teamList.length ? this.formatStuListPlain(teamList, perRow) : '（無）']);
-        pagesData.push({ heading: '115-1 支持性服務名單彙整', rows: sRows });
+        const p3Foot = (this.getGroupingFooterLines(false).join('\n') + verSuffix).trim();
+        pagesData.push({ heading: `${sem} 支持性服務名單彙整`, rows: sRows, footerNote: p3Foot });
       }
 
       const btn = document.getElementById('btnDocx');
@@ -618,7 +736,7 @@
           btn.disabled = false; btn.textContent = '📄 下載真 .docx';
           showToast('danger', '產生失敗', err.message || String(err));
         })
-        .exportRealDocx('115-1異想教室分組與需求表', pagesData);
+        .exportRealDocx(`${term}_異想教室分組與需求表`, pagesData);
     }
   };
 
