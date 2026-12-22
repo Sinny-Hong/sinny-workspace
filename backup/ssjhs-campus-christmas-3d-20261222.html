@@ -1,0 +1,3691 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="臺南市立新市國民中學 3D 聖誕節校園尋寶互動網頁 — 保留完整 3D 校園配置，搭配冬季聖誕老人攀牆氣球、飄雪造景與 30 個校園禮盒尋寶收藏遊戲。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23d62828'/><rect x='6' y='12' width='20' height='15' rx='2.5' fill='%23ffd166'/><rect x='4' y='9' width='24' height='5' rx='1.5' fill='%23ffe066'/><rect x='14' y='9' width='4' height='18' fill='%23d62828'/><circle cx='13' cy='7' r='2.8' fill='none' stroke='%23ffd166' stroke-width='2'/><circle cx='19' cy='7' r='2.8' fill='none' stroke='%23ffd166' stroke-width='2'/></svg>">
+<title>臺南市立新市國民中學｜聖誕節 3D 校園尋寶</title>
+<style>
+  :root {
+    --pine: #1f7a4c;
+    --pine-deep: #145333;
+    --crimson: #dc2626;
+    --crimson-deep: #b91c1c;
+    --gold: #f59e0b;
+    --gold-bright: #fde047;
+    --ink: #332924;
+    --muted: #6c6158;
+    --line: #dbeafe;
+    --warm-line: #f3dec0;
+    --glass: rgba(255, 253, 248, 0.94);
+    --glass-solid: #fffdf7;
+    --bg: #d7eefb;
+    --shadow: 0 10px 28px rgba(15, 45, 78, 0.16);
+    --shadow-sm: 0 3px 0 rgba(120, 152, 184, 0.25), 0 6px 14px rgba(15, 45, 78, 0.08);
+    --cat-admin: #3b82f6;
+    --cat-general: #14b8a6;
+    --cat-special: #f48938;
+    --cat-outdoor: #3fa36c;
+    --cat-restroom: #0ea5e9;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    touch-action: none;
+    user-select: none;
+  }
+
+  #stage-wrap {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  #webgl-container, #label-container {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  #label-container {
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 5;
+  }
+
+  /* ===== Top HUD Bar ===== */
+  .hud-top {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    pointer-events: none;
+  }
+
+  .brand-pill {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--glass);
+    border: 2px solid #f2d59f;
+    border-radius: 20px;
+    padding: 7px 14px;
+    box-shadow: var(--shadow-sm);
+    max-width: min(560px, calc(100vw - 24px));
+    min-width: 0;
+  }
+
+  .brand-emblem {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #ef4444, #b91c1c);
+    color: #fffdf5;
+    display: grid;
+    place-items: center;
+    font-size: 19px;
+    flex: none;
+    box-shadow: 0 2px 0 #991b1b;
+  }
+
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .brand-text h1 {
+    margin: 0;
+    font-size: clamp(14px, 1.45vw, 19px);
+    font-weight: 900;
+    color: #154360;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .brand-sub {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+    white-space: nowrap;
+  }
+
+  .brand-tag {
+    background: #fee2e2;
+    color: #b91c1c;
+    padding: 1px 8px;
+    border-radius: 99px;
+    font-weight: 800;
+    font-size: 10px;
+  }
+
+  /* ===== Collapsed Progress Pill (Top-Right) ===== */
+  .expand-pill {
+    pointer-events: auto;
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    z-index: 45;
+    border: 2px solid #f59e0b;
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    color: #fef3c7;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 900;
+    padding: 9px 15px;
+    border-radius: 99px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 0 #b45309, 0 10px 24px rgba(15, 23, 42, 0.28);
+    transition: transform 0.16s ease, opacity 0.2s ease, box-shadow 0.16s ease;
+  }
+  .expand-pill:hover {
+    transform: translateY(-1px);
+  }
+  .expand-pill:active {
+    transform: translateY(1px);
+  }
+  .expand-pill[hidden] {
+    display: none;
+  }
+  .expand-pill-count {
+    background: #f59e0b;
+    color: #1f160c;
+    padding: 2px 9px;
+    border-radius: 99px;
+    font-size: 13px;
+    font-weight: 900;
+  }
+
+  /* ===== Right-Side 30-Slot Game Inventory Panel ===== */
+  .collection-panel {
+    position: fixed;
+    top: var(--panel-top, 74px);
+    right: max(12px, env(safe-area-inset-right));
+    width: 288px;
+    max-height: calc(100dvh - var(--panel-top, 74px) - max(14px, env(safe-area-inset-bottom)));
+    background: linear-gradient(180deg, rgba(24, 34, 52, 0.94), rgba(15, 23, 38, 0.96));
+    border: 2px solid rgba(253, 224, 71, 0.42);
+    border-radius: 22px;
+    box-shadow: 0 14px 36px rgba(10, 22, 42, 0.34);
+    z-index: 35;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    color: #f8fafc;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+  }
+
+  .collection-panel.collapsed {
+    transform: translateX(calc(100% + 28px));
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .panel-header {
+    padding: 11px 13px 9px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+    background: linear-gradient(180deg, rgba(220, 38, 38, 0.18), rgba(15, 23, 38, 0));
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    flex: none;
+  }
+
+  .panel-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .panel-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    color: #fffbeb;
+  }
+
+  .collapse-btn {
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(255, 255, 255, 0.1);
+    color: #f1f5f9;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 99px;
+    cursor: pointer;
+    flex: none;
+    transition: background 0.15s ease;
+  }
+  .collapse-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  .progress-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .progress-badge {
+    font-size: 14px;
+    font-weight: 900;
+    color: #fde047;
+    letter-spacing: 0.02em;
+  }
+
+  .progress-sub {
+    font-size: 11px;
+    font-weight: 700;
+    color: #cbd5e1;
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 7px;
+    border-radius: 99px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #f59e0b, #fde047);
+    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .gift-grid {
+    padding: 10px 11px 12px;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    overflow-y: auto;
+    touch-action: pan-y;
+    flex: 1 1 auto;
+  }
+
+  .gift-slot {
+    position: relative;
+    border-radius: 11px;
+    border: 2px solid #394860;
+    background: #232f42;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.36);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px 2px;
+    min-height: 46px;
+    cursor: default;
+    transition: transform 0.2s ease, border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .gift-slot-svg {
+    width: 22px;
+    height: 22px;
+    opacity: 0.52;
+    transition: opacity 0.25s ease, filter 0.25s ease, transform 0.25s ease;
+  }
+
+  .gift-slot:not(.is-found) .gift-slot-svg .svg-box {
+    fill: #4c5f7b;
+  }
+  .gift-slot:not(.is-found) .gift-slot-svg .svg-rib {
+    fill: #6c82a3;
+  }
+
+  .gift-slot-num {
+    font-size: 12px;
+    font-weight: 900;
+    line-height: 1;
+    color: #93a4bd;
+    letter-spacing: 0.03em;
+  }
+
+  .gift-slot.is-found {
+    border-color: #f59e0b;
+    background: linear-gradient(170deg, #fffdf4 0%, #fdeaa8 100%);
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.55), 0 3px 0 #b45309;
+    cursor: pointer;
+  }
+  .gift-slot.is-found::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 5px;
+    border-radius: 9px 9px 0 0;
+    background: var(--slot-color, #e63946);
+  }
+  .gift-slot-prize {
+    display: none;
+    position: absolute;
+    left: 2px;
+    bottom: 1px;
+    font-size: 11px;
+    line-height: 1;
+  }
+  .gift-slot.has-prize .gift-slot-prize { display: block; }
+
+  .gift-slot.is-found:hover {
+    transform: translateY(-2px);
+  }
+
+  .gift-slot.is-found .gift-slot-svg {
+    opacity: 1;
+    filter: drop-shadow(0 1px 2px rgba(120, 53, 15, 0.28));
+  }
+
+  .gift-slot.is-found .gift-slot-num {
+    color: #b91c1c;
+    font-size: 13px;
+  }
+
+  .gift-slot.is-found::after {
+    content: '★';
+    position: absolute;
+    top: 2px;
+    right: 3px;
+    font-size: 9px;
+    line-height: 1;
+    color: #b45309;
+  }
+
+  .gift-slot.just-lit {
+    animation: slotPop 0.65s cubic-bezier(0.22, 1.35, 0.36, 1);
+  }
+
+  @keyframes slotPop {
+    0%   { transform: scale(0.8); filter: brightness(1.4); }
+    45%  { transform: scale(1.22); filter: brightness(1.25); }
+    100% { transform: scale(1); filter: brightness(1); }
+  }
+
+  /* ===== Bottom-Left Utilities & Compass ===== */
+  .hud-bottom-left {
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .utility-row {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    max-width: calc(100vw - 320px);
+  }
+
+  .util-btn {
+    border: 2px solid #d5e5f5;
+    background: var(--glass);
+    color: #16405e;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 7px 12px;
+    border-radius: 99px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease;
+    white-space: nowrap;
+  }
+  .util-btn:hover { background: #ffffff; }
+  .util-btn:active { transform: translateY(1px); }
+  .util-btn.is-active {
+    background: #1f7a4c;
+    border-color: #145333;
+    color: #fffdf5;
+  }
+  .util-btn.btn-celebrate {
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    border-color: #fbbf24;
+    color: #ffffff;
+  }
+
+  .compass-pill {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--glass);
+    border: 2px solid #d5e5f5;
+    border-radius: 99px;
+    padding: 6px 12px;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--muted);
+    box-shadow: var(--shadow-sm);
+  }
+  .compass-n {
+    display: inline-grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #dc2626;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 900;
+  }
+
+  .hint-pill {
+    position: fixed;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    z-index: 20;
+    background: rgba(255, 253, 247, 0.9);
+    border: 2px solid #f2d59f;
+    border-radius: 99px;
+    padding: 6px 14px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #7c4a18;
+    pointer-events: none;
+    box-shadow: var(--shadow-sm);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 1240px) {
+    .hint-pill { display: none; }
+  }
+
+  /* ===== CSS2DRenderer Capsule Labels (Hidden by Default) ===== */
+  .campus-label {
+    pointer-events: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 99px;
+    background: rgba(255, 254, 247, 0.94);
+    border: 2px solid #d9ccb4;
+    box-shadow: 0 3px 0 rgba(120, 100, 75, 0.2);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.15;
+    white-space: nowrap;
+    transition: opacity 0.16s ease;
+    transform: translate(-50%, -50%);
+  }
+  .campus-label .lbl-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: none;
+  }
+  .campus-label .lbl-fl {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: #f3ead6;
+    color: #5c432d;
+  }
+  .campus-label.is-culled {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  /* ===== Center Gift Reveal Animation Stage ===== */
+  .hero-gift-stage {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.22s ease;
+  }
+  .hero-gift-stage.active {
+    opacity: 1;
+  }
+
+  .hero-backdrop {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 48%, rgba(254, 243, 199, 0.42), rgba(15, 23, 42, 0.42));
+    opacity: 0;
+    transition: opacity 0.28s ease;
+  }
+  .hero-gift-stage.is-centered .hero-backdrop {
+    opacity: 1;
+  }
+
+  .hero-gift-mover {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 220px;
+    height: 250px;
+    margin-left: -110px;
+    margin-top: -125px;
+    will-change: transform, opacity;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .hero-stars {
+    position: absolute;
+    inset: -34px;
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(0.35) rotate(-18deg);
+    transition: transform 0.55s cubic-bezier(0.22, 1.25, 0.36, 1), opacity 0.32s ease;
+  }
+  .hero-gift-stage.is-open .hero-stars {
+    opacity: 1;
+    transform: scale(1.08) rotate(8deg);
+  }
+
+  .hero-box-svg {
+    width: 184px;
+    height: 184px;
+    overflow: visible;
+    filter: drop-shadow(0 16px 26px rgba(15, 23, 42, 0.36));
+  }
+
+  .hero-lid-group {
+    transform-origin: 42px 86px;
+    transition: transform 0.46s cubic-bezier(0.22, 1.35, 0.36, 1);
+  }
+  .hero-gift-stage.is-open .hero-lid-group {
+    transform: translate(-10px, -62px) rotate(-18deg);
+  }
+
+  .hero-number-badge {
+    position: absolute;
+    top: 46px;
+    left: 50%;
+    transform: translate(-50%, 16px) scale(0.45);
+    opacity: 0;
+    background: linear-gradient(165deg, #fffdf4 0%, #fdeaa8 100%);
+    border: 3px solid #c2410c;
+    outline: 2px dashed rgba(194, 65, 12, 0.35);
+    outline-offset: -8px;
+    padding: 20px 22px 10px;
+    border-radius: 16px 16px 20px 20px;
+    box-shadow: 0 5px 0 #9a3412, 0 14px 28px rgba(15, 23, 42, 0.36);
+    text-align: center;
+    white-space: nowrap;
+    transition: transform 0.48s cubic-bezier(0.22, 1.35, 0.36, 1), opacity 0.24s ease;
+  }
+  /* gift-tag hole + string */
+  .hero-number-badge::before {
+    content: '';
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    width: 11px;
+    height: 11px;
+    margin-left: -5.5px;
+    border-radius: 50%;
+    background: #7c2d12;
+    box-shadow: 0 0 0 2.5px #fbbf24, inset 0 1px 2px rgba(0, 0, 0, 0.55);
+  }
+  .hero-number-badge::after {
+    content: '';
+    position: absolute;
+    top: -20px;
+    left: 50%;
+    width: 14px;
+    height: 24px;
+    margin-left: -7px;
+    border: 3px solid #dc2626;
+    border-bottom: 0;
+    border-radius: 14px 14px 0 0;
+  }
+  .hero-gift-stage.is-open .hero-number-badge {
+    opacity: 1;
+    transform: translate(-50%, -18px) scale(1);
+  }
+
+  .hero-no-text {
+    font-size: 38px;
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: 0.05em;
+    color: #b91c1c;
+    text-shadow: 0 2px 0 #fff3c4, 0 3px 6px rgba(124, 45, 18, 0.25);
+  }
+  .hero-zone-text {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 800;
+    color: #7c2d12;
+    margin-top: 5px;
+    padding: 2px 12px;
+    border-radius: 99px;
+    background: rgba(251, 191, 36, 0.28);
+  }
+
+  /* ===== Bonus draw (再抽一次) ===== */
+  .hero-gift-stage.awaiting-draw { pointer-events: auto; }
+  .hero-bonus {
+    position: absolute;
+    left: 50%;
+    bottom: -70px;
+    transform: translateX(-50%);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 280px;
+    text-align: center;
+    pointer-events: auto;
+  }
+  .hero-bonus.show { display: flex; }
+  .hero-bonus-btn {
+    border: 0;
+    border-radius: 99px;
+    padding: 11px 26px;
+    font: inherit;
+    font-size: 18px;
+    font-weight: 900;
+    color: #fff;
+    cursor: pointer;
+    background: linear-gradient(135deg, #f59e0b, #dc2626);
+    box-shadow: 0 4px 0 #9a3412, 0 10px 22px rgba(15, 23, 42, 0.35);
+    animation: bonusPulse 1s ease-in-out infinite;
+  }
+  .hero-bonus-btn[hidden] { display: none; }
+  @keyframes bonusPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.07); }
+  }
+  .hero-bonus-result {
+    min-height: 26px;
+    padding: 4px 16px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.94);
+    color: #991b1b;
+    font-size: 17px;
+    font-weight: 900;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+  }
+
+  /* ===== Modals (Reset Confirm & 30/30 Grand Celebration) ===== */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    background: rgba(15, 23, 42, 0.56);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    display: grid;
+    place-items: center;
+    padding: 16px;
+  }
+  .modal-overlay[hidden] {
+    display: none;
+  }
+
+  #confetti-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 121;
+  }
+
+  .modal-card {
+    position: relative;
+    z-index: 122;
+    width: min(460px, 100%);
+    background: linear-gradient(180deg, #fffdf7, #fef3c7);
+    border: 3px solid #f59e0b;
+    border-radius: 26px;
+    padding: 24px 22px 20px;
+    box-shadow: 0 18px 46px rgba(15, 23, 42, 0.36);
+    text-align: center;
+    color: #3f2814;
+    animation: modalBounce 0.42s cubic-bezier(0.22, 1.25, 0.36, 1);
+  }
+
+  @keyframes modalBounce {
+    0% { transform: scale(0.82); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .modal-emoji {
+    font-size: 50px;
+    line-height: 1.1;
+    margin-bottom: 6px;
+  }
+
+  .modal-card h2 {
+    margin: 0 0 8px;
+    font-size: clamp(22px, 2.4vw, 28px);
+    font-weight: 900;
+    color: #991b1b;
+  }
+
+  .modal-card p {
+    margin: 0 0 18px;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.55;
+    color: #5c432d;
+  }
+
+  .modal-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .modal-btn {
+    border: 0;
+    border-radius: 99px;
+    padding: 10px 20px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+    transition: transform 0.14s ease, filter 0.14s ease;
+  }
+  .modal-btn:hover { filter: brightness(1.05); }
+  .modal-btn:active { transform: translateY(1px); }
+
+  .modal-btn-primary {
+    background: linear-gradient(135deg, #1f7a4c, #15803d);
+    color: #ffffff;
+    box-shadow: 0 3px 0 #14532d;
+  }
+  .modal-btn-gold {
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    color: #ffffff;
+    box-shadow: 0 3px 0 #9a3412;
+  }
+  .modal-btn-ghost {
+    background: #ffffff;
+    color: #5c432d;
+    border: 2px solid #e7d4b3;
+  }
+
+  /* ===== Responsive Breakpoints ===== */
+  /* Large Classroom TV (>= 1500px) */
+  @media (min-width: 1500px) {
+    .collection-panel {
+      width: 344px;
+      top: var(--panel-top, 82px);
+      max-height: calc(100dvh - var(--panel-top, 82px) - 20px);
+    }
+    .panel-title { font-size: 16px; }
+    .progress-badge { font-size: 16px; }
+    .gift-grid { gap: 8px; padding: 12px 13px 14px; }
+    .gift-slot { min-height: 58px; border-radius: 13px; }
+    .gift-slot-svg { width: 28px; height: 28px; }
+    .gift-slot-num { font-size: 15px; }
+    .util-btn { font-size: 14px; padding: 8px 15px; }
+    .utility-row { max-width: calc(100vw - 380px); }
+    .hero-gift-mover { width: 260px; height: 290px; margin-left: -130px; margin-top: -145px; }
+    .hero-box-svg { width: 220px; height: 220px; }
+    .hero-no-text { font-size: 38px; }
+    .hero-zone-text { font-size: 15px; }
+  }
+
+  /* Compact height laptops (max-height <= 740px and >= 768px width) */
+  @media (min-width: 768px) and (max-height: 740px) {
+    .panel-header { padding: 8px 11px 7px; gap: 5px; }
+    .gift-grid { padding: 7px 9px 9px; gap: 5px; }
+    .gift-slot { min-height: 40px; }
+    .gift-slot-svg { width: 18px; height: 18px; }
+    .gift-slot-num { font-size: 11px; }
+  }
+
+  /* Mobile (< 768px) */
+  @media (max-width: 767px) {
+    .hud-top {
+      left: 8px;
+      right: 8px;
+    }
+    .brand-pill {
+      padding: 6px 10px;
+      border-radius: 14px;
+      gap: 8px;
+      max-width: calc(100vw - 16px);
+    }
+    .brand-emblem {
+      width: 28px;
+      height: 28px;
+      font-size: 15px;
+      border-radius: 9px;
+    }
+    .brand-sub { display: none; }
+
+    .collection-panel {
+      width: 146px;
+      right: 8px;
+      top: var(--panel-top, 58px);
+      max-height: calc(100dvh - var(--panel-top, 58px) - 56px);
+      border-radius: 16px;
+    }
+    .panel-header {
+      padding: 8px 8px 6px;
+      gap: 4px;
+    }
+    .panel-title { font-size: 11px; }
+    .collapse-btn { font-size: 10px; padding: 3px 7px; }
+    .progress-badge { font-size: 12px; }
+    .progress-sub { display: none; }
+    .gift-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      padding: 6px;
+    }
+    .gift-slot {
+      min-height: 35px;
+      border-radius: 8px;
+      padding: 2px 1px;
+      gap: 1px;
+    }
+    .gift-slot-svg { width: 14px; height: 14px; }
+    .gift-slot-num { font-size: 10px; }
+    .gift-slot.is-found::after { font-size: 7px; top: 1px; right: 2px; }
+
+    .expand-pill {
+      top: auto;
+      bottom: max(54px, calc(env(safe-area-inset-bottom) + 46px));
+      right: 8px;
+      font-size: 12px;
+      padding: 7px 11px;
+    }
+
+    .hud-bottom-left {
+      left: 8px;
+      right: 8px;
+      bottom: max(8px, env(safe-area-inset-bottom));
+      align-items: center;
+    }
+    .utility-row {
+      max-width: 100%;
+      justify-content: center;
+      gap: 5px;
+    }
+    .util-btn {
+      font-size: 11px;
+      padding: 6px 9px;
+    }
+    .compass-pill, .hint-pill { display: none; }
+
+    .hero-gift-mover {
+      width: 170px;
+      height: 196px;
+      margin-left: -85px;
+      margin-top: -98px;
+    }
+    .hero-box-svg { width: 144px; height: 144px; }
+    .hero-no-text { font-size: 26px; }
+    .hero-zone-text { font-size: 11px; }
+  }
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="stage-wrap">
+  <div id="webgl-container" aria-label="新市國中聖誕節 3D 校園尋寶畫布"></div>
+  <div id="label-container" aria-hidden="true"></div>
+</div>
+
+<!-- Top HUD -->
+<header class="hud-top">
+  <div class="brand-pill">
+    <div class="brand-emblem" aria-hidden="true">🎁</div>
+    <div class="brand-text">
+      <h1>新市國中｜聖誕節 3D 校園尋寶</h1>
+      <div class="brand-sub">
+        <span>點擊校園 30 個聖誕禮盒收集圖鑑</span>
+        <span class="brand-tag">🎅 攀牆聖誕老人登場</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Collapsed Right Progress Pill -->
+<button id="btn-expand-panel" class="expand-pill" type="button" hidden aria-label="展開右側禮盒收藏欄">
+  <span>🎁 收藏</span>
+  <span class="expand-pill-count" id="collapsed-progress">已找到 0/30</span>
+  <span>◂ 展開</span>
+</button>
+
+<!-- Right-Side 30-Slot Gift Collection Panel -->
+<aside class="collection-panel" id="collection-panel" aria-label="聖誕禮盒收藏區">
+  <div class="panel-header">
+    <div class="panel-title-row">
+      <div class="panel-title">🎁 聖誕禮盒收藏區</div>
+      <button id="btn-collapse-panel" class="collapse-btn" type="button" aria-label="收折禮盒收藏區">收折 ▸</button>
+    </div>
+    <div class="progress-row">
+      <div class="progress-badge" id="progress-badge">已找到 0/30</div>
+      <div class="progress-sub">編號 01–30</div>
+    </div>
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+  </div>
+  <div class="gift-grid" id="gift-grid"></div>
+</aside>
+
+<!-- Bottom-Left Utilities & Compass -->
+<div class="hud-bottom-left">
+  <div class="utility-row">
+    <button id="btn-reset" class="util-btn" type="button">↺ 重置視角</button>
+    <button id="btn-toggle-labels" class="util-btn" type="button" aria-pressed="false">🏷️ 顯示地點標籤</button>
+    <button id="btn-toggle-sound" class="util-btn is-active" type="button" aria-pressed="true">🔊 音效開</button>
+    <button id="btn-toggle-music" class="util-btn is-active" type="button" aria-pressed="true">🎵 音樂開</button>
+    <button id="btn-reset-hunt" class="util-btn" type="button">🔄 重新尋寶</button>
+    <button id="btn-replay-win" class="util-btn btn-celebrate" type="button" hidden>🏆 祝賀畫面</button>
+    <div class="compass-pill" title="操場為北側，民族路校門為南側">
+      <span class="compass-n">N</span>
+      <span>北↑操場 ｜ 南↓民族路校門</span>
+    </div>
+  </div>
+</div>
+
+<div class="hint-pill">單指／左鍵旋轉 · 雙指／滾輪縮放 · 點擊校園裡的聖誕禮盒收集編號 01–30</div>
+
+<!-- Center Screen Gift Reveal Animation Overlay -->
+<div class="hero-gift-stage" id="hero-gift-stage" aria-hidden="true">
+  <div class="hero-backdrop"></div>
+  <div class="hero-gift-mover" id="hero-gift-mover">
+    <svg class="hero-stars" viewBox="0 0 240 240" aria-hidden="true">
+      <g fill="#fde047" stroke="#f59e0b" stroke-width="2">
+        <polygon points="120,6 126,24 145,24 130,35 135,53 120,42 105,53 110,35 95,24 114,24"/>
+        <polygon points="34,58 38,70 51,70 40,78 44,90 34,82 24,90 28,78 17,70 30,70"/>
+        <polygon points="206,58 210,70 223,70 212,78 216,90 206,82 196,90 200,78 189,70 202,70"/>
+        <polygon points="44,182 47,191 57,191 49,197 52,206 44,200 36,206 39,197 31,191 41,191"/>
+        <polygon points="196,182 199,191 209,191 201,197 204,206 196,200 188,206 191,197 183,191 193,191"/>
+      </g>
+      <g stroke="#fef08a" stroke-width="4" stroke-linecap="round" opacity="0.9">
+        <line x1="120" y1="62" x2="120" y2="34"/>
+        <line x1="70" y1="82" x2="48" y2="62"/>
+        <line x1="170" y1="82" x2="192" y2="62"/>
+        <line x1="56" y1="130" x2="26" y2="130"/>
+        <line x1="184" y1="130" x2="214" y2="130"/>
+      </g>
+    </svg>
+    <svg class="hero-box-svg" viewBox="0 0 200 200" aria-hidden="true">
+      <defs>
+        <radialGradient id="hero-glow" cx="50%" cy="42%" r="50%">
+          <stop offset="0%" stop-color="#fffef0" stop-opacity="0.95"/>
+          <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <circle cx="100" cy="100" r="78" fill="url(#hero-glow)"/>
+      <!-- Box Body -->
+      <rect id="hero-svg-body" x="42" y="88" width="116" height="90" rx="12" fill="#e63946" stroke="#7f1d1d" stroke-width="4"/>
+      <rect id="hero-svg-shade" x="44" y="88" width="112" height="14" fill="rgba(0,0,0,0.16)"/>
+      <rect id="hero-svg-ribbon-v" x="90" y="88" width="20" height="90" fill="#ffd166"/>
+      <!-- Lid + Bow -->
+      <g class="hero-lid-group" id="hero-lid-group">
+        <path id="hero-svg-bow-l" d="M100,66 C80,44 58,52 68,70 C74,80 92,76 100,72 Z" fill="#ffd166" stroke="#b45309" stroke-width="3"/>
+        <path id="hero-svg-bow-r" d="M100,66 C120,44 142,52 132,70 C126,80 108,76 100,72 Z" fill="#ffd166" stroke="#b45309" stroke-width="3"/>
+        <rect id="hero-svg-lid" x="34" y="68" width="132" height="24" rx="8" fill="#ef4444" stroke="#7f1d1d" stroke-width="4"/>
+        <rect id="hero-svg-ribbon-lid" x="88" y="68" width="24" height="24" fill="#ffd166"/>
+        <circle id="hero-svg-knot" cx="100" cy="69" r="9" fill="#fde047" stroke="#b45309" stroke-width="3"/>
+      </g>
+    </svg>
+    <div class="hero-number-badge">
+      <div class="hero-no-text" id="hero-no-text">No. 01</div>
+      <div class="hero-zone-text" id="hero-zone-text">民族路校門迎賓大道</div>
+    </div>
+    <div class="hero-bonus" id="hero-bonus">
+      <button class="hero-bonus-btn" id="btn-bonus-draw" type="button" hidden>🎲 再抽一次！</button>
+      <div class="hero-bonus-result" id="hero-bonus-result"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Reset Confirmation Modal -->
+<div class="modal-overlay" id="reset-modal" hidden role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+  <div class="modal-card">
+    <div class="modal-emoji">🎁</div>
+    <h2 id="reset-modal-title">要重新開始尋寶嗎？</h2>
+    <p>確定後會清除目前的收藏進度，讓校園裡的 30 個聖誕禮盒全部重新出現。</p>
+    <div class="modal-actions">
+      <button id="btn-cancel-reset" class="modal-btn modal-btn-ghost" type="button">先不要</button>
+      <button id="btn-confirm-reset" class="modal-btn modal-btn-gold" type="button">確定重新尋寶</button>
+    </div>
+  </div>
+</div>
+
+<!-- Grand 30/30 Completion Celebration Modal -->
+<div class="modal-overlay" id="celebration-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="win-title">
+  <canvas id="confetti-canvas"></canvas>
+  <div class="modal-card">
+    <div class="modal-emoji">🎄🎅🎁</div>
+    <h2 id="win-title">聖誕尋寶大成功！</h2>
+    <p>太厲害了！全班一起找齊了校園裡全部 <strong>30 / 30</strong> 個聖誕禮盒！<br>祝大家聖誕快樂 Merry Christmas！</p>
+    <div class="modal-actions">
+      <button id="btn-keep-exploring" class="modal-btn modal-btn-primary" type="button">✨ 繼續逛聖誕校園</button>
+      <button id="btn-win-restart" class="modal-btn modal-btn-gold" type="button">🔄 重新開始尋寶</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+// ============================================================
+// 1. Constants & Palette (Original Architectural Proportions)
+// ============================================================
+const FLOOR_BASE_Y = 0.30;
+const FLOOR_H = 2.95;
+const FLOOR_GAP = 0.07;
+const FLOOR_STEP = FLOOR_H + FLOOR_GAP; // 3.02
+const ROOF_H = 0.30;
+
+function getFloorY(floorNum) {
+  return FLOOR_BASE_Y + (floorNum - 1) * FLOOR_STEP;
+}
+
+const CAT_META = {
+  admin:    { label: '行政處室',   color: '#3b82f6' },
+  general:  { label: '一般教室',   color: '#14b8a6' },
+  special:  { label: '專科教室',   color: '#f48938' },
+  restroom: { label: '廁所',       color: '#0ea5e9' },
+  outdoor:  { label: '運動與花園', color: '#3fa36c' }
+};
+
+const PALETTE = {
+  wallCream:     0xf6f2e6,
+  wallCore:      0xece6d6,
+  wallMuted:     0xe6e1d3,
+  corridorWood:  0xddd6c4,
+  roofStone:     0xe9e4d6,
+  roofRidge:     0xdcd6c6,
+  grass:         0x95dd78,
+  grassInfield:  0x7cd164,
+  trackRed:      0xe3735e,
+  courtTan:      0xf3cd8e,
+  courtBlueFrame:0x3b6998,
+  poolBlue:      0x62d6f4,
+  poolDeck:      0xfff6e5,
+  roadSlate:     0xd9cfc1,
+  carportRoof:   0xe8dfd0,
+  gateRed:       0xe86c58,
+  gateNavy:      0x3fa36c,
+  edgeLine:      0xb59676
+};
+
+// ============================================================
+// 2. Campus Data Model (Exact Copy from ssjhs-campus-3d.html)
+// ============================================================
+const SPACES = [];
+const SPACE_MAP = new Map();
+
+function addSpace(item) {
+  const cx = (item.x1 + item.x2) / 2;
+  const cz = (item.z1 + item.z2) / 2;
+  const full = {
+    floor: 1,
+    priority: 50,
+    overviewLabel: false,
+    ...item,
+    cx,
+    cz,
+    w: item.x2 - item.x1,
+    d: item.z2 - item.z1
+  };
+  SPACES.push(full);
+  SPACE_MAP.set(full.id, full);
+  return full;
+}
+
+// --- A. 校門前庭（民族路側） ---
+addSpace({ id: 'main-gate', name: '民族路校門口', building: '民族路前庭', floor: 1, category: 'outdoor', x1: -15, x2: -3, z1: 54, z2: 57, height: 2.8, priority: 82, overviewLabel: true });
+addSpace({ id: 'guard-house', name: '警衛室', building: '民族路前庭', floor: 1, category: 'admin', x1: -21, x2: -16, z1: 50.5, z2: 55.5, height: 2.7, priority: 72, overviewLabel: true });
+addSpace({ id: 'west-gate', name: '西側門', building: '民族路前庭', floor: 1, category: 'outdoor', x1: -53.5, x2: -48.5, z1: 54.0, z2: 57.0, height: 2.4, priority: 55 });
+addSpace({ id: 'east-gate', name: '東側門', building: '民族路前庭', floor: 1, category: 'outdoor', x1: 34.5, x2: 39.5, z1: 54.0, z2: 57.0, height: 2.4, priority: 55 });
+addSpace({ id: 'pickup-west', name: '家長接送／來賓停車格（西）', building: '民族路前庭', floor: 1, category: 'outdoor', x1: -47, x2: -22, z1: 50.5, z2: 54.5, height: 2.2, priority: 45 });
+addSpace({ id: 'pickup-east', name: '家長接送／來賓停車格（東）', building: '民族路前庭', floor: 1, category: 'outdoor', x1: 4.0, x2: 32.0, z1: 50.5, z2: 54.5, height: 2.2, priority: 48 });
+addSpace({ id: 'carport-east-front', name: '東側車棚與無障礙車位', building: '民族路前庭', floor: 1, category: 'outdoor', x1: 42.0, x2: 73.0, z1: 50.5, z2: 54.5, height: 2.3, priority: 40 });
+addSpace({ id: 'europe-park', name: '歐洲公園', building: '五洲花園', floor: 1, category: 'outdoor', x1: -46, x2: -18, z1: 38.8, z2: 48.6, height: 2.0, priority: 76, overviewLabel: true });
+addSpace({ id: 'asia-park', name: '亞洲公園', building: '五洲花園', floor: 1, category: 'outdoor', x1: 6, x2: 38, z1: 38.8, z2: 48.6, height: 2.0, priority: 76, overviewLabel: true });
+
+// --- B. 前棟行政與教學大樓 ---
+addSpace({ id: 'volunteer-center', name: '掃具間／志工中心', building: '前棟大樓', floor: 1, category: 'admin', x1: -45.38, x2: -33.95, z1: 16.8, z2: 25.4 });
+addSpace({ id: 'smart-classroom', name: '創新智慧教室', building: '前棟大樓', floor: 2, category: 'special', x1: -45.38, x2: -33.95, z1: 16.8, z2: 25.4, priority: 62 });
+addSpace({ id: 'bilingual-room', name: '雙語教室（學習扶助二）', building: '前棟大樓', floor: 3, category: 'special', x1: -45.38, x2: -33.95, z1: 16.8, z2: 25.4, priority: 64 });
+
+addSpace({ id: 'health-center', name: '健康中心', building: '前棟大樓', floor: 1, category: 'admin', x1: -33.95, x2: -23.48, z1: 16.8, z2: 25.4, priority: 68 });
+addSpace({ id: 'hr-accounting', name: '人事室・會計室', building: '前棟大樓', floor: 2, category: 'admin', x1: -33.95, x2: -23.48, z1: 16.8, z2: 25.4, priority: 62 });
+addSpace({ id: 'remedial-1', name: '學習扶助教室(一)', building: '前棟大樓', floor: 3, category: 'special', x1: -33.95, x2: -23.48, z1: 16.8, z2: 25.4 });
+
+addSpace({ id: 'student-affairs', name: '學務處', building: '前棟大樓', floor: 1, category: 'admin', x1: -23.48, x2: -13.0, z1: 16.8, z2: 25.4, priority: 72 });
+addSpace({ id: 'principal-office', name: '校長室', building: '前棟大樓', floor: 2, category: 'admin', x1: -23.48, x2: -13.0, z1: 16.8, z2: 25.4, priority: 76, overviewLabel: true });
+addSpace({ id: 'archive-room', name: '檔案室', building: '前棟大樓', floor: 3, category: 'admin', x1: -23.48, x2: -13.0, z1: 16.8, z2: 25.4, priority: 56 });
+
+addSpace({ id: 'main-hallway', name: '中廊（川堂）', building: '前棟大樓', floor: 1, category: 'admin', x1: -13, x2: -5, z1: 16.8, z2: 33.9, priority: 80, overviewLabel: true });
+
+addSpace({ id: 'general-affairs', name: '總務處', building: '前棟大樓', floor: 1, category: 'admin', x1: -5.0, x2: 5.1, z1: 24.3, z2: 33.9, priority: 72 });
+addSpace({ id: 'room-307', name: '307 教室', building: '前棟大樓', floor: 2, category: 'general', x1: -5.0, x2: 5.1, z1: 24.3, z2: 33.9 });
+addSpace({ id: 'room-305', name: '305 教室', building: '前棟大樓', floor: 3, category: 'general', x1: -5.0, x2: 5.1, z1: 24.3, z2: 33.9 });
+
+addSpace({ id: 'academic-affairs', name: '教務處', building: '前棟大樓', floor: 1, category: 'admin', x1: 5.1, x2: 15.2, z1: 24.3, z2: 33.9, priority: 72 });
+addSpace({ id: 'room-308', name: '308 教室', building: '前棟大樓', floor: 2, category: 'general', x1: 5.1, x2: 15.2, z1: 24.3, z2: 33.9 });
+addSpace({ id: 'room-304', name: '304 教室', building: '前棟大樓', floor: 3, category: 'general', x1: 5.1, x2: 15.2, z1: 24.3, z2: 33.9 });
+
+addSpace({ id: 'parents-assoc', name: '家長會辦公室', building: '前棟大樓', floor: 1, category: 'admin', x1: 15.2, x2: 25.5, z1: 24.3, z2: 33.9, priority: 58 });
+addSpace({ id: 'room-309', name: '309 教室', building: '前棟大樓', floor: 2, category: 'general', x1: 15.2, x2: 25.5, z1: 24.3, z2: 33.9 });
+addSpace({ id: 'room-302', name: '302 教室', building: '前棟大樓', floor: 3, category: 'general', x1: 15.2, x2: 25.5, z1: 24.3, z2: 33.9 });
+
+addSpace({ id: 'coop-store', name: '合作社', building: '前棟大樓', floor: 1, category: 'admin', x1: 35.7, x2: 46.0, z1: 24.3, z2: 33.9, priority: 66 });
+addSpace({ id: 'tech-room', name: '科技教室', building: '前棟大樓', floor: 2, category: 'special', x1: 35.7, x2: 46.0, z1: 24.3, z2: 33.9, priority: 60 });
+addSpace({ id: 'living-tech-laser', name: '生科教室（雷雕）', building: '前棟大樓', floor: 3, category: 'special', x1: 35.7, x2: 46.0, z1: 24.3, z2: 33.9, priority: 65 });
+
+// --- C. 西側輔導與電腦資訊棟 ---
+addSpace({ id: 'counseling-room', name: '諮商室', building: '西側資訊輔導棟', floor: 1, category: 'admin', x1: -42.9, x2: -33.3, z1: 4.51, z2: 16.8, priority: 52 });
+addSpace({ id: 'counselors-office', name: '輔導室（專輔辦公室）', building: '西側資訊輔導棟', floor: 1, category: 'admin', x1: -42.9, x2: -33.3, z1: -4.44, z2: 4.51, priority: 66 });
+addSpace({ id: 'group-counseling', name: '團輔室', building: '西側資訊輔導棟', floor: 1, category: 'admin', x1: -42.9, x2: -33.3, z1: -12.3, z2: -4.44, priority: 54 });
+addSpace({ id: 'book-stack', name: '書庫', building: '西側資訊輔導棟', floor: 1, category: 'special', x1: -42.9, x2: -33.3, z1: -20.16, z2: -12.3, priority: 45 });
+addSpace({ id: 'library-room', name: '圖書室', building: '西側資訊輔導棟', floor: 1, category: 'special', x1: -42.9, x2: -33.3, z1: -28.8, z2: -20.16, priority: 64 });
+addSpace({ id: 'computer-room-1', name: '電腦教室 1', building: '西側資訊輔導棟', floor: 2, category: 'special', x1: -42.9, x2: -33.3, z1: -4.44, z2: 11.27, priority: 64 });
+addSpace({ id: 'server-room', name: '電腦機房', building: '西側資訊輔導棟', floor: 2, category: 'special', x1: -42.9, x2: -33.3, z1: -12.3, z2: -4.44, priority: 44 });
+addSpace({ id: 'computer-room-2', name: '電腦教室 2', building: '西側資訊輔導棟', floor: 2, category: 'special', x1: -42.9, x2: -33.3, z1: -28.8, z2: -12.3, priority: 64 });
+
+// --- D. 西北靜思閱覽棟 ---
+addSpace({ id: 'jingsi-library', name: '靜思書軒', building: '西北靜思閱覽棟', floor: 1, category: 'special', x1: -36.8, x2: -25.25, z1: -41.8, z2: -32.4, priority: 66 });
+addSpace({ id: 'reading-room', name: '閱覽室（瑞興書房）', building: '西北靜思閱覽棟', floor: 1, category: 'special', x1: -25.25, x2: -13.7, z1: -41.8, z2: -32.4, priority: 62 });
+addSpace({ id: 'room-209', name: '209 教室', building: '西北靜思閱覽棟', floor: 2, category: 'general', x1: -36.8, x2: -25.25, z1: -41.8, z2: -32.4 });
+addSpace({ id: 'room-109', name: '109 教室', building: '西北靜思閱覽棟', floor: 2, category: 'general', x1: -25.25, x2: -13.7, z1: -41.8, z2: -32.4 });
+addSpace({ id: 'art-multipurpose', name: '美術多功能教室', building: '西北靜思閱覽棟', floor: 3, category: 'special', x1: -36.8, x2: -25.25, z1: -41.8, z2: -32.4, priority: 58 });
+addSpace({ id: 'room-207', name: '207 教室', building: '西北靜思閱覽棟', floor: 3, category: 'general', x1: -25.25, x2: -13.7, z1: -41.8, z2: -32.4 });
+
+// --- E. 中軸勤毅樓 ---
+addSpace({ id: 'homeroom-teachers', name: '導師室（大導師室）', building: '勤毅樓', floor: 1, category: 'admin', x1: -10.5, x2: -1.5, z1: -4.86, z2: 16.6, priority: 74 });
+addSpace({ id: 'room-301', name: '301 教室', building: '勤毅樓', floor: 1, category: 'general', x1: -10.5, x2: -1.5, z1: -15.97, z2: -4.86 });
+addSpace({ id: 'room-303', name: '303 教室', building: '勤毅樓', floor: 1, category: 'general', x1: -10.5, x2: -1.5, z1: -27.29, z2: -15.97 });
+addSpace({ id: 'room-306', name: '306 教室', building: '勤毅樓', floor: 1, category: 'general', x1: -10.5, x2: -1.5, z1: -38.6, z2: -27.29 });
+addSpace({ id: 'art-room-1', name: '美術專科教室 1', building: '勤毅樓', floor: 1, category: 'special', x1: -10.5, x2: -1.5, z1: -59.3, z2: -47.5, priority: 56 });
+addSpace({ id: 'room-201', name: '201 教室', building: '勤毅樓', floor: 2, category: 'general', x1: -10.5, x2: -1.5, z1: 5.87, z2: 16.6 });
+addSpace({ id: 'room-202', name: '202 教室', building: '勤毅樓', floor: 2, category: 'general', x1: -10.5, x2: -1.5, z1: -4.86, z2: 5.87 });
+addSpace({ id: 'room-203', name: '203 教室', building: '勤毅樓', floor: 2, category: 'general', x1: -10.5, x2: -1.5, z1: -15.97, z2: -4.86 });
+addSpace({ id: 'room-204', name: '204 教室', building: '勤毅樓', floor: 2, category: 'general', x1: -10.5, x2: -1.5, z1: -27.29, z2: -15.97 });
+addSpace({ id: 'room-311', name: '311 教室', building: '勤毅樓', floor: 2, category: 'general', x1: -10.5, x2: -1.5, z1: -38.6, z2: -27.29 });
+addSpace({ id: 'art-room-2', name: '美術專科教室 2', building: '勤毅樓', floor: 2, category: 'special', x1: -10.5, x2: -1.5, z1: -59.3, z2: -47.5, priority: 56 });
+addSpace({ id: 'spedu-c', name: '異想教室 C', building: '勤毅樓', floor: 3, category: 'special', x1: -10.5, x2: -1.5, z1: 5.87, z2: 16.6, priority: 62 });
+addSpace({ id: 'spedu-m', name: '異想教室 M', building: '勤毅樓', floor: 3, category: 'special', x1: -10.5, x2: -1.5, z1: 0.51, z2: 5.87, priority: 62 });
+addSpace({ id: 'spedu-l', name: '異想教室 L', building: '勤毅樓', floor: 3, category: 'special', x1: -10.5, x2: -1.5, z1: -4.86, z2: 0.51, priority: 62 });
+addSpace({ id: 'spedu-e', name: '異想教室 E', building: '勤毅樓', floor: 3, category: 'special', x1: -10.5, x2: -1.5, z1: -15.97, z2: -4.86, priority: 62 });
+addSpace({ id: 'scout-remedial', name: '學習扶助／童軍教室', building: '勤毅樓', floor: 3, category: 'special', x1: -10.5, x2: -1.5, z1: -27.29, z2: -15.97, priority: 58 });
+addSpace({ id: 'calligraphy-reading', name: '書法閱覽室', building: '勤毅樓', floor: 3, category: 'special', x1: -10.5, x2: -1.5, z1: -38.6, z2: -27.29, priority: 62 });
+addSpace({ id: 'art-room-3', name: '美術專科教室 3', building: '勤毅樓', floor: 3, category: 'special', x1: -10.5, x2: -1.5, z1: -59.3, z2: -47.5, priority: 56 });
+
+// --- F. 中北專任與小導師室棟 ---
+addSpace({ id: 'subject-teachers', name: '專任室', building: '中北教學棟', floor: 1, category: 'admin', x1: -1.5, x2: 8.27, z1: -59.5, z2: -48.0, priority: 62 });
+addSpace({ id: 'small-homeroom', name: '小導師室', building: '中北教學棟', floor: 1, category: 'admin', x1: 10.93, x2: 20.7, z1: -59.5, z2: -48.0, priority: 60 });
+addSpace({ id: 'room-108', name: '108 教室', building: '中北教學棟', floor: 2, category: 'general', x1: -1.5, x2: 8.27, z1: -59.5, z2: -48.0 });
+addSpace({ id: 'room-310', name: '310 教室', building: '中北教學棟', floor: 2, category: 'general', x1: 10.93, x2: 20.7, z1: -59.5, z2: -48.0 });
+addSpace({ id: 'room-208', name: '208 教室', building: '中北教學棟', floor: 3, category: 'general', x1: -1.5, x2: 8.27, z1: -59.5, z2: -48.0 });
+addSpace({ id: 'room-206', name: '206 教室', building: '中北教學棟', floor: 3, category: 'general', x1: 10.93, x2: 20.7, z1: -59.5, z2: -48.0 });
+
+// --- G. 東側實驗室與一年級棟 ---
+addSpace({ id: 'biology-lab', name: '生物實驗室', building: '東側教學實驗棟', floor: 1, category: 'special', x1: 26.0, x2: 35.7, z1: -5.25, z2: 16.6, priority: 68 });
+addSpace({ id: 'english-broadcast', name: '英聽直播教室', building: '東側教學實驗棟', floor: 1, category: 'special', x1: 26.0, x2: 35.7, z1: -11.07, z2: -5.25, priority: 62 });
+addSpace({ id: 'video-conf', name: '視訊交流教室', building: '東側教學實驗棟', floor: 1, category: 'special', x1: 26.0, x2: 35.7, z1: -16.9, z2: -11.07, priority: 62 });
+addSpace({ id: 'room-101', name: '101 教室', building: '東側教學實驗棟', floor: 1, category: 'general', x1: 26.0, x2: 35.7, z1: -40.09, z2: -28.2 });
+addSpace({ id: 'storage-east', name: '儲藏室', building: '東側教學實驗棟', floor: 1, category: 'admin', x1: 26.0, x2: 35.7, z1: -51.6, z2: -40.09, priority: 40 });
+addSpace({ id: 'room-102', name: '102 教室', building: '東側教學實驗棟', floor: 2, category: 'general', x1: 26.0, x2: 35.7, z1: 5.27, z2: 16.6 });
+addSpace({ id: 'room-103', name: '103 教室', building: '東側教學實驗棟', floor: 2, category: 'general', x1: 26.0, x2: 35.7, z1: -5.25, z2: 5.27 });
+addSpace({ id: 'room-104', name: '104 教室', building: '東側教學實驗棟', floor: 2, category: 'general', x1: 26.0, x2: 35.7, z1: -16.9, z2: -5.25 });
+addSpace({ id: 'room-105', name: '105 教室', building: '東側教學實驗棟', floor: 2, category: 'general', x1: 26.0, x2: 35.7, z1: -40.09, z2: -28.2 });
+addSpace({ id: 'room-106', name: '106 教室', building: '東側教學實驗棟', floor: 2, category: 'general', x1: 26.0, x2: 35.7, z1: -51.6, z2: -40.09 });
+addSpace({ id: 'physics-chem-lab', name: '理化實驗室', building: '東側教學實驗棟', floor: 3, category: 'special', x1: 26.0, x2: 35.7, z1: -5.25, z2: 16.6, priority: 68 });
+addSpace({ id: 'earth-science-lab', name: '地科實驗室', building: '東側教學實驗棟', floor: 3, category: 'special', x1: 26.0, x2: 35.7, z1: -16.9, z2: -5.25, priority: 62 });
+addSpace({ id: 'room-107', name: '107 教室', building: '東側教學實驗棟', floor: 3, category: 'general', x1: 26.0, x2: 35.7, z1: -40.09, z2: -28.2 });
+addSpace({ id: 'room-205', name: '205 教室', building: '東側教學實驗棟', floor: 3, category: 'general', x1: 26.0, x2: 35.7, z1: -51.6, z2: -40.09 });
+
+// --- H. 五洲花園內庭與東側藝能／育樂堂區 ---
+addSpace({ id: 'america-garden', name: '美洲花園', building: '五洲花園', floor: 1, category: 'outdoor', x1: -28, x2: -16, z1: -26, z2: 9, height: 2.0, priority: 76, overviewLabel: true });
+addSpace({ id: 'africa-garden', name: '非洲花園', building: '五洲花園', floor: 1, category: 'outdoor', x1: 1, x2: 20, z1: -34, z2: 13, height: 2.0, priority: 76, overviewLabel: true });
+addSpace({ id: 'oceania-park', name: '大洋洲公園（魚菜共生）', building: '五洲花園', floor: 1, category: 'outdoor', x1: 38, x2: 47, z1: 8, z2: 28, height: 2.0, priority: 74, overviewLabel: true });
+
+addSpace({ id: 'crafts-room', name: '工藝教室（生活科技二）', building: '東北藝能大樓', floor: 1, category: 'special', x1: 53.0, x2: 64.5, z1: -59.5, z2: -48, priority: 58 });
+addSpace({ id: 'pe-weight-room', name: '體育組・重訓室', building: '東北藝能大樓', floor: 1, category: 'admin', x1: 67.5, x2: 79.0, z1: -59.5, z2: -48, priority: 56 });
+addSpace({ id: 'music-room-2f', name: '音樂教室', building: '東北藝能大樓', floor: 2, category: 'special', x1: 53.0, x2: 64.5, z1: -59.5, z2: -48, priority: 56 });
+addSpace({ id: 'home-econ-room', name: '家政教室', building: '東北藝能大樓', floor: 2, category: 'special', x1: 67.5, x2: 79.0, z1: -59.5, z2: -48, priority: 62 });
+addSpace({ id: 'performing-arts', name: '表演教室', building: '東北藝能大樓', floor: 3, category: 'special', x1: 53.0, x2: 64.5, z1: -59.5, z2: -48, priority: 60 });
+addSpace({ id: 'taekwondo-room', name: '跆拳道教室', building: '東北藝能大樓', floor: 3, category: 'special', x1: 67.5, x2: 79.0, z1: -59.5, z2: -48, priority: 60 });
+addSpace({ id: 'music-room-4w', name: '音樂教室（西）', building: '東北藝能大樓', floor: 4, category: 'special', x1: 53.0, x2: 64.5, z1: -59.5, z2: -48, priority: 55 });
+addSpace({ id: 'music-room-4e', name: '音樂教室（東）', building: '東北藝能大樓', floor: 4, category: 'special', x1: 67.5, x2: 79.0, z1: -59.5, z2: -48, priority: 55 });
+
+addSpace({ id: 'kitchen', name: '廚房', building: '餐飲大樓', floor: 1, category: 'admin', x1: 63.0, x2: 74.2, z1: -31.5, z2: -24, priority: 58 });
+addSpace({ id: 'staff-dining', name: '教職員餐廳', building: '餐飲大樓', floor: 2, category: 'admin', x1: 63.0, x2: 74.2, z1: -31.5, z2: -24, priority: 75, overviewLabel: true });
+addSpace({ id: 'auditorium', name: '育樂堂', building: '大型場館', floor: 1, category: 'outdoor', x1: 54.0, x2: 79.0, z1: -16, z2: 32, height: 10.0, priority: 86, overviewLabel: true });
+
+// --- I. 西側泳池球場與北側操場區 ---
+addSpace({ id: 'swimming-pool', name: '新市區游泳池', building: '運動場館', floor: 1, category: 'outdoor', x1: -83.0, x2: -57.0, z1: -4, z2: 56, height: 2.6, priority: 86, overviewLabel: true });
+addSpace({ id: 'bike-parking', name: '腳踏車停車場', building: '西側運動區', floor: 1, category: 'outdoor', x1: -83.0, x2: -69.5, z1: -25, z2: -11, height: 2.2, priority: 62 });
+addSpace({ id: 'multi-courts', name: '綜合球場（3座）', building: '西側運動區', floor: 1, category: 'outdoor', x1: -83.0, x2: -69.5, z1: -83, z2: -27.5, height: 2.0, priority: 78, overviewLabel: true });
+addSpace({ id: 'solar-court', name: '光電球場', building: '西側運動區', floor: 1, category: 'outdoor', x1: -67.5, x2: -51.5, z1: -41.8, z2: -10.5, height: 5.5, priority: 82, overviewLabel: true });
+addSpace({ id: 'pergola', name: '花架', building: '北側庭院', floor: 1, category: 'outdoor', x1: -44, x2: -19, z1: -49, z2: -44.5, height: 3.0, priority: 55 });
+addSpace({ id: 'platform', name: '司令台', building: '操場設施', floor: 1, category: 'outdoor', x1: -9.5, x2: 6.5, z1: -67.8, z2: -62.5, height: 4.2, priority: 80, overviewLabel: true });
+addSpace({ id: 'scout-site', name: '童軍野炊區', building: '東北營地', floor: 1, category: 'outdoor', x1: 52.0, x2: 78.0, z1: -70, z2: -63, height: 2.2, priority: 72, overviewLabel: true });
+addSpace({ id: 'track-field', name: '紅色 PU 跑道操場', building: '運動場館', floor: 1, category: 'outdoor', x1: -58.5, x2: 66.5, z1: -104.5, z2: -71.5, height: 2.0, priority: 88, overviewLabel: true });
+
+// --- J. 廁所 ---
+addSpace({ id: 'wc-front-west-1f', name: '廁所', building: '前棟大樓', locTag: '前棟西側', floor: 1, category: 'restroom', x1: -53.0, x2: -49.19, z1: 16.8, z2: 25.4, priority: 46 });
+addSpace({ id: 'wc-front-west-2f', name: '男廁', building: '前棟大樓', locTag: '前棟西側', floor: 2, category: 'restroom', x1: -53.0, x2: -49.19, z1: 16.8, z2: 25.4, priority: 46 });
+addSpace({ id: 'wc-front-west-3f', name: '女廁', building: '前棟大樓', locTag: '前棟西側', floor: 3, category: 'restroom', x1: -53.0, x2: -49.19, z1: 16.8, z2: 25.4, priority: 46 });
+addSpace({ id: 'wc-front-east-1f', name: '廁所', building: '前棟大樓', locTag: '前棟東側', floor: 1, category: 'restroom', x1: 30.4, x2: 35.7, z1: 24.3, z2: 33.9, priority: 46 });
+addSpace({ id: 'wc-front-east-2f', name: '女廁', building: '前棟大樓', locTag: '前棟東側', floor: 2, category: 'restroom', x1: 30.4, x2: 35.7, z1: 24.3, z2: 33.9, priority: 46 });
+addSpace({ id: 'wc-front-east-3f', name: '男廁', building: '前棟大樓', locTag: '前棟東側', floor: 3, category: 'restroom', x1: 30.4, x2: 35.7, z1: 24.3, z2: 33.9, priority: 46 });
+addSpace({ id: 'wc-northwest-1f', name: '廁所', building: '西北靜思閱覽棟', locTag: '西北棟', floor: 1, category: 'restroom', x1: -45.7, x2: -41.25, z1: -41.8, z2: -32.4, priority: 46 });
+addSpace({ id: 'wc-northwest-2f', name: '男廁', building: '西北靜思閱覽棟', locTag: '西北棟', floor: 2, category: 'restroom', x1: -45.7, x2: -41.25, z1: -41.8, z2: -32.4, priority: 46 });
+addSpace({ id: 'wc-northwest-3f', name: '女廁', building: '西北靜思閱覽棟', locTag: '西北棟', floor: 3, category: 'restroom', x1: -45.7, x2: -41.25, z1: -41.8, z2: -32.4, priority: 46 });
+addSpace({ id: 'wc-east-wing-1f', name: '廁所', building: '東側教學實驗棟', locTag: '東側棟', floor: 1, category: 'restroom', x1: 26.0, x2: 35.7, z1: -28.2, z2: -22.55, priority: 46 });
+addSpace({ id: 'wc-east-wing-2f', name: '女廁', building: '東側教學實驗棟', locTag: '東側棟', floor: 2, category: 'restroom', x1: 26.0, x2: 35.7, z1: -28.2, z2: -22.55, priority: 46 });
+addSpace({ id: 'wc-east-wing-3f', name: '男廁', building: '東側教學實驗棟', locTag: '東側棟', floor: 3, category: 'restroom', x1: 26.0, x2: 35.7, z1: -28.2, z2: -22.55, priority: 46 });
+addSpace({ id: 'wc-auditorium-1f', name: '廁所', building: '育樂堂', locTag: '育樂堂', floor: 1, category: 'restroom', x1: 54.12, x2: 59.2, z1: -15.9, z2: -12.1, priority: 46 });
+
+// ============================================================
+// 3. Three.js Scene, Renderer, Bright Winter Sky & Controls
+// ============================================================
+const webglContainer = document.getElementById('webgl-container');
+const labelContainer = document.getElementById('label-container');
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xd7eefb);
+scene.fog = new THREE.Fog(0xdaf0fc, 235, 445);
+
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 650);
+function getHomeCamPos() {
+  return window.innerWidth < 768
+    ? new THREE.Vector3(0, 132, 138)
+    : new THREE.Vector3(0, 116, 116);
+}
+const INITIAL_TARGET = new THREE.Vector3(0, 2, -12);
+camera.position.copy(getHomeCamPos());
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  powerPreference: 'high-performance',
+  alpha: false
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = false;
+webglContainer.appendChild(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.setSize(window.innerWidth, window.innerHeight);
+labelContainer.appendChild(labelRenderer.domElement);
+
+// Bright, cheerful daytime winter lighting
+const hemiLight = new THREE.HemisphereLight(0xffffff, 0xf2f6fb, 1.78);
+hemiLight.position.set(0, 80, 0);
+scene.add(hemiLight);
+
+const dirLight = new THREE.DirectionalLight(0xfff8eb, 0.78);
+dirLight.position.set(72, 112, 66);
+scene.add(dirLight);
+
+// Preserved OrbitControls
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(INITIAL_TARGET);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minPolarAngle = 0.22;
+controls.maxPolarAngle = Math.PI * 0.44;
+controls.minDistance = 24;
+controls.maxDistance = 195;
+controls.panSpeed = 0.85;
+controls.rotateSpeed = 0.72;
+controls.zoomSpeed = 0.95;
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+
+// ============================================================
+// 4. Shared Materials & Geometry Helpers
+// ============================================================
+const matCache = new Map();
+function getMat(hex, opts = {}) {
+  const key = `${hex}_${opts.opacity ?? 1}_${opts.transparent ? 1 : 0}`;
+  if (!matCache.has(key)) {
+    matCache.set(key, new THREE.MeshLambertMaterial({
+      color: hex,
+      transparent: !!opts.transparent,
+      opacity: opts.opacity ?? 1
+    }));
+  }
+  return matCache.get(key);
+}
+
+const edgeLineMat = new THREE.LineBasicMaterial({
+  color: PALETTE.edgeLine,
+  transparent: true,
+  opacity: 0.28
+});
+
+function addEdges(mesh, mat = edgeLineMat) {
+  const edges = new THREE.EdgesGeometry(mesh.geometry, 18);
+  const lines = new THREE.LineSegments(edges, mat);
+  mesh.add(lines);
+  return lines;
+}
+
+function makeBox(w, h, d, hex, x, yBottom, z, withEdges = true, edgeMat = edgeLineMat) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const mesh = new THREE.Mesh(geo, getMat(hex));
+  mesh.position.set(x, yBottom + h / 2, z);
+  if (withEdges) addEdges(mesh, edgeMat);
+  return mesh;
+}
+
+function makeRoundedRectShape(w, d, r) {
+  const s = new THREE.Shape();
+  const hw = w / 2, hd = d / 2;
+  const cr = Math.min(r, hw, hd);
+  s.moveTo(-hw + cr, -hd);
+  s.lineTo(hw - cr, -hd);
+  s.quadraticCurveTo(hw, -hd, hw, -hd + cr);
+  s.lineTo(hw, hd - cr);
+  s.quadraticCurveTo(hw, hd, hw - cr, hd);
+  s.lineTo(-hw + cr, hd);
+  s.quadraticCurveTo(-hw, hd, -hw, hd - cr);
+  s.lineTo(-hw, -hd + cr);
+  s.quadraticCurveTo(-hw, -hd, -hw + cr, -hd);
+  return s;
+}
+
+function makeRoundedSlab(w, h, d, r, hex, cx, yBottom, cz) {
+  const geo = new THREE.ExtrudeGeometry(makeRoundedRectShape(w, d, r), {
+    depth: h,
+    bevelEnabled: false,
+    curveSegments: 10
+  });
+  geo.rotateX(Math.PI / 2);
+  const mesh = new THREE.Mesh(geo, getMat(hex));
+  mesh.position.set(cx, yBottom + h, cz);
+  return mesh;
+}
+
+// ============================================================
+// 5. Rounded Cozy Island Baseboard, Minzu Road & Pathways
+// ============================================================
+const worldGroup = new THREE.Group();
+scene.add(worldGroup);
+
+worldGroup.add(makeRoundedSlab(190, 0.58, 190, 15, 0xf4e0ab, -1, -1.35, -22));
+worldGroup.add(makeRoundedSlab(186, 0.56, 186, 13, 0xcf9e6b, -1, -0.77, -22));
+worldGroup.add(makeRoundedSlab(182, 0.21, 182, 11, 0x9de084, -1, -0.21, -22));
+
+worldGroup.add(makeRoundedSlab(138, 0.04, 122, 4, 0xf8f0dc, 13, 0.0, -4));
+worldGroup.add(makeRoundedSlab(164, 0.03, 9.5, 2.5, 0xf3e7cf, -1, 0.0, 52.8));
+
+worldGroup.add(makeBox(166, 0.14, 0.85, 0xebdc9e, -1, 0.0, 56.3, false));
+worldGroup.add(makeBox(164, 0.14, 1.2, 0xf2e38d, -1, 0.0, -110.5, false));
+worldGroup.add(makeBox(1.1, 0.14, 162, 0x8ed176, -86.2, 0.0, -26.5, false));
+worldGroup.add(makeBox(1.1, 0.14, 162, 0x8ed176, 84.2, 0.0, -26.5, false));
+
+const roadMesh = makeBox(174, 0.06, 7.2, PALETTE.roadSlate, -1, 0.0, 61.1, false);
+worldGroup.add(roadMesh);
+for (let rx = -80; rx <= 78; rx += 9) {
+  worldGroup.add(makeBox(4.6, 0.02, 0.34, 0xfffdf5, rx, 0.06, 61.1, false));
+}
+for (let sx = -13.5; sx <= -4.5; sx += 1.8) {
+  worldGroup.add(makeBox(0.95, 0.02, 3.6, 0xfffdf5, sx, 0.06, 57.3, false));
+}
+worldGroup.add(makeBox(8.0, 0.05, 22.0, 0xf5ebd3, -9, 0.0, 45.0, false));
+for (let sz = 34.5; sz <= 52.5; sz += 2.6) {
+  worldGroup.add(makeBox(2.8, 0.02, 1.3, 0xead8b5, -9 - ((sz % 2) * 0.5), 0.05, sz, false));
+}
+
+function buildGate(x1, x2, z, isMain = false) {
+  const g = new THREE.Group();
+  const cx = (x1 + x2) / 2;
+  const span = x2 - x1;
+  if (isMain) {
+    g.add(makeBox(1.3, 2.5, 1.3, PALETTE.gateRed, x1 + 0.6, 0.05, z, true));
+    g.add(makeBox(1.3, 2.5, 1.3, PALETTE.gateRed, x2 - 0.6, 0.05, z, true));
+    g.add(makeBox(span - 1.8, 0.50, 0.50, PALETTE.gateNavy, cx, 2.25, z, true));
+    g.add(makeBox(1.1, 1.3, 2.2, 0xf7c963, x1 - 1.5, 0.05, z - 2.5, true));
+    g.add(makeBox(1.1, 1.3, 2.2, 0xf7c963, x2 + 1.5, 0.05, z - 2.5, true));
+  } else {
+    g.add(makeBox(0.75, 2.0, 0.75, PALETTE.gateNavy, x1 + 0.5, 0.05, z, true));
+    g.add(makeBox(0.75, 2.0, 0.75, PALETTE.gateNavy, x2 - 0.5, 0.05, z, true));
+    g.add(makeBox(span - 1.0, 0.32, 0.32, 0x52b546, cx, 1.8, z, true));
+  }
+  worldGroup.add(g);
+}
+buildGate(-15, -3, 55.6, true);
+buildGate(-53.5, -48.5, 55.6, false);
+buildGate(34.5, 39.5, 55.6, false);
+
+function buildCarport(x1, x2, z1, z2) {
+  const g = new THREE.Group();
+  const w = x2 - x1, d = z2 - z1;
+  const cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
+  g.add(makeBox(w, 0.05, d, 0xf0e7d5, cx, 0.03, cz, true));
+  g.add(makeBox(w - 0.3, 0.18, d - 0.3, PALETTE.carportRoof, cx, 2.15, cz, true));
+  const px = w / 2 - 0.45, pz = d / 2 - 0.45;
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      g.add(makeBox(0.24, 2.15, 0.24, 0xb08b63, cx + sx * px, 0.05, cz + sz * pz, false));
+    }
+  }
+  worldGroup.add(g);
+}
+function buildParkingBays(x1, x2, z1, z2) {
+  const w = x2 - x1, d = z2 - z1;
+  const cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
+  worldGroup.add(makeBox(w, 0.05, d, 0xe8dfd0, cx, 0.02, cz, true));
+  const count = Math.floor(w / 3.4);
+  for (let i = 1; i < count; i++) {
+    worldGroup.add(makeBox(0.14, 0.02, d - 0.6, 0xfffdf5, x1 + i * (w / count), 0.07, cz, false));
+  }
+}
+buildParkingBays(-47, -22, 50.5, 54.5);
+buildParkingBays(4, 32, 50.5, 54.5);
+buildCarport(42, 73, 50.5, 54.5);
+buildCarport(77.5, 82.0, 35.0, 49.0);
+buildCarport(-69, -57, -9.5, -4.8);
+buildCarport(42.5, 48.5, -16, -5);
+
+worldGroup.add(makeBox(8.5, 2.1, 6.0, 0xa8e0b8, -78.75, 0.05, -7.5, true));
+worldGroup.add(makeBox(6.0, 2.6, 7.0, 0xc4e2f2, 43.5, 0.05, 0.5, true));
+
+// ============================================================
+// 6. Five-Continent Gardens, Puffy Trees & Flowers
+// ============================================================
+const trunkGeo = new THREE.CylinderGeometry(0.18, 0.28, 1.05, 7);
+const puffGeo = new THREE.IcosahedronGeometry(0.76, 1);
+const fruitGeo = new THREE.IcosahedronGeometry(0.16, 0);
+const trunkMat = getMat(0x9c6840);
+const foliageMats = [getMat(0x63c452), getMat(0x52b546), getMat(0x7cd25e)];
+const fruitMats = [getMat(0xff8c42), getMat(0xff6f69)];
+
+function addTree(x, z, scale = 1, type = 0) {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+  trunk.position.y = 0.52;
+  g.add(trunk);
+
+  const fMat = foliageMats[(Math.abs(Math.round(x + z))) % foliageMats.length];
+  const puffOffsets = [
+    [0, 1.62, 0, 1.0],
+    [-0.36, 1.28, 0.22, 0.72],
+    [0.36, 1.28, -0.18, 0.72]
+  ];
+  puffOffsets.forEach(([ox, oy, oz, ps]) => {
+    const p = new THREE.Mesh(puffGeo, fMat);
+    p.position.set(ox, oy, oz);
+    p.scale.setScalar(ps);
+    g.add(p);
+  });
+
+  if (type % 5 === 0) {
+    const frMat = fruitMats[type % fruitMats.length];
+    for (const [fx, fy, fz] of [[-0.42, 1.48, 0.52], [0.46, 1.44, 0.42]]) {
+      const fr = new THREE.Mesh(fruitGeo, frMat);
+      fr.position.set(fx, fy, fz);
+      g.add(fr);
+    }
+  }
+
+  g.position.set(x, 0.05, z);
+  g.scale.setScalar(scale);
+  worldGroup.add(g);
+}
+
+const flowerLeafGeo = new THREE.CylinderGeometry(0.32, 0.36, 0.08, 6);
+const flowerBloomGeo = new THREE.DodecahedronGeometry(0.14, 0);
+const flowerLeafMat = getMat(0x52b546);
+const flowerColors = [0xffd166, 0xff8fab, 0xfff8e7, 0xff9f43];
+function addFlowerPatch(x, z, colorIdx = 0) {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(flowerLeafGeo, flowerLeafMat);
+  base.position.y = 0.04;
+  g.add(base);
+  const bMat = getMat(flowerColors[colorIdx % flowerColors.length]);
+  for (const [bx, bz] of [[-0.12, 0.08], [0.14, 0.05], [0.0, -0.12]]) {
+    const bl = new THREE.Mesh(flowerBloomGeo, bMat);
+    bl.position.set(bx, 0.14, bz);
+    g.add(bl);
+  }
+  g.position.set(x, 0.14, z);
+  worldGroup.add(g);
+}
+
+function addGardenPad(x1, x2, z1, z2, parterre = false) {
+  const w = x2 - x1, d = z2 - z1;
+  const cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
+  worldGroup.add(makeBox(w, 0.08, d, 0xfaf3e3, cx, 0.0, cz, true));
+  if (parterre) {
+    const qw = (w - 3.0) / 2, qd = (d - 3.0) / 2;
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        worldGroup.add(makeBox(qw, 0.11, qd, PALETTE.grass, cx + sx * (qw / 2 + 0.7), 0.04, cz + sz * (qd / 2 + 0.7), true));
+      }
+    }
+  } else {
+    worldGroup.add(makeBox(w - 1.2, 0.11, d - 1.2, PALETTE.grass, cx, 0.04, cz, true));
+  }
+}
+
+addGardenPad(-46, -18, 38.8, 48.6, false);
+addGardenPad(6, 38, 38.8, 48.6, false);
+addGardenPad(-28, -16, -26, 9, false);
+addGardenPad(1, 20, -34, 13, false);
+addGardenPad(38, 47, 8, 28, false);
+
+const path = (x1, z1, x2, z2, w = 1.8) => {
+  const m = makeBox(w, 0.06, Math.hypot(x2 - x1, z2 - z1), 0xe6d3ae, (x1 + x2) / 2, 0.13, (z1 + z2) / 2, false);
+  m.rotation.y = Math.atan2(x2 - x1, z2 - z1);
+  worldGroup.add(m);
+};
+path(-22, -26, -22, 9);
+path(-28, -8.5, -16, -8.5);
+const ring = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 0.12, 32), getMat(0xe6d3ae));
+ring.position.set(-22, 0.14, -8.5);
+const bed = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 0.24, 32), getMat(0x8ccf6a));
+bed.position.set(-22, 0.17, -8.5);
+worldGroup.add(ring, bed);
+
+path(9.6, 17.6, 9.6, -30, 2.4);
+path(9.6, -29.5, 3.2, -37);
+path(3.2, -36.6, 3.2, -43.8);
+path(9.6, -29.5, 16.2, -37);
+path(16.2, -36.6, 16.2, -43.8);
+
+worldGroup.add(makeBox(4.8, 0.45, 5.2, 0x76d6f0, 42.5, 0.15, 14.0, true));
+worldGroup.add(makeBox(3.4, 0.30, 3.8, 0x6ec96c, 42.5, 0.45, 14.0, true));
+
+const flowerCoords = [
+  [-42, 41], [-30, 45], [-21, 41], [10, 45], [22, 41], [34, 45],
+  [-25, 0], [-19, 5], [5, 4], [16, 9], [42.5, 9.8], [-17.5, 50.5], [-0.5, 50.5]
+];
+flowerCoords.forEach(([fx, fz], idx) => addFlowerPatch(fx, fz, idx));
+
+const treeCoords = [
+  [-51, 46], [-47, 36], [-27, 36], [-20, 40], [-19, 47],
+  [5, 45], [14, 39.5], [29, 39.5], [39, 44], [43, 46],
+  [-55, 36], [-55, 44], [-55, 51],
+  [-48, 12], [-48, -2], [-48, -16], [-48, -28],
+  [52.3, 23.5], [52.3, 6], [52.3, -2], [52.3, -9],
+  [-74, -108], [-64, -108], [-54, -108], [-44, -108], [-34, -108], [-24, -108],
+  [-14, -108], [-4, -108], [6, -108], [16, -108], [26, -108], [36, -108], [46, -108], [56, -108], [66, -108], [75, -103],
+  [80, -92], [80, -80], [80, -68],
+  [-46, -69], [-34, -69], [-21, -69], [12, -69], [24, -69], [36, -69], [47, -69],
+  [-38, 44], [-23, 44], [14, 44], [30, 44], [5, -8], [15, -12], [4.5, -24], [15, 2],
+  [53, -66.5], [78, -66.5]
+];
+addTree(-22, -8.5, 3.0, 1);
+treeCoords.forEach(([tx, tz], idx) => addTree(tx, tz, 0.95 + (idx % 3) * 0.16, idx));
+
+// ============================================================
+// 7. Sports Facilities: Track, Courts, Swimming Pool, Pergola, Platform
+// ============================================================
+(function buildTrack() {
+  const cx = 4.0, cz = -88.0;
+  const L = 46.0;
+  const R_OUT = 16.5, R_IN = 10.5;
+
+  function makeStadiumShape(halfLen, r) {
+    const s = new THREE.Shape();
+    s.moveTo(-halfLen, -r);
+    s.lineTo(halfLen, -r);
+    s.absarc(halfLen, 0, r, -Math.PI / 2, Math.PI / 2, false);
+    s.lineTo(-halfLen, r);
+    s.absarc(-halfLen, 0, r, Math.PI / 2, Math.PI * 1.5, false);
+    return s;
+  }
+
+  const outerShape = makeStadiumShape(L, R_OUT);
+  const innerHole = makeStadiumShape(L, R_IN);
+  outerShape.holes.push(innerHole);
+
+  const trackGeo = new THREE.ExtrudeGeometry(outerShape, { depth: 0.12, bevelEnabled: false, curveSegments: 24 });
+  trackGeo.rotateX(Math.PI / 2);
+  const trackMesh = new THREE.Mesh(trackGeo, getMat(PALETTE.trackRed));
+  trackMesh.position.set(cx, 0.14, cz);
+  worldGroup.add(trackMesh);
+
+  for (const lr of [11.8, 13.4, 15.0]) {
+    const pts = [];
+    const segs = 20;
+    pts.push(new THREE.Vector3(-L, 0, -lr), new THREE.Vector3(L, 0, -lr));
+    for (let i = 0; i <= segs; i++) {
+      const a = -Math.PI / 2 + (Math.PI * i) / segs;
+      pts.push(new THREE.Vector3(L + Math.cos(a) * lr, 0, Math.sin(a) * lr));
+    }
+    pts.push(new THREE.Vector3(L, 0, lr), new THREE.Vector3(-L, 0, lr));
+    for (let i = 0; i <= segs; i++) {
+      const a = Math.PI / 2 + (Math.PI * i) / segs;
+      pts.push(new THREE.Vector3(-L + Math.cos(a) * lr, 0, Math.sin(a) * lr));
+    }
+    const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
+    const lane = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 }));
+    lane.position.set(cx, 0.16, cz);
+    worldGroup.add(lane);
+  }
+
+  const infieldShape = makeStadiumShape(L, R_IN);
+  const infieldGeo = new THREE.ExtrudeGeometry(infieldShape, { depth: 0.10, bevelEnabled: false, curveSegments: 24 });
+  infieldGeo.rotateX(Math.PI / 2);
+  const infieldMesh = new THREE.Mesh(infieldGeo, getMat(PALETTE.grassInfield));
+  infieldMesh.position.set(cx, 0.11, cz);
+  worldGroup.add(infieldMesh);
+
+  worldGroup.add(makeBox(24.5, 0.12, 6.0, PALETTE.trackRed, -54.25, 0.02, -74.5, false));
+  for (let dz = -2.2; dz <= 2.2; dz += 1.1) {
+    worldGroup.add(makeBox(24.0, 0.02, 0.08, 0xffffff, -54.25, 0.15, -74.5 + dz, false));
+  }
+
+  worldGroup.add(makeBox(8.0, 0.05, 14.0, PALETTE.courtTan, -39.0, 0.12, cz, true));
+  worldGroup.add(makeBox(7.2, 0.02, 0.12, 0xffffff, -39.0, 0.17, cz, false));
+
+  worldGroup.add(makeBox(2.2, 0.05, 11.5, 0xd8624b, 43.5, 0.12, cz + 1.5, false));
+  worldGroup.add(makeBox(4.2, 0.06, 4.0, 0xe8d7b0, 43.5, 0.12, cz - 6.2, true));
+})();
+
+function buildBasketballCourt(x1, x2, z1, z2, solarCanopy = false) {
+  const w = x2 - x1, d = z2 - z1;
+  const cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
+  worldGroup.add(makeBox(w, 0.07, d, PALETTE.courtBlueFrame, cx, 0.02, cz, true));
+  worldGroup.add(makeBox(w - 2.0, 0.08, d - 2.0, PALETTE.courtTan, cx, 0.05, cz, true));
+  worldGroup.add(makeBox(w - 2.6, 0.02, 0.14, 0xffffff, cx, 0.13, cz, false));
+  worldGroup.add(makeBox(0.25, 2.2, 0.25, 0x475569, cx, 0.13, z1 + 1.5, false));
+  worldGroup.add(makeBox(0.25, 2.2, 0.25, 0x475569, cx, 0.13, z2 - 1.5, false));
+
+  if (solarCanopy) {
+    const roofH = 5.4;
+    for (const sx of [-1, 1]) {
+      for (const sz of [-0.85, 0, 0.85]) {
+        worldGroup.add(makeBox(0.32, roofH, 0.32, 0x475569, cx + sx * (w / 2 - 0.5), 0.1, cz + sz * (d / 2 - 1.2), false));
+      }
+    }
+    const slats = 7;
+    const slatD = (d - 2.6) / slats;
+    for (let i = 0; i < slats; i++) {
+      const sz = z1 + 1.8 + i * slatD + slatD * 0.4;
+      worldGroup.add(makeBox(w - 0.6, 0.18, slatD * 0.72, 0x1e406d, cx, roofH, sz, true));
+    }
+  }
+}
+
+buildBasketballCourt(-83.0, -69.5, -83.0, -65.5, false);
+buildBasketballCourt(-83.0, -69.5, -64.0, -46.5, false);
+buildBasketballCourt(-83.0, -69.5, -45.0, -27.5, false);
+buildBasketballCourt(-67.5, -51.5, -41.8, -10.5, true);
+
+(function buildBikeLot() {
+  const cx = -76.25, cz = -18.0;
+  worldGroup.add(makeBox(13.5, 0.08, 14.0, PALETTE.courtBlueFrame, cx, 0.02, cz, true));
+  worldGroup.add(makeBox(11.5, 0.09, 12.0, 0xe8edf3, cx, 0.05, cz, true));
+  for (let bz = -22.5; bz <= -13.5; bz += 3.0) {
+    worldGroup.add(makeBox(9.0, 0.25, 0.45, 0x94a3b8, cx, 0.14, bz, false));
+  }
+})();
+
+(function buildPool() {
+  const cx = -70.0, cz = 26.0;
+  worldGroup.add(makeBox(26.0, 0.18, 60.0, PALETTE.poolDeck, cx, 0.02, cz, true));
+  worldGroup.add(makeBox(22.0, 0.12, 56.0, PALETTE.poolBlue, cx, 0.13, cz, true));
+  for (let lx = -78.0; lx <= -62.0; lx += 3.2) {
+    worldGroup.add(makeBox(0.14, 0.04, 55.0, 0xe0f7ff, lx, 0.24, cz, false));
+  }
+  worldGroup.add(makeBox(8.0, 2.5, 3.2, PALETTE.wallCream, cx + 6.5, 0.2, -2.0, true));
+})();
+
+(function buildPergolaAndPlatform() {
+  const px1 = -44.0, px2 = -19.0, pz1 = -49.0, pz2 = -44.5;
+  const pcx = (px1 + px2) / 2, pcz = (pz1 + pz2) / 2;
+  worldGroup.add(makeBox(px2 - px1, 0.12, pz2 - pz1, 0xeadfce, pcx, 0.02, pcz, true));
+  for (let x = px1 + 1.2; x <= px2 - 1.2; x += 3.8) {
+    worldGroup.add(makeBox(0.32, 2.7, 0.32, 0x9c7a56, x, 0.14, pz1 + 0.5, false));
+    worldGroup.add(makeBox(0.32, 2.7, 0.32, 0x9c7a56, x, 0.14, pz2 - 0.5, false));
+    worldGroup.add(makeBox(0.30, 0.25, pz2 - pz1, 0xb89068, x, 2.75, pcz, false));
+  }
+  worldGroup.add(makeBox(px2 - px1 - 0.6, 0.18, 0.25, 0xb89068, pcx, 2.75, pz1 + 0.8, false));
+  worldGroup.add(makeBox(px2 - px1 - 0.6, 0.18, 0.25, 0xb89068, pcx, 2.75, pz2 - 0.8, false));
+
+  const scx = -1.5, scz = -65.15;
+  worldGroup.add(makeBox(16.0, 0.65, 5.3, 0xe8e0d2, scx, 0.02, scz, true));
+  worldGroup.add(makeBox(15.2, 2.8, 4.2, PALETTE.wallCream, scx, 0.67, scz + 0.3, true));
+  worldGroup.add(makeBox(16.2, 0.45, 5.4, 0xd4654e, scx, 3.47, scz, true));
+  worldGroup.add(makeBox(0.2, 6.2, 0.2, 0xcbd5e1, scx - 9.2, 0.02, scz - 1.2, false));
+
+  worldGroup.add(makeBox(26.0, 0.10, 7.0, 0xb7dfa8, 65.0, 0.02, -66.5, true));
+  for (let bx = 56; bx <= 74; bx += 6) {
+    worldGroup.add(makeBox(2.2, 0.55, 1.4, 0xd4b48c, bx, 0.12, -66.5, true));
+  }
+})();
+
+(function buildAuditorium() {
+  const cx = 66.5, cz = 8.0;
+  worldGroup.add(makeBox(26.0, 0.35, 49.0, 0xf2e6cf, cx, 0.0, cz, true));
+  worldGroup.add(makeBox(24.6, 8.2, 47.6, PALETTE.wallCream, cx, 0.35, cz, true));
+  worldGroup.add(makeBox(25.6, 0.55, 48.6, PALETTE.roofStone, cx, 8.55, cz, true));
+  addSolarPanels(worldGroup, cx, 9.10, cz, 23.6, 46.6);
+
+  worldGroup.add(makeBox(3.4, 0.35, 7.6, 0xf5ebd3, 52.7, 0.0, 14.0, true));
+  worldGroup.add(makeBox(3.6, 0.52, 8.0, 0xe3735e, 52.6, 3.35, 14.0, true));
+  worldGroup.add(makeBox(0.32, 3.05, 0.32, 0x9c6840, 51.3, 0.35, 10.6, false));
+  worldGroup.add(makeBox(0.32, 3.05, 0.32, 0x9c6840, 51.3, 0.35, 17.4, false));
+  worldGroup.add(makeBox(0.22, 2.75, 3.8, 0x9c6840, 54.15, 0.35, 14.0, true));
+  worldGroup.add(makeBox(0.26, 1.35, 2.8, 0xcbefff, 54.15, 1.35, 14.0, false));
+
+  worldGroup.add(makeBox(1.1, 0.6, 1.4, 0xd49b6a, 52.8, 0.35, 7.4, true));
+  worldGroup.add(makeBox(1.1, 0.6, 1.4, 0xd49b6a, 52.8, 0.35, 21.0, true));
+  addFlowerPatch(52.8, 7.4, 0);
+  addFlowerPatch(52.8, 21.0, 1);
+
+  worldGroup.add(makeBox(5.6, 0.32, 2.2, PALETTE.corridorWood, cx, 3.2, cz + 24.1, true));
+  worldGroup.add(makeBox(3.0, 2.3, 0.16, 0x9c6840, cx, 0.35, cz + 23.82, false));
+})();
+
+// ============================================================
+// 8. Multi-Story Architectural Blocks, Corridors & Roofs
+// ============================================================
+const floorGroups = {
+  1: new THREE.Group(),
+  2: new THREE.Group(),
+  3: new THREE.Group(),
+  4: new THREE.Group()
+};
+Object.values(floorGroups).forEach((g) => worldGroup.add(g));
+
+function addBuildingCore(x1, x2, z1, z2, maxFloor, hex = PALETTE.wallCore) {
+  const w = x2 - x1, d = z2 - z1;
+  const cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
+  for (let f = 1; f <= maxFloor; f++) {
+    const m = makeBox(w, FLOOR_H, d, hex, cx, getFloorY(f), cz, true);
+    floorGroups[f].add(m);
+  }
+}
+
+function addCorridor(x1, x2, z1, z2, maxFloor, outerSide = 'S', skip1FRange = null) {
+  const w = x2 - x1, d = z2 - z1;
+  const cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
+  for (let f = 1; f <= maxFloor; f++) {
+    const y = getFloorY(f);
+    floorGroups[f].add(makeBox(w, 0.22, d, PALETTE.corridorWood, cx, y, cz, true));
+    if (f > 1) {
+      let rail;
+      if (outerSide === 'S') rail = makeBox(w, 0.72, 0.18, 0xf8f5ec, cx, y + 0.22, z2 - 0.11, false);
+      else if (outerSide === 'N') rail = makeBox(w, 0.72, 0.18, 0xf8f5ec, cx, y + 0.22, z1 + 0.11, false);
+      else if (outerSide === 'E') rail = makeBox(0.18, 0.72, d, 0xf8f5ec, x2 - 0.11, y + 0.22, cz, false);
+      else rail = makeBox(0.18, 0.72, d, 0xf8f5ec, x1 + 0.11, y + 0.22, cz, false);
+      floorGroups[f].add(rail);
+    }
+    if (outerSide === 'S' || outerSide === 'N') {
+      const pz = outerSide === 'S' ? z2 - 0.14 : z1 + 0.14;
+      for (let px = x1 + 1.2; px <= x2 - 1.2; px += 9.5) {
+        if (f === 1 && skip1FRange && px >= skip1FRange[0] && px <= skip1FRange[1]) continue;
+        floorGroups[f].add(makeBox(0.24, FLOOR_H - 0.1, 0.24, 0xd2ccbb, px, y + 0.20, pz, false));
+      }
+    } else {
+      const px = outerSide === 'E' ? x2 - 0.14 : x1 + 0.14;
+      for (let pz = z1 + 1.5; pz <= z2 - 1.5; pz += 7.5) {
+        floorGroups[f].add(makeBox(0.24, FLOOR_H - 0.1, 0.24, 0xd2ccbb, px, y + 0.20, pz, false));
+      }
+    }
+  }
+}
+
+function addSolarPanels(group, cx, y, cz, w, d) {
+  const alongX = w >= d;
+  const L = alongX ? w : d, S = alongX ? d : w;
+  const rows = Math.max(1, Math.round(S / 2.2)), cols = Math.max(1, Math.round(L / 2.4));
+  const rs = S / rows, cs = L / cols;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const a = -L / 2 + (c + 0.5) * cs, b = -S / 2 + (r + 0.5) * rs;
+    group.add(makeBox(alongX ? cs - 0.14 : rs - 0.3, 0.14, alongX ? rs - 0.3 : cs - 0.14, 0x34496b,
+      cx + (alongX ? a : b), y + 0.03, cz + (alongX ? b : a), true));
+  }
+}
+
+function addBuildingRoof(x1, x2, z1, z2, topFloor) {
+  const w = (x2 - x1) + 0.4, d = (z2 - z1) + 0.4;
+  const cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
+  const y = getFloorY(topFloor) + FLOOR_H + 0.04;
+  const roofGroup = new THREE.Group();
+  roofGroup.add(makeBox(w, ROOF_H, d, PALETTE.roofStone, cx, y, cz, true));
+  addSolarPanels(roofGroup, cx, y + ROOF_H, cz, w - 0.9, d - 0.9);
+  worldGroup.add(roofGroup);
+  return roofGroup;
+}
+
+const plinthRects = [
+  [-53.4, -12.6, 16.6, 28.3], [-13.4, -4.6, 16.6, 36.8], [-5.4, 46.4, 23.9, 36.8],
+  [-43.3, -30.1, -29.4, 17.0], [-46.1, -13.3, -42.2, -29.0], [-14.1, -1.1, -59.7, 17.0],
+  [-1.5, 21.1, -59.9, -43.2], [22.4, 36.1, -55.4, 16.8],
+  [52.8, 79.2, -59.7, -46.5], [62.6, 77.4, -31.8, -22.6]
+];
+plinthRects.forEach(([x1, x2, z1, z2]) => {
+  worldGroup.add(makeBox(x2 - x1, 0.30, z2 - z1, 0xefe3cb, (x1 + x2) / 2, 0.0, (z1 + z2) / 2, true));
+});
+
+addBuildingCore(-49, -45, 16.8, 25.4, 3);
+for (let f = 2; f <= 3; f++) floorGroups[f].add(makeBox(4.9, FLOOR_H, 9.6, PALETTE.wallCore, 27.95, getFloorY(f), 29.1, true));
+addCorridor(-53, -13, 25.4, 27.9, 3, 'S');
+addCorridor(-5, 46, 33.9, 36.4, 3, 'S', [24.5, 31]);
+for (const px of [-12.6, -5.4]) for (const pz of [17.4, 25.0, 33.4]) {
+  floorGroups[1].add(makeBox(0.55, FLOOR_H, 0.55, PALETTE.wallCream, px, getFloorY(1), pz, true));
+}
+for (let f = 2; f <= 3; f++) floorGroups[f].add(makeBox(8.0, FLOOR_H, 17.1, PALETTE.wallCore, -9, getFloorY(f), 25.35, true));
+[[-45.2, -33.5, 25.44], [-33.5, -23.2, 25.44], [-23.2, -13, 25.44], [-5, 5.1, 33.94], [5.1, 15.2, 33.94], [15.2, 25.5, 33.94], [35.7, 46, 33.94]].forEach(([bx1, bx2, wz]) => {
+  const bw = bx2 - bx1;
+  for (let f = 1; f <= 3; f++) {
+    const fy = getFloorY(f);
+    floorGroups[f].add(makeBox(0.95, 1.9, 0.08, 0xa87143, bx1 + 1.4, fy + 0.05, wz, false));
+    floorGroups[f].add(makeBox(Math.min(3.4, bw * 0.36), 1.15, 0.08, 0xcbefff, bx1 + bw * 0.62, fy + 1.05, wz, true));
+  }
+});
+addBuildingRoof(-53, -13, 16.8, 27.9, 3);
+addBuildingRoof(-13, -5, 16.8, 33.9, 3);
+addBuildingRoof(-5, 46, 24.3, 36.4, 3);
+
+addCorridor(-33.3, -30.5, -29.4, 16.8, 2, 'E');
+addBuildingRoof(-42.9, -30.5, -28.8, 16.8, 2);
+addBuildingCore(-41.9, -36.8, -41.8, -32.4, 3);
+addCorridor(-45.7, -13.7, -32.4, -29.4, 3, 'S');
+addBuildingRoof(-45.7, -13.7, -41.8, -29.4, 3);
+addBuildingCore(-10.5, -1.5, -47.5, -38.6, 3);
+addCorridor(-13.7, -10.5, -59.3, 16.6, 3, 'W');
+addBuildingRoof(-13.7, -1.5, -59.3, 16.6, 3);
+addBuildingCore(8.3, 10.9, -59.5, -48, 3);
+addCorridor(-1.5, 22.8, -48, -43.6, 3, 'S');
+addBuildingRoof(-1.5, 20.7, -59.5, -43.6, 3);
+addBuildingCore(26, 35.7, -22.6, -16.9, 3);
+addBuildingCore(26, 30, -55, -51.6, 3);
+addCorridor(22.8, 26, -55, 16.6, 3, 'W');
+addBuildingRoof(22.8, 35.7, -51.6, 16.6, 3);
+
+addBuildingCore(64.5, 67.5, -59.5, -48, 4);
+addCorridor(53.0, 79.0, -48, -46.7, 4, 'S');
+addBuildingRoof(53.0, 79.0, -59.5, -46.7, 4);
+
+addBuildingCore(74.2, 77.0, -31.5, -24, 2);
+addCorridor(63.0, 77.0, -24, -22.9, 2, 'S');
+for (let i = 0; i < 6; i++) {
+  const awX = 64.5 + i * 1.55;
+  floorGroups[2].add(makeBox(1.5, 0.24, 0.95, i % 2 === 0 ? 0xf07c62 : 0xfff8ea, awX, getFloorY(2) + 2.15, -23.5, true));
+}
+floorGroups[2].add(makeBox(5.4, 1.15, 0.08, 0xcbefff, 68.4, getFloorY(2) + 0.95, -23.97, true));
+addBuildingRoof(63.0, 77.0, -31.5, -22.9, 2);
+
+const F2Y = getFloorY(2) - getFloorY(1);
+function addFlight(x1, x2, z1, z2, y1, y2, dir, hex = 0xd8d2c4) {
+  const n = 9, alongX = dir === 'e' || dir === 'w';
+  const len = alongX ? x2 - x1 : z2 - z1, step = len / n, rise = (y2 - y1) / n;
+  for (let i = 0; i < n; i++) {
+    const k = (dir === 'e' || dir === 's') ? i : n - 1 - i;
+    const off = (k + 0.5) * step;
+    worldGroup.add(makeBox(alongX ? step : x2 - x1, 0.2, alongX ? z2 - z1 : step, hex,
+      alongX ? x1 + off : (x1 + x2) / 2, y1 + i * rise, alongX ? (z1 + z2) / 2 : z1 + off, true));
+  }
+}
+const post = (x, z, h, hex) => worldGroup.add(makeBox(0.35, h, 0.35, hex, x, 0.05, z, false));
+addFlight(28.3, 30.4, 25.4, 33.6, 0.1, getFloorY(2), 'n');
+worldGroup.add(makeBox(2.8, 0.06, 12.0, 0xcfc8ba, 26.9, 0.07, 30.3, false));
+const deck = (x1, x2, z1, z2, y) => worldGroup.add(makeBox(x2 - x1, 0.25, z2 - z1, PALETTE.wallCore, (x1 + x2) / 2, y - 0.05, (z1 + z2) / 2, true));
+deck(28.3, 33.4, 22.8, 25.4, getFloorY(2));
+deck(28.3, 30.6, 16.6, 22.8, getFloorY(2));
+addFlight(31.1, 33.4, 16.6, 22.8, getFloorY(2), getFloorY(3), 'n');
+deck(28.3, 33.4, 16.4, 17.6, getFloorY(3));
+for (const px of [28.5, 33.2]) for (const pz of [17.1, 25.1]) post(px, pz, pz > 20 ? F2Y : F2Y * 2, PALETTE.wallCream);
+
+addFlight(-4.8, -1.4, 21.2, 23.9, 0.1, 0.1 + F2Y, 'e', 0xe3ded2);
+worldGroup.add(makeBox(3.6, 0.25, 7.2, 0x9b3b46, -3.1, getFloorY(2) - 0.1, 20.4, true));
+for (const pz of [17.0, 20.9]) post(-1.2, pz, F2Y + 0.6, 0x7fb2e0);
+worldGroup.add(makeBox(0.4, 0.4, 4.3, 0x7fb2e0, -1.2, F2Y + 0.6, 18.95, true));
+addFlight(-30.3, -22.5, 12.4, 15.0, 0.1, getFloorY(2), 'w', 0x9a9aa0);
+
+const brick = (w, d, x, z) => worldGroup.add(makeBox(w, 0.1, d, 0xb9877a, x, 0.02, z, false));
+brick(48.6, 3.2, 23.0, 19.2);
+brick(2.8, 4.0, 26.9, 22.6);
+
+{
+  const tower = (r, h, hex, y, edges) => {
+    const sh = new THREE.Shape();
+    sh.moveTo(-r, 0); sh.lineTo(-r, -4.4); sh.absarc(0, -4.4, r, Math.PI, Math.PI * 2, false); sh.lineTo(r, 0); sh.lineTo(-r, 0);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false, curveSegments: 14 });
+    geo.rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(geo, getMat(hex));
+    m.position.set(9.6, y, -43.6);
+    if (edges) addEdges(m);
+    worldGroup.add(m);
+  };
+  for (let f = 1; f <= 3; f++) {
+    tower(3.2, FLOOR_H, PALETTE.wallCream, getFloorY(f), true);
+    tower(3.26, 0.55, 0xcbefff, getFloorY(f) + 1.25, false);
+  }
+  tower(3.5, 0.3, PALETTE.roofStone, getFloorY(3) + FLOOR_H, true);
+  addSolarPanels(worldGroup, 9.6, getFloorY(3) + FLOOR_H + 0.3, -41.2, 5.4, 4.2);
+}
+worldGroup.add(makeBox(3.2, 0.1, 5.0, 0xcfc8ba, 24.4, 0.05, -57.5, false));
+for (const [z1, z2, dir] of [[8.4, 12.0, 's'], [16.0, 19.6, 'n']]) addFlight(51.4, 53.9, z1, z2, 0.1, 1.5, dir, 0xc9776a);
+
+// Build architectural blocks for every room/pavilion
+SPACES.forEach((sp) => {
+  const isOutdoor = sp.category === 'outdoor' || sp.id === 'guard-house';
+  if (isOutdoor && sp.id !== 'guard-house') return;
+
+  const yBase = isOutdoor ? 0.05 : getFloorY(sp.floor);
+  const fillHex = (sp.category === 'restroom' && sp.id !== 'wc-auditorium-1f') ? PALETTE.wallCore : PALETTE.wallCream;
+  const h = isOutdoor ? (sp.height || 2.7) : FLOOR_H;
+  const geo = new THREE.BoxGeometry(sp.w - 0.08, h, sp.d - 0.08);
+  const mesh = new THREE.Mesh(geo, getMat(fillHex));
+  mesh.position.set(sp.cx, yBase + h / 2, sp.cz);
+  addEdges(mesh);
+
+  if (sp.id === 'guard-house') {
+    const cap = makeBox(sp.w + 0.35, 0.26, sp.d + 0.35, PALETTE.roofStone, sp.cx, yBase + h, sp.cz, true);
+    worldGroup.add(cap);
+    addSolarPanels(worldGroup, sp.cx, yBase + h + 0.26, sp.cz, sp.w - 0.4, sp.d - 0.4);
+  }
+
+  const targetFloor = isOutdoor ? 1 : sp.floor;
+  floorGroups[targetFloor].add(mesh);
+});
+
+// ============================================================
+// 9. Christmas Decorations (Santa Balloon, Trees, Wreaths, Lights, Snow)
+// ============================================================
+const decorGroup = new THREE.Group();
+scene.add(decorGroup);
+
+function getShinyMat(hex, shininess = 46) {
+  return new THREE.MeshPhongMaterial({
+    color: hex,
+    shininess,
+    specular: 0xfff5f5
+  });
+}
+
+// 9A. Giant Inflatable Climbing Santa Balloon on 育樂堂 (Auditorium South-West Facade)
+const santaPivot = new THREE.Group();
+santaPivot.position.set(58.6, 9.12, 31.88);
+decorGroup.add(santaPivot);
+
+(function buildClimbingSantaBalloon() {
+  const santa = new THREE.Group();
+  santaPivot.add(santa);
+
+  const redBalloon = getShinyMat(0xe5252a, 54);
+  const whitePlush = getShinyMat(0xffffff, 28);
+  const skinMat = getShinyMat(0xffd7b3, 30);
+  const beltBlack = getShinyMat(0x22262e, 60);
+  const goldMat = getShinyMat(0xffcf33, 72);
+  const sackGreen = getShinyMat(0x1b9e52, 42);
+  const cheekPink = getShinyMat(0xff8fab, 25);
+  const noseRed = getShinyMat(0xff4d6d, 52);
+  const eyeDark = getShinyMat(0x1f2937, 80);
+
+  // Relative to pivot at roof parapet (Y = 9.12, Z = 31.88 wall plane):
+  // Local +Z faces South toward Minzu Rd / camera, Local -Z presses into the wall.
+
+  // Plump torso/belly
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(1.55, 22, 18), redBalloon);
+  belly.scale.set(1.06, 1.38, 0.92);
+  belly.position.set(0, -2.55, 1.05);
+  santa.add(belly);
+
+  // Lower coat plush white hem
+  const coatHem = new THREE.Mesh(new THREE.TorusGeometry(1.36, 0.28, 10, 22), whitePlush);
+  coatHem.rotation.x = Math.PI / 2;
+  coatHem.scale.set(1.06, 0.92, 1.0);
+  coatHem.position.set(0, -3.95, 1.05);
+  santa.add(coatHem);
+
+  // Center white coat placket strip
+  const placket = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 2.2, 6, 12), whitePlush);
+  placket.position.set(0, -2.4, 2.25);
+  santa.add(placket);
+
+  // Black belt & gold buckle
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(1.56, 1.56, 0.44, 22), beltBlack);
+  belt.scale.set(1.06, 1, 0.93);
+  belt.position.set(0, -3.1, 1.05);
+  santa.add(belt);
+
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.62, 0.22), goldMat);
+  buckle.position.set(0, -3.1, 2.48);
+  santa.add(buckle);
+  const buckleHole = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.32, 0.26), beltBlack);
+  buckleHole.position.set(0, -3.1, 2.49);
+  santa.add(buckleHole);
+
+  // Green toy sack strapped to back (+Z)
+  const sack = new THREE.Mesh(new THREE.SphereGeometry(1.22, 18, 14), sackGreen);
+  sack.scale.set(0.95, 1.25, 0.85);
+  sack.position.set(0.35, -2.45, 2.25);
+  sack.rotation.z = -0.18;
+  santa.add(sack);
+
+  const sackNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.48, 0.42, 12), sackGreen);
+  sackNeck.position.set(0.55, -1.08, 2.15);
+  sackNeck.rotation.z = -0.18;
+  santa.add(sackNeck);
+
+  const sackCord = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.08, 8, 16), goldMat);
+  sackCord.rotation.x = Math.PI / 2;
+  sackCord.position.set(0.51, -1.24, 2.15);
+  santa.add(sackCord);
+
+  // Two upward-reaching arms gripping the roof parapet
+  const armGeo = new THREE.CapsuleGeometry(0.38, 1.75, 8, 12);
+  const cuffGeo = new THREE.TorusGeometry(0.42, 0.16, 8, 14);
+  const mittenGeo = new THREE.SphereGeometry(0.44, 14, 12);
+  [-1, 1].forEach((side) => {
+    const arm = new THREE.Mesh(armGeo, redBalloon);
+    arm.position.set(side * 1.18, -0.55, 0.65);
+    arm.rotation.z = side * 0.26;
+    arm.rotation.x = 0.28;
+    santa.add(arm);
+
+    const cuff = new THREE.Mesh(cuffGeo, whitePlush);
+    cuff.rotation.x = Math.PI / 2;
+    cuff.position.set(side * 0.92, 0.25, 0.35);
+    santa.add(cuff);
+
+    const mitten = new THREE.Mesh(mittenGeo, whitePlush);
+    mitten.scale.set(1.0, 0.95, 1.25);
+    mitten.position.set(side * 0.86, 0.42, 0.02);
+    santa.add(mitten);
+  });
+
+  // Two climbing legs (left bent knee higher, right leg extended lower)
+  const legGeo = new THREE.CapsuleGeometry(0.44, 1.35, 8, 12);
+  const bootGeo = new THREE.CapsuleGeometry(0.46, 0.68, 8, 12);
+
+  // Left bent leg
+  const legL = new THREE.Mesh(legGeo, redBalloon);
+  legL.position.set(-0.78, -4.35, 0.85);
+  legL.rotation.x = -0.55;
+  santa.add(legL);
+
+  const bootL = new THREE.Mesh(bootGeo, beltBlack);
+  bootL.position.set(-0.82, -5.05, 0.42);
+  bootL.rotation.x = Math.PI / 2 - 0.35;
+  santa.add(bootL);
+
+  // Right extended leg
+  const legR = new THREE.Mesh(legGeo, redBalloon);
+  legR.position.set(0.76, -4.85, 0.92);
+  legR.rotation.x = 0.12;
+  santa.add(legR);
+
+  const bootR = new THREE.Mesh(bootGeo, beltBlack);
+  bootR.position.set(0.78, -5.78, 0.68);
+  bootR.rotation.x = Math.PI / 2 - 0.22;
+  santa.add(bootR);
+
+  // Jolly Head peeking prominently over the parapet
+  const headGroup = new THREE.Group();
+  headGroup.position.set(0, 0.65, 0.92);
+  headGroup.rotation.y = -0.24; // look slightly toward campus center / default camera
+  headGroup.rotation.x = 0.08;
+  santa.add(headGroup);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(1.05, 22, 18), skinMat);
+  headGroup.add(head);
+
+  // Fluffy multi-puff white beard & mustache
+  const beardOffsets = [
+    [0, -0.58, 0.72, 0.78],
+    [-0.52, -0.38, 0.62, 0.52],
+    [0.52, -0.38, 0.62, 0.52],
+    [-0.32, -0.82, 0.56, 0.48],
+    [0.32, -0.82, 0.56, 0.48],
+    [0, -1.02, 0.52, 0.45]
+  ];
+  beardOffsets.forEach(([bx, by, bz, br]) => {
+    const p = new THREE.Mesh(new THREE.SphereGeometry(br, 14, 12), whitePlush);
+    p.position.set(bx, by, bz);
+    headGroup.add(p);
+  });
+
+  // Rosy cheeks, red nose & dark eyes
+  [-0.45, 0.45].forEach((cx) => {
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), cheekPink);
+    cheek.position.set(cx, -0.08, 0.93);
+    headGroup.add(cheek);
+  });
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.23, 14, 12), noseRed);
+  nose.position.set(0, 0.05, 1.06);
+  headGroup.add(nose);
+
+  [-0.33, 0.33].forEach((ex) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), eyeDark);
+    eye.position.set(ex, 0.28, 0.96);
+    headGroup.add(eye);
+  });
+
+  // Santa Hat + Brim + Floppy Tip + Pom-Pom
+  const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.25, 10, 22), whitePlush);
+  hatBrim.rotation.x = Math.PI / 2 - 0.14;
+  hatBrim.position.set(0, 0.62, 0.04);
+  headGroup.add(hatBrim);
+
+  const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.92, 1.55, 18), redBalloon);
+  hatCone.position.set(-0.08, 1.32, 0.08);
+  hatCone.rotation.z = 0.28;
+  hatCone.rotation.x = 0.18;
+  headGroup.add(hatCone);
+
+  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.30, 14, 12), whitePlush);
+  pom.position.set(-0.46, 2.02, 0.28);
+  headGroup.add(pom);
+
+  // Subtle white anchor tether lines securing balloon to roof edge
+  const tetherMat = new THREE.LineBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.78 });
+  [
+    [new THREE.Vector3(-1.35, -1.8, 1.2), new THREE.Vector3(-2.3, 0.05, -0.6)],
+    [new THREE.Vector3(1.35, -1.8, 1.2), new THREE.Vector3(2.3, 0.05, -0.6)]
+  ].forEach(([a, b]) => {
+    const geo = new THREE.BufferGeometry().setFromPoints([a, b]);
+    santa.add(new THREE.Line(geo, tetherMat));
+  });
+})();
+
+// 9B. Cute Decorated Christmas Trees (5 Landmark Spots, Clean Around Classrooms)
+function buildChristmasTree(x, z, scale = 1.35) {
+  const g = new THREE.Group();
+  const snowPad = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.9, 0.10, 18), getMat(0xf7fbff));
+  snowPad.position.y = 0.05;
+  g.add(snowPad);
+
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 0.9, 8), getMat(0x8d5524));
+  trunk.position.y = 0.45;
+  g.add(trunk);
+
+  const tierColors = [0x1b7a43, 0x229954, 0x2ecc71];
+  const tiers = [
+    { r: 1.48, h: 1.65, y: 1.48 },
+    { r: 1.15, h: 1.45, y: 2.38 },
+    { r: 0.80, h: 1.25, y: 3.22 }
+  ];
+  tiers.forEach((t, idx) => {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(t.r, t.h, 12), getMat(tierColors[idx]));
+    cone.position.y = t.y;
+    g.add(cone);
+
+    const snowRim = new THREE.Mesh(new THREE.TorusGeometry(t.r * 0.88, 0.07, 6, 16), getMat(0xf8fcff));
+    snowRim.rotation.x = Math.PI / 2;
+    snowRim.position.y = t.y - t.h * 0.42;
+    g.add(snowRim);
+  });
+
+  // Gold Star Topper
+  const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), getMat(0xffd43b));
+  star.position.y = 4.02;
+  star.scale.set(1.0, 1.25, 0.55);
+  g.add(star);
+
+  // Cute Ornament Baubles
+  const baubleColors = [0xff4d5a, 0xffd166, 0x38bdf8, 0xf472b6];
+  const baubleGeo = new THREE.SphereGeometry(0.14, 10, 8);
+  for (let i = 0; i < 9; i++) {
+    const tierIdx = i < 4 ? 0 : i < 7 ? 1 : 2;
+    const t = tiers[tierIdx];
+    const angle = i * 2.25;
+    const radius = t.r * 0.72;
+    const b = new THREE.Mesh(baubleGeo, getMat(baubleColors[i % baubleColors.length]));
+    b.position.set(Math.cos(angle) * radius, t.y - 0.25, Math.sin(angle) * radius);
+    g.add(b);
+  }
+
+  g.position.set(x, 0.06, z);
+  g.scale.setScalar(scale);
+  decorGroup.add(g);
+}
+
+[
+  [-15.8, 44.0, 1.55],
+  [-2.5, 44.0, 1.35],
+  [-25.5, 4.5, 1.30],
+  [49.5, 29.0, 1.40],
+  [10.2, -65.2, 1.35]
+].forEach(([tx, tz, sc]) => buildChristmasTree(tx, tz, sc));
+
+// 9C. Christmas Wreaths & Festive String Lights + Main Gate Candy-Cane Accents
+function buildWreath(x, y, z, rotY = 0, scale = 1) {
+  const g = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.20, 8, 18), getMat(0x1f7a4c));
+  g.add(ring);
+  const bow = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.28, 0.22), getMat(0xe63946));
+  bow.position.set(0, -0.62, 0.12);
+  g.add(bow);
+  for (const angle of [0.4, 1.6, 2.8, 4.0, 5.2]) {
+    const berry = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), getMat(angle > 3 ? 0xffd166 : 0xef4444));
+    berry.position.set(Math.cos(angle) * 0.65, Math.sin(angle) * 0.65, 0.16);
+    g.add(berry);
+  }
+  g.position.set(x, y, z);
+  g.rotation.y = rotY;
+  g.scale.setScalar(scale);
+  decorGroup.add(g);
+}
+
+buildWreath(-9.0, 2.52, 55.92, 0, 1.05);
+buildWreath(-9.0, 3.55, 34.08, 0, 1.15);
+buildWreath(50.76, 3.62, 14.0, -Math.PI / 2, 1.15);
+buildWreath(-1.5, 3.68, -62.38, 0, 1.0);
+
+// Candy-cane accent stripes on Main Gate pillars
+[-14.4, -3.6].forEach((px) => {
+  for (let i = 0; i < 3; i++) {
+    decorGroup.add(makeBox(1.38, 0.20, 1.38, 0xfff8f0, px, 0.45 + i * 0.65, 55.6, false));
+  }
+});
+
+function buildLightGarland(x1, y1, z1, x2, y2, z2, bulbCount = 9, sag = 0.55) {
+  const g = new THREE.Group();
+  const pts = [];
+  const bulbColors = [0xffe066, 0xff5964, 0x4ade80];
+  const bulbGeo = new THREE.SphereGeometry(0.14, 8, 8);
+  const wireSteps = bulbCount * 2;
+  for (let i = 0; i <= wireSteps; i++) {
+    const t = i / wireSteps;
+    const x = x1 + (x2 - x1) * t;
+    const z = z1 + (z2 - z1) * t;
+    const y = y1 + (y2 - y1) * t - Math.sin(t * Math.PI) * sag;
+    pts.push(new THREE.Vector3(x, y, z));
+  }
+  const wire = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({ color: 0x1e5233 })
+  );
+  g.add(wire);
+
+  for (let i = 1; i < bulbCount - 1; i++) {
+    const t = i / (bulbCount - 1);
+    const bulb = new THREE.Mesh(
+      bulbGeo,
+      new THREE.MeshBasicMaterial({ color: bulbColors[i % bulbColors.length] })
+    );
+    bulb.position.set(
+      x1 + (x2 - x1) * t,
+      y1 + (y2 - y1) * t - Math.sin(t * Math.PI) * sag - 0.08,
+      z1 + (z2 - z1) * t
+    );
+    g.add(bulb);
+  }
+  decorGroup.add(g);
+}
+
+buildLightGarland(-14.3, 2.35, 55.86, -3.7, 2.35, 55.86, 11, 0.48);
+buildLightGarland(-12.6, 3.35, 34.04, -5.4, 3.35, 34.04, 9, 0.42);
+buildLightGarland(-43.5, 2.82, -44.45, -35.5, 2.82, -44.45, 7, 0.36);
+buildLightGarland(-35.5, 2.82, -44.45, -27.5, 2.82, -44.45, 7, 0.36);
+buildLightGarland(-27.5, 2.82, -44.45, -19.5, 2.82, -44.45, 7, 0.36);
+buildLightGarland(50.85, 3.38, 10.4, 50.85, 3.38, 17.6, 9, 0.38);
+
+// 9D. Localized Thin Snow Patches (局部薄雪)
+function addSnowCap(w, h, d, x, y, z) {
+  decorGroup.add(makeBox(w, h, d, 0xf8fcff, x, y, z, false));
+}
+addSnowCap(10.8, 0.09, 0.58, -9.0, 2.75, 55.6);            // Main gate top snow
+addSnowCap(4.2, 0.10, 4.2, -18.5, 3.01, 53.0);            // Guard house roof drift
+addSnowCap(3.5, 0.09, 7.8, 52.6, 3.87, 14.0);             // Auditorium porch snow
+addSnowCap(5.5, 0.08, 2.1, 66.5, 3.52, 32.1);             // Auditorium south canopy snow
+addSnowCap(15.8, 0.10, 5.2, -1.5, 3.92, -65.15);          // Platform roof snow
+addSnowCap(24.6, 0.07, 0.4, -31.5, 2.93, -48.2);          // Pergola north rim snow
+addSnowCap(24.6, 0.07, 0.4, -31.5, 2.93, -45.3);          // Pergola south rim snow
+addSnowCap(7.0, 0.09, 6.0, 57.5, 9.10, 28.5);             // Auditorium SW roof corner drift
+addSnowCap(6.5, 0.09, 6.5, 75.5, 9.10, -12.5);            // Auditorium NE roof corner drift
+
+// Soft circular ground snowdrifts at decorative spots (away from gifts/trees)
+[
+  [-43.5, 47.0, 2.6], [-20.0, 46.5, 2.2], [7.5, 46.8, 2.4], [35.5, 40.5, 2.3],
+  [-17.5, -23.5, 2.1], [3.5, -31.0, 2.5], [17.0, 9.5, 2.2], [-41.0, -56.0, 2.6],
+  [54.0, -64.2, 2.4], [76.0, -64.2, 2.3]
+].forEach(([sx, sz, sr]) => {
+  const drift = new THREE.Mesh(new THREE.CylinderGeometry(sr, sr * 1.08, 0.06, 16), getMat(0xf7fbff));
+  drift.position.set(sx, 0.13, sz);
+  decorGroup.add(drift);
+});
+
+// 9E. Light Falling Snow (180 soft snowflakes)
+const SNOW_COUNT = 180;
+const snowPositions = new Float32Array(SNOW_COUNT * 3);
+const snowSpeeds = new Float32Array(SNOW_COUNT);
+const snowPhases = new Float32Array(SNOW_COUNT);
+
+for (let i = 0; i < SNOW_COUNT; i++) {
+  snowPositions[i * 3]     = (Math.random() - 0.5) * 190;
+  snowPositions[i * 3 + 1] = 2 + Math.random() * 66;
+  snowPositions[i * 3 + 2] = -112 + Math.random() * 180;
+  snowSpeeds[i] = 2.2 + Math.random() * 1.8;
+  snowPhases[i] = Math.random() * Math.PI * 2;
+}
+
+const snowCanvas = document.createElement('canvas');
+snowCanvas.width = snowCanvas.height = 64;
+const snowCtx = snowCanvas.getContext('2d');
+const snowGrad = snowCtx.createRadialGradient(32, 32, 2, 32, 32, 30);
+snowGrad.addColorStop(0, 'rgba(255,255,255,0.98)');
+snowGrad.addColorStop(0.55, 'rgba(255,255,255,0.72)');
+snowGrad.addColorStop(1, 'rgba(255,255,255,0)');
+snowCtx.fillStyle = snowGrad;
+snowCtx.fillRect(0, 0, 64, 64);
+
+const snowTexture = new THREE.CanvasTexture(snowCanvas);
+snowTexture.colorSpace = THREE.SRGBColorSpace;
+const snowGeo = new THREE.BufferGeometry();
+snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
+const snowPoints = new THREE.Points(snowGeo, new THREE.PointsMaterial({
+  map: snowTexture,
+  size: 1.25,
+  transparent: true,
+  opacity: 0.86,
+  depthWrite: false
+}));
+scene.add(snowPoints);
+
+// ============================================================
+// 10. 30 Fixed Campus Gift Boxes (No. 01 - No. 30)
+// ============================================================
+const GIFT_THEMES = {
+  red:    { box: 0xe63946, lid: 0xef4444, ribbon: 0xffd166, cssBox: '#e63946', cssLid: '#ef4444', cssRibbon: '#ffd166', cssStroke: '#7f1d1d' },
+  blue:   { box: 0x1d70eb, lid: 0x2563eb, ribbon: 0xfde047, cssBox: '#1d70eb', cssLid: '#2563eb', cssRibbon: '#fde047', cssStroke: '#1e3a8a' },
+  gold:   { box: 0xf59e0b, lid: 0xfbbf24, ribbon: 0xdc2626, cssBox: '#f59e0b', cssLid: '#fbbf24', cssRibbon: '#dc2626', cssStroke: '#78350f' },
+  green:  { box: 0x159947, lid: 0x16a34a, ribbon: 0xff4d5a, cssBox: '#159947', cssLid: '#16a34a', cssRibbon: '#ff4d5a', cssStroke: '#14532d' },
+  purple: { box: 0x7c3aed, lid: 0x8b5cf6, ribbon: 0xfde047, cssBox: '#7c3aed', cssLid: '#8b5cf6', cssRibbon: '#fde047', cssStroke: '#4c1d95' }
+};
+
+const GIFT_DATA = [
+  { id: 1,  code: '01', zone: '民族路校門迎賓大道',          x: -9.0,  y: 0.07, z: 49.5,  theme: 'red' },
+  { id: 2,  code: '02', zone: '西側門接送區前庭',            x: -44.0, y: 0.07, z: 52.2,  theme: 'blue' },
+  { id: 3,  code: '03', zone: '歐洲公園草坪',                x: -31.0, y: 0.15, z: 41.5,  theme: 'red' },
+  { id: 4,  code: '04', zone: '中廊（川堂）南側廣場',        x: -9.0,  y: 0.07, z: 39.2,  theme: 'gold' },
+  { id: 5,  code: '05', zone: '前棟總務處走廊外空地',        x: 1.0,   y: 0.04, z: 41.5,  theme: 'green' },
+  { id: 6,  code: '06', zone: '亞洲公園中央草坪',            x: 22.0,  y: 0.15, z: 44.2,  theme: 'purple' },
+  { id: 7,  code: '07', zone: '東側門迎賓空地',              x: 37.0,  y: 0.04, z: 50.5,  theme: 'red' },
+  { id: 8,  code: '08', zone: '前棟合作社走廊外廣場',        x: 42.5,  y: 0.04, z: 39.8,  theme: 'blue' },
+  { id: 9,  code: '09', zone: '前棟西側走廊外空地',          x: -48.5, y: 0.04, z: 31.8,  theme: 'gold' },
+  { id: 10, code: '10', zone: '游泳池東側走廊步道',          x: -54.8, y: 0.04, z: 8.0,   theme: 'red' },
+  { id: 11, code: '11', zone: '前棟與美洲花園走廊交會口',    x: -18.5, y: 0.04, z: 12.8,  theme: 'green' },
+  { id: 12, code: '12', zone: '美洲花園西側（資訊棟走廊外）', x: -25.0, y: 0.15, z: -18.0, theme: 'purple' },
+  { id: 13, code: '13', zone: '美洲花園北口（靜思棟走廊前）', x: -22.0, y: 0.15, z: -26.8, theme: 'gold' },
+  { id: 14, code: '14', zone: '非洲花園南口紅磚道',          x: 9.6,   y: 0.12, z: 19.2,  theme: 'blue' },
+  { id: 15, code: '15', zone: '非洲花園中央步道',            x: 9.6,   y: 0.19, z: -1.5,  theme: 'red' },
+  { id: 16, code: '16', zone: '非洲花園北段（勤毅樓東側）',  x: 9.6,   y: 0.19, z: -26.5, theme: 'purple' },
+  { id: 17, code: '17', zone: '大洋洲公園（魚菜共生南側）',  x: 42.5,  y: 0.15, z: 21.8,  theme: 'red' },
+  { id: 18, code: '18', zone: '育樂堂西側正門廣場',          x: 48.0,  y: 0.04, z: 14.0,  theme: 'gold' },
+  { id: 19, code: '19', zone: '育樂堂南側迎賓廣場',          x: 66.5,  y: 0.04, z: 41.5,  theme: 'green' },
+  { id: 20, code: '20', zone: '東側實驗棟外空地',            x: 43.5,  y: 0.04, z: -24.0, theme: 'blue' },
+  { id: 21, code: '21', zone: '東北藝能大樓與餐廳前廣場',    x: 57.5,  y: 0.04, z: -37.5, theme: 'red' },
+  { id: 22, code: '22', zone: '花架北側庭園空地',            x: -31.5, y: 0.04, z: -56.5, theme: 'purple' },
+  { id: 23, code: '23', zone: '游泳池北側與單車場前廣場',    x: -71.8, y: 0.04, z: -6.8,  theme: 'gold' },
+  { id: 24, code: '24', zone: '西側綜合球場場邊廣場',        x: -62.0, y: 0.04, z: -55.0, theme: 'blue' },
+  { id: 25, code: '25', zone: '司令台西側升旗廣場',          x: -16.5, y: 0.04, z: -64.5, theme: 'red' },
+  { id: 26, code: '26', zone: '童軍野炊區北側草地',          x: 65.0,  y: 0.12, z: -69.2, theme: 'gold' },
+  { id: 27, code: '27', zone: '百米直線跑道起點',            x: -56.0, y: 0.14, z: -74.5, theme: 'blue' },
+  { id: 28, code: '28', zone: '操場中央草坪（西側）',        x: -24.0, y: 0.11, z: -88.0, theme: 'red' },
+  { id: 29, code: '29', zone: '操場中央草坪（東側）',        x: 14.0,  y: 0.11, z: -88.0, theme: 'purple' },
+  { id: 30, code: '30', zone: '紅色 PU 跑道北側直道',        x: -4.0,  y: 0.14, z: -101.5,theme: 'gold' }
+];
+
+// Shared geometries for all 30 gift boxes
+const giftGeo = {
+  halo:    new THREE.CircleGeometry(1.42, 20),
+  body:    new THREE.BoxGeometry(1.76, 1.48, 1.76),
+  ribV1:   new THREE.BoxGeometry(1.82, 1.50, 0.34),
+  ribV2:   new THREE.BoxGeometry(0.34, 1.50, 1.82),
+  lid:     new THREE.BoxGeometry(1.94, 0.36, 1.94),
+  lidR1:   new THREE.BoxGeometry(2.00, 0.38, 0.36),
+  lidR2:   new THREE.BoxGeometry(0.36, 0.38, 2.00),
+  bowKnot: new THREE.SphereGeometry(0.24, 10, 8),
+  bowLoop: new THREE.TorusGeometry(0.28, 0.095, 8, 14),
+  hitBox:  new THREE.BoxGeometry(2.85, 3.15, 2.85),
+  plinth:  new THREE.BoxGeometry(1.88, 0.12, 1.88),
+  tail:    new THREE.BoxGeometry(0.2, 0.05, 0.66)
+};
+giftGeo.halo.rotateX(-Math.PI / 2);
+
+const giftHaloMat = new THREE.MeshBasicMaterial({
+  color: 0xfff8cc,
+  transparent: true,
+  opacity: 0.58,
+  depthWrite: false
+});
+const giftHitMat = new THREE.MeshBasicMaterial({
+  transparent: true,
+  opacity: 0,
+  depthWrite: false
+});
+
+const giftObjects = new Map();
+let activeGiftHitMeshes = [];
+const giftGroupRoot = new THREE.Group();
+scene.add(giftGroupRoot);
+
+function createGiftBoxMesh(item) {
+  const theme = GIFT_THEMES[item.theme];
+  const boxMat = getShinyMat(theme.box, 36);
+  const lidMat = getShinyMat(theme.lid, 42);
+  const ribMat = getShinyMat(theme.ribbon, 54);
+
+  const root = new THREE.Group();
+  root.position.set(item.x, item.y, item.z);
+
+  const halo = new THREE.Mesh(giftGeo.halo, giftHaloMat);
+  halo.position.y = 0.03;
+  root.add(halo);
+
+  const animGroup = new THREE.Group();
+  const baseRot = ((item.id * 37) % 100) * 0.012;
+  animGroup.rotation.y = baseRot;
+  root.add(animGroup);
+
+  const body = new THREE.Mesh(giftGeo.body, boxMat);
+  body.position.y = 0.76;
+  animGroup.add(body);
+
+  // darker base trim for a more solid, finished look
+  const plinthMat = getShinyMat(new THREE.Color(theme.box).multiplyScalar(0.7).getHex(), 24);
+  const plinth = new THREE.Mesh(giftGeo.plinth, plinthMat);
+  plinth.position.y = 0.08;
+  animGroup.add(plinth);
+
+  const rv1 = new THREE.Mesh(giftGeo.ribV1, ribMat);
+  rv1.position.y = 0.76;
+  const rv2 = new THREE.Mesh(giftGeo.ribV2, ribMat);
+  rv2.position.y = 0.76;
+  animGroup.add(rv1, rv2);
+
+  const lid = new THREE.Mesh(giftGeo.lid, lidMat);
+  lid.position.y = 1.66;
+  const lr1 = new THREE.Mesh(giftGeo.lidR1, ribMat);
+  lr1.position.y = 1.66;
+  const lr2 = new THREE.Mesh(giftGeo.lidR2, ribMat);
+  lr2.position.y = 1.66;
+  animGroup.add(lid, lr1, lr2);
+
+  const knot = new THREE.Mesh(giftGeo.bowKnot, ribMat);
+  knot.position.y = 1.96;
+  const loopL = new THREE.Mesh(giftGeo.bowLoop, ribMat);
+  loopL.position.set(-0.26, 2.08, 0);
+  loopL.rotation.set(0.25, 0.25, 0.35);
+  const loopR = new THREE.Mesh(giftGeo.bowLoop, ribMat);
+  loopR.position.set(0.26, 2.08, 0);
+  loopR.rotation.set(0.25, -0.25, -0.35);
+  // fuller 4-loop bow + two ribbon tails
+  const loopF = new THREE.Mesh(giftGeo.bowLoop, ribMat);
+  loopF.position.set(0, 2.06, 0.24);
+  loopF.rotation.set(-0.3, Math.PI / 2, 0.3);
+  const loopB = new THREE.Mesh(giftGeo.bowLoop, ribMat);
+  loopB.position.set(0, 2.06, -0.24);
+  loopB.rotation.set(0.3, Math.PI / 2, -0.3);
+  const tailL = new THREE.Mesh(giftGeo.tail, ribMat);
+  tailL.position.set(-0.3, 1.87, 0.28);
+  tailL.rotation.set(0, 0.5, 0.12);
+  const tailR = new THREE.Mesh(giftGeo.tail, ribMat);
+  tailR.position.set(0.3, 1.87, 0.28);
+  tailR.rotation.set(0, -0.5, -0.12);
+  animGroup.add(knot, loopL, loopR, loopF, loopB, tailL, tailR);
+
+  const hitMesh = new THREE.Mesh(giftGeo.hitBox, giftHitMat);
+  hitMesh.position.y = 1.45;
+  hitMesh.userData = { giftId: item.id };
+  root.add(hitMesh);
+
+  giftGroupRoot.add(root);
+  return { item, root, animGroup, halo, hitMesh, baseRot };
+}
+
+GIFT_DATA.forEach((item) => {
+  giftObjects.set(item.id, createGiftBoxMesh(item));
+});
+
+// Lightweight 3D burst particles when picking up a campus gift
+const burstPool = [];
+const burstSparkGeo = new THREE.OctahedronGeometry(0.22, 0);
+function spawnCampusBurst(x, y, z) {
+  for (let i = 0; i < 10; i++) {
+    const angle = (Math.PI * 2 * i) / 10 + Math.random() * 0.3;
+    const speed = 2.6 + Math.random() * 2.2;
+    const mat = new THREE.MeshBasicMaterial({
+      color: i % 2 === 0 ? 0xfde047 : 0xffffff,
+      transparent: true,
+      opacity: 1
+    });
+    const m = new THREE.Mesh(burstSparkGeo, mat);
+    m.position.set(x, y + 1.0, z);
+    scene.add(m);
+    burstPool.push({
+      mesh: m,
+      vx: Math.cos(angle) * speed,
+      vy: 3.2 + Math.random() * 2.6,
+      vz: Math.sin(angle) * speed,
+      age: 0,
+      life: 0.48
+    });
+  }
+}
+
+// ============================================================
+// 11. Optional Hidden Location Labels (CSS2DRenderer)
+// ============================================================
+const labelItems = [];
+let labelsVisible = false;
+labelContainer.style.display = 'none';
+
+SPACES.forEach((sp) => {
+  const isOutdoor = sp.category === 'outdoor' || sp.id === 'guard-house';
+  const yAnchor = isOutdoor
+    ? (sp.id === 'auditorium' ? 10.6 : sp.id === 'solar-court' ? 6.1 : 2.3)
+    : getFloorY(sp.floor) + FLOOR_H + 0.65;
+  const floorTag = !isOutdoor && sp.floor >= 1 ? `${sp.floor}F` : '';
+
+  const el = document.createElement('div');
+  el.className = 'campus-label';
+  const dot = document.createElement('span');
+  dot.className = 'lbl-dot';
+  dot.style.background = CAT_META[sp.category]?.color || '#3fa36c';
+  el.appendChild(dot);
+
+  const txt = document.createElement('span');
+  txt.textContent = sp.name;
+  el.appendChild(txt);
+
+  if (floorTag) {
+    const fl = document.createElement('span');
+    fl.className = 'lbl-fl';
+    fl.textContent = floorTag;
+    el.appendChild(fl);
+  }
+
+  const obj = new CSS2DObject(el);
+  obj.position.set(sp.cx, yAnchor, sp.cz);
+  scene.add(obj);
+
+  labelItems.push({
+    targetId: sp.id,
+    el,
+    obj,
+    priority: sp.priority,
+    overviewLabel: !!sp.overviewLabel,
+    w: sp.name.length * 12 + (floorTag ? 44 : 24),
+    h: 26
+  });
+});
+
+const projVec = new THREE.Vector3();
+const occluders = [];
+scene.updateMatrixWorld(true);
+scene.traverse((o) => {
+  const g = o.isMesh && o.geometry.parameters;
+  if (g && g.width >= 3 && g.depth >= 2.5 && g.height >= 0.25 && o.material.visible && o.material.opacity > 0.5) {
+    occluders.push(o);
+  }
+});
+const occlusionRay = new THREE.Raycaster();
+const occlusionDir = new THREE.Vector3();
+
+function isOccluded(point) {
+  occlusionDir.subVectors(point, camera.position);
+  const dist = occlusionDir.length();
+  occlusionRay.set(camera.position, occlusionDir.normalize());
+  occlusionRay.far = dist - 0.3;
+  return occlusionRay.intersectObjects(occluders, false).length > 0;
+}
+
+const collectionPanel = document.getElementById('collection-panel');
+let panelCollapsed = false;
+
+function updateLabelCollisions() {
+  if (!labelsVisible) return;
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  const camDist = camera.position.distanceTo(controls.target);
+  const isMobile = W < 768;
+  const topSafe = document.querySelector('.hud-top').getBoundingClientRect().bottom + 4;
+  const panelWidth = !panelCollapsed ? collectionPanel.getBoundingClientRect().width + 20 : 14;
+  const rightSafe = W - panelWidth;
+  const bottomSafe = H - (isMobile ? 58 : 72);
+
+  const candidates = [];
+  for (const it of labelItems) {
+    if ((camDist > 76 && !it.overviewLabel) || isOccluded(it.obj.position)) {
+      it.el.classList.add('is-culled');
+      continue;
+    }
+    projVec.copy(it.obj.position).project(camera);
+    if (projVec.z < -1 || projVec.z > 1) {
+      it.el.classList.add('is-culled');
+      continue;
+    }
+    const sx = (projVec.x * 0.5 + 0.5) * W;
+    const sy = (-projVec.y * 0.5 + 0.5) * H;
+    const hw = it.w / 2 + 5;
+    const hh = it.h / 2 + 4;
+    if (sx - hw < 10 || sx + hw > rightSafe || sy - hh < topSafe || sy + hh > bottomSafe) {
+      it.el.classList.add('is-culled');
+      continue;
+    }
+    candidates.push({
+      it,
+      score: it.priority,
+      distToCam: camera.position.distanceTo(it.obj.position),
+      x1: sx - hw, x2: sx + hw, y1: sy - hh, y2: sy + hh
+    });
+  }
+
+  candidates.sort((a, b) => (b.score - a.score) || (a.distToCam - b.distToCam));
+  const accepted = [];
+  const maxVisible = isMobile ? 10 : 22;
+  for (const c of candidates) {
+    if (accepted.length >= maxVisible) {
+      c.it.el.classList.add('is-culled');
+      continue;
+    }
+    let overlaps = false;
+    for (const a of accepted) {
+      if (c.x1 < a.x2 && c.x2 > a.x1 && c.y1 < a.y2 && c.y2 > a.y1) {
+        overlaps = true;
+        break;
+      }
+    }
+    if (overlaps) {
+      c.it.el.classList.add('is-culled');
+    } else {
+      c.it.el.classList.remove('is-culled');
+      accepted.push(c);
+    }
+  }
+}
+
+// ============================================================
+// 12. Right-Side 30-Slot Inventory, LocalStorage & Sound Effects
+// ============================================================
+const STORAGE_KEY = 'ssjhs_christmas_hunt_v1';
+const TOTAL_GIFTS = GIFT_DATA.length; // 30
+const foundIds = new Set();
+const slotElements = new Map();
+
+// 可再抽一次的 5 個禮盒（編號）與獎品清單，可自行修改
+const BONUS_IDS = new Set([4, 10, 16, 22, 28]);
+const BONUS_PRIZES = [
+  { emoji: '🍭', name: '糖果拐杖' },
+  { emoji: '⛄', name: '小雪人' },
+  { emoji: '🔔', name: '幸運鈴鐺' },
+  { emoji: '🍪', name: '薑餅人' },
+  { emoji: '🧦', name: '聖誕襪' },
+  { emoji: '⭐', name: '幸運星星' },
+  { emoji: '🦌', name: '小麋鹿' },
+  { emoji: '🎅', name: '聖誕老公公' }
+];
+const BONUS_KEY = 'ssjhs_christmas_hunt_bonus_v1';
+const bonusResults = new Map(); // giftId -> prize index
+
+const giftGridEl = document.getElementById('gift-grid');
+const progressBadgeEl = document.getElementById('progress-badge');
+const collapsedProgressEl = document.getElementById('collapsed-progress');
+const progressFillEl = document.getElementById('progress-fill');
+const btnCollapsePanel = document.getElementById('btn-collapse-panel');
+const btnExpandPanel = document.getElementById('btn-expand-panel');
+const btnReplayWin = document.getElementById('btn-replay-win');
+
+function buildSlotSvg(theme) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 36 36');
+  svg.setAttribute('class', 'gift-slot-svg');
+  svg.setAttribute('aria-hidden', 'true');
+
+  const body = document.createElementNS(ns, 'rect');
+  body.setAttribute('class', 'svg-box');
+  body.setAttribute('x', '6'); body.setAttribute('y', '15');
+  body.setAttribute('width', '24'); body.setAttribute('height', '16');
+  body.setAttribute('rx', '3');
+  body.setAttribute('fill', theme.cssBox);
+
+  const ribV = document.createElementNS(ns, 'rect');
+  ribV.setAttribute('class', 'svg-rib');
+  ribV.setAttribute('x', '16'); ribV.setAttribute('y', '15');
+  ribV.setAttribute('width', '4'); ribV.setAttribute('height', '16');
+  ribV.setAttribute('fill', theme.cssRibbon);
+
+  const lid = document.createElementNS(ns, 'rect');
+  lid.setAttribute('class', 'svg-box');
+  lid.setAttribute('x', '4'); lid.setAttribute('y', '10');
+  lid.setAttribute('width', '28'); lid.setAttribute('height', '6');
+  lid.setAttribute('rx', '2');
+  lid.setAttribute('fill', theme.cssLid);
+
+  const ribLid = document.createElementNS(ns, 'rect');
+  ribLid.setAttribute('class', 'svg-rib');
+  ribLid.setAttribute('x', '15.5'); ribLid.setAttribute('y', '10');
+  ribLid.setAttribute('width', '5'); ribLid.setAttribute('height', '6');
+  ribLid.setAttribute('fill', theme.cssRibbon);
+
+  const bow = document.createElementNS(ns, 'path');
+  bow.setAttribute('class', 'svg-rib');
+  bow.setAttribute('d', 'M18 10 C13 4 9 7 12 10 Z M18 10 C23 4 27 7 24 10 Z');
+  bow.setAttribute('fill', theme.cssRibbon);
+
+  const knot = document.createElementNS(ns, 'circle');
+  knot.setAttribute('class', 'svg-rib');
+  knot.setAttribute('cx', '18'); knot.setAttribute('cy', '10'); knot.setAttribute('r', '2');
+  knot.setAttribute('fill', theme.cssRibbon);
+  knot.setAttribute('stroke', theme.cssStroke);
+  knot.setAttribute('stroke-width', '0.8');
+
+  svg.append(body, ribV, lid, ribLid, bow, knot);
+  return svg;
+}
+
+GIFT_DATA.forEach((item) => {
+  const theme = GIFT_THEMES[item.theme];
+  const slot = document.createElement('button');
+  slot.type = 'button';
+  slot.id = `gift-slot-${item.code}`;
+  slot.className = 'gift-slot';
+  slot.dataset.giftId = String(item.id);
+  slot.title = `No. ${item.code}｜未找到`;
+  slot.setAttribute('aria-label', `禮盒編號 ${item.code}，尚未找到`);
+
+  const svg = buildSlotSvg(theme);
+  const num = document.createElement('span');
+  num.className = 'gift-slot-num';
+  num.textContent = item.code;
+
+  slot.style.setProperty('--slot-color', theme.cssBox);
+  const prizeEl = document.createElement('span');
+  prizeEl.className = 'gift-slot-prize';
+  prizeEl.setAttribute('aria-hidden', 'true');
+  slot.append(svg, num, prizeEl);
+  slot.addEventListener('click', () => {
+    if (!foundIds.has(item.id)) return;
+    // Focus camera gently toward where this collected gift was located
+    const offset = item.z < -60 ? new THREE.Vector3(0, 34, 42) : new THREE.Vector3(0, 28, 34);
+    const target = new THREE.Vector3(item.x, item.y + 1, item.z);
+    startCameraTween(target.clone().add(offset), target, 650);
+  });
+
+  giftGridEl.appendChild(slot);
+  slotElements.set(item.id, slot);
+});
+
+function saveProgress() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...foundIds].sort((a, b) => a - b)));
+  } catch (_) { /* ignore storage errors */ }
+}
+
+function saveBonus() {
+  try {
+    localStorage.setItem(BONUS_KEY, JSON.stringify([...bonusResults.entries()]));
+  } catch (_) { /* ignore storage errors */ }
+}
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) {
+        arr.forEach((val) => {
+          const id = Number(val);
+          if (Number.isInteger(id) && id >= 1 && id <= TOTAL_GIFTS) foundIds.add(id);
+        });
+      }
+    }
+  } catch (_) { /* ignore storage errors */ }
+  try {
+    const rawB = localStorage.getItem(BONUS_KEY);
+    if (rawB) {
+      const pairs = JSON.parse(rawB);
+      if (Array.isArray(pairs)) {
+        pairs.forEach((pair) => {
+          const id = Number(pair && pair[0]);
+          const pi = Number(pair && pair[1]);
+          if (BONUS_IDS.has(id) && Number.isInteger(pi) && pi >= 0 && pi < BONUS_PRIZES.length) bonusResults.set(id, pi);
+        });
+      }
+    }
+  } catch (_) { /* ignore storage errors */ }
+  // 特別禮盒若還沒抽過獎，讓它重新出現，才有機會再抽
+  BONUS_IDS.forEach((id) => { if (foundIds.has(id) && !bonusResults.has(id)) foundIds.delete(id); });
+}
+
+function syncUIState(justLitId = null) {
+  const count = foundIds.size;
+  const text = `已找到 ${count}/${TOTAL_GIFTS}`;
+  progressBadgeEl.textContent = text;
+  collapsedProgressEl.textContent = text;
+  progressFillEl.style.width = `${(count / TOTAL_GIFTS) * 100}%`;
+  btnReplayWin.hidden = count < TOTAL_GIFTS;
+
+  activeGiftHitMeshes = [];
+  GIFT_DATA.forEach((item) => {
+    const isFound = foundIds.has(item.id);
+    const gObj = giftObjects.get(item.id);
+    gObj.root.visible = !isFound;
+    if (!isFound) activeGiftHitMeshes.push(gObj.hitMesh);
+
+    const slot = slotElements.get(item.id);
+    slot.classList.toggle('is-found', isFound);
+    const prize = isFound && bonusResults.has(item.id) ? BONUS_PRIZES[bonusResults.get(item.id)] : null;
+    slot.classList.toggle('has-prize', !!prize);
+    slot.querySelector('.gift-slot-prize').textContent = prize ? prize.emoji : '';
+    slot.title = isFound ? `No. ${item.code}｜${item.zone}${prize ? `｜抽到：${prize.name}` : ''}（點擊查看位置）` : `No. ${item.code}｜未找到`;
+    slot.setAttribute('aria-label', isFound ? `禮盒編號 ${item.code}，已找到：${item.zone}` : `禮盒編號 ${item.code}，尚未找到`);
+    if (justLitId === item.id) {
+      slot.classList.remove('just-lit');
+      void slot.offsetWidth;
+      slot.classList.add('just-lit');
+    }
+  });
+}
+
+loadProgress();
+syncUIState();
+
+// Panel collapse / expand
+function setPanelCollapsed(collapsed) {
+  panelCollapsed = collapsed;
+  collectionPanel.classList.toggle('collapsed', collapsed);
+  btnExpandPanel.hidden = !collapsed;
+  layoutLabelsDirty = true;
+}
+
+btnCollapsePanel.addEventListener('click', () => setPanelCollapsed(true));
+btnExpandPanel.addEventListener('click', () => setPanelCollapsed(false));
+
+// Sound synthesis (Web Audio API)
+let soundEnabled = true;
+let audioCtx = null;
+const btnToggleSound = document.getElementById('btn-toggle-sound');
+
+function playTone(freq, delay, duration, type = 'triangle', gainVal = 0.14) {
+  if (!soundEnabled) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const start = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(0.001, start);
+    gain.gain.exponentialRampToValueAtTime(gainVal, start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(start);
+    osc.stop(start + duration + 0.02);
+  } catch (_) { /* ignore audio errors */ }
+}
+
+function playGiftChime() {
+  playTone(587.33, 0.00, 0.16);
+  playTone(783.99, 0.09, 0.18);
+  playTone(1046.5, 0.18, 0.34);
+}
+
+function playCelebrationFanfare() {
+  [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
+    playTone(f, idx * 0.11, idx === 6 ? 0.55 : 0.18, 'triangle', 0.15);
+  });
+}
+
+btnToggleSound.addEventListener('click', () => {
+  soundEnabled = !soundEnabled;
+  btnToggleSound.classList.toggle('is-active', soundEnabled);
+  btnToggleSound.setAttribute('aria-pressed', String(soundEnabled));
+  btnToggleSound.textContent = soundEnabled ? '🔊 音效開' : '🔇 靜音';
+});
+
+
+// ---- Background music: soft music-box "Silent Night" (public domain), synthesized ----
+const BGM_KEY = 'ssjhs_christmas_hunt_bgm_v1';
+const BGM_VOLUME = 0.045;   // 很輕；要更小聲就調低這個數字
+const BGM_BPM = 58;
+const NOTE_HZ = { C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0, A4: 440.0, B4: 493.88,
+                  C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, C3: 130.81, F2: 87.31, G2: 98.0 };
+// [bass, [[note, beats], ...]] per bar (3 beats per bar)
+const BGM_BARS = [
+  ['C3', [['G4', 1.5], ['A4', 0.5], ['G4', 1]]],
+  ['C3', [['E4', 3]]],
+  ['C3', [['G4', 1.5], ['A4', 0.5], ['G4', 1]]],
+  ['C3', [['E4', 3]]],
+  ['G2', [['D5', 2], ['D5', 1]]],
+  ['G2', [['B4', 3]]],
+  ['C3', [['C5', 2], ['C5', 1]]],
+  ['C3', [['G4', 3]]],
+  ['F2', [['A4', 2], ['A4', 1]]],
+  ['F2', [['C5', 1.5], ['B4', 0.5], ['A4', 1]]],
+  ['C3', [['G4', 1.5], ['A4', 0.5], ['G4', 1]]],
+  ['C3', [['E4', 3]]],
+  ['F2', [['A4', 2], ['A4', 1]]],
+  ['F2', [['C5', 1.5], ['B4', 0.5], ['A4', 1]]],
+  ['C3', [['G4', 1.5], ['A4', 0.5], ['G4', 1]]],
+  ['C3', [['E4', 3]]],
+  ['G2', [['D5', 2], ['D5', 1]]],
+  ['G2', [['F5', 1.5], ['D5', 0.5], ['B4', 1]]],
+  ['C3', [['C5', 3]]],
+  ['C3', [['E5', 3]]],
+  ['C3', [['C5', 1], ['G4', 1], ['E4', 1]]],
+  ['G2', [['G4', 1.5], ['F4', 0.5], ['D4', 1]]],
+  ['C3', [['C4', 3]]]
+];
+const BGM_EVENTS = [];
+let bgmLoopBeats = 0;
+BGM_BARS.forEach(([bass, notes]) => {
+  BGM_EVENTS.push({ beat: bgmLoopBeats, f: NOTE_HZ[bass], dur: 2.6, bass: true });
+  let b = bgmLoopBeats;
+  notes.forEach(([n, d]) => { BGM_EVENTS.push({ beat: b, f: NOTE_HZ[n], dur: Math.max(d, 1.2), bass: false }); b += d; });
+  bgmLoopBeats += 3;
+});
+bgmLoopBeats += 4; // 結尾留白後再重複
+const BGM_BEAT_SEC = 60 / BGM_BPM;
+
+let bgmWanted = true;
+try { if (localStorage.getItem(BGM_KEY) === 'off') bgmWanted = false; } catch (_) {}
+let bgmPlaying = false;
+let bgmGain = null;
+let bgmTimer = null;
+let bgmLoopStart = 0;
+let bgmIdx = 0;
+const btnToggleMusic = document.getElementById('btn-toggle-music');
+
+function bgmPlayNote(ev, when) {
+  const dur = ev.dur * BGM_BEAT_SEC;
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(ev.bass ? 0.5 : 1, when + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  g.connect(bgmGain);
+  const o1 = audioCtx.createOscillator();
+  o1.type = 'sine';
+  o1.frequency.setValueAtTime(ev.f, when);
+  o1.connect(g);
+  o1.start(when); o1.stop(when + dur + 0.05);
+  if (!ev.bass) { // 音樂盒的清脆泛音
+    const o2 = audioCtx.createOscillator();
+    const g2 = audioCtx.createGain();
+    o2.type = 'sine';
+    o2.frequency.setValueAtTime(ev.f * 4, when);
+    g2.gain.setValueAtTime(0.0001, when);
+    g2.gain.exponentialRampToValueAtTime(0.16, when + 0.008);
+    g2.gain.exponentialRampToValueAtTime(0.0001, when + Math.min(dur, 0.9));
+    o2.connect(g2); g2.connect(bgmGain);
+    o2.start(when); o2.stop(when + Math.min(dur, 0.9) + 0.05);
+  }
+}
+
+function bgmTick() {
+  if (!bgmPlaying || !audioCtx) return;
+  const horizon = audioCtx.currentTime + 1.4;
+  while (true) {
+    const ev = BGM_EVENTS[bgmIdx];
+    const when = bgmLoopStart + ev.beat * BGM_BEAT_SEC;
+    if (when > horizon) break;
+    if (when >= audioCtx.currentTime - 0.05) bgmPlayNote(ev, Math.max(when, audioCtx.currentTime));
+    bgmIdx++;
+    if (bgmIdx >= BGM_EVENTS.length) {
+      bgmIdx = 0;
+      bgmLoopStart += bgmLoopBeats * BGM_BEAT_SEC;
+    }
+  }
+}
+
+function startBgm() {
+  if (bgmPlaying) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    bgmGain = audioCtx.createGain();
+    bgmGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+    bgmGain.gain.linearRampToValueAtTime(BGM_VOLUME, audioCtx.currentTime + 1.2);
+    bgmGain.connect(audioCtx.destination);
+    bgmPlaying = true;
+    bgmIdx = 0;
+    bgmLoopStart = audioCtx.currentTime + 0.4;
+    bgmTick();
+    bgmTimer = setInterval(bgmTick, 300);
+  } catch (_) { bgmPlaying = false; }
+}
+
+function stopBgm() {
+  if (!bgmPlaying) return;
+  bgmPlaying = false;
+  clearInterval(bgmTimer);
+  bgmTimer = null;
+  const old = bgmGain;
+  bgmGain = null;
+  try {
+    old.gain.cancelScheduledValues(audioCtx.currentTime);
+    old.gain.setValueAtTime(old.gain.value, audioCtx.currentTime);
+    old.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + 0.25);
+    setTimeout(() => { try { old.disconnect(); } catch (_) {} }, 400);
+  } catch (_) {}
+}
+
+function syncMusicBtn() {
+  btnToggleMusic.classList.toggle('is-active', bgmWanted);
+  btnToggleMusic.setAttribute('aria-pressed', String(bgmWanted));
+  btnToggleMusic.textContent = bgmWanted ? '🎵 音樂開' : '🔇 音樂關';
+}
+syncMusicBtn();
+
+btnToggleMusic.addEventListener('click', () => {
+  bgmWanted = !bgmWanted;
+  try { localStorage.setItem(BGM_KEY, bgmWanted ? 'on' : 'off'); } catch (_) {}
+  syncMusicBtn();
+  if (bgmWanted) startBgm(); else stopBgm();
+});
+
+// 瀏覽器規定要先有一次點擊／按鍵才能出聲：第一次互動時自動開始
+function bgmFirstGesture(e) {
+  if (e.target && e.target.closest && e.target.closest('#btn-toggle-music')) return;
+  window.removeEventListener('pointerdown', bgmFirstGesture, true);
+  window.removeEventListener('keydown', bgmFirstGesture, true);
+  if (bgmWanted) startBgm();
+}
+window.addEventListener('pointerdown', bgmFirstGesture, true);
+window.addEventListener('keydown', bgmFirstGesture, true);
+
+// 切到別的分頁時暫停，回來再繼續
+document.addEventListener('visibilitychange', () => {
+  if (!audioCtx) return;
+  if (document.hidden) { audioCtx.suspend(); }
+  else if (bgmPlaying || soundEnabled) { audioCtx.resume(); }
+});
+
+// ============================================================
+// 13. 5-Phase Gift Click Animation & 30/30 Grand Celebration
+// ============================================================
+const heroStage = document.getElementById('hero-gift-stage');
+const heroMover = document.getElementById('hero-gift-mover');
+const heroNoText = document.getElementById('hero-no-text');
+const heroZoneText = document.getElementById('hero-zone-text');
+const heroSvgBody = document.getElementById('hero-svg-body');
+const heroSvgLid = document.getElementById('hero-svg-lid');
+const heroSvgRibbonV = document.getElementById('hero-svg-ribbon-v');
+const heroSvgRibbonLid = document.getElementById('hero-svg-ribbon-lid');
+const heroSvgBowL = document.getElementById('hero-svg-bow-l');
+const heroSvgBowR = document.getElementById('hero-svg-bow-r');
+const heroSvgKnot = document.getElementById('hero-svg-knot');
+
+let activeAnim = null;
+const heroBonusEl = document.getElementById('hero-bonus');
+const heroBonusBtn = document.getElementById('btn-bonus-draw');
+const heroBonusResult = document.getElementById('hero-bonus-result');
+
+function hideBonusUI() {
+  heroBonusEl.classList.remove('show');
+  heroBonusBtn.hidden = true;
+  heroBonusBtn.onclick = null;
+  heroBonusResult.textContent = '';
+  heroStage.classList.remove('awaiting-draw');
+}
+
+function drawBonusPrize(id) {
+  const idx = Math.floor(Math.random() * BONUS_PRIZES.length);
+  bonusResults.set(id, idx);
+  saveBonus();
+  return BONUS_PRIZES[idx];
+}
+
+function playBonusChime() {
+  [783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => playTone(f, i * 0.09, i === 3 ? 0.4 : 0.16));
+}
+
+function beginBonusDraw(animRecord, done) {
+  const id = animRecord.item.id;
+  heroStage.classList.add('awaiting-draw');
+  heroBonusEl.classList.add('show');
+  heroBonusResult.textContent = '這個禮盒有驚喜！';
+  heroBonusBtn.hidden = false;
+  heroBonusBtn.onclick = () => {
+    heroBonusBtn.hidden = true;
+    heroBonusBtn.onclick = null;
+    const frames = 14;
+    for (let i = 0; i < frames; i++) {
+      animRecord.timers.push(setTimeout(() => {
+        if (activeAnim !== animRecord) return;
+        const p = BONUS_PRIZES[Math.floor(Math.random() * BONUS_PRIZES.length)];
+        heroBonusResult.textContent = p.emoji;
+        playTone(520 + i * 36, 0, 0.05, 'sine', 0.06);
+      }, i * 85));
+    }
+    animRecord.timers.push(setTimeout(() => {
+      if (activeAnim !== animRecord) return;
+      const prize = drawBonusPrize(id);
+      heroBonusResult.textContent = `${prize.emoji} 抽到「${prize.name}」！`;
+      playBonusChime();
+    }, frames * 85 + 60));
+    animRecord.timers.push(setTimeout(() => {
+      if (activeAnim !== animRecord) return;
+      done();
+    }, frames * 85 + 1700));
+  };
+}
+
+function setHeroTheme(item) {
+  const theme = GIFT_THEMES[item.theme];
+  heroNoText.textContent = `No. ${item.code}`;
+  heroZoneText.textContent = item.zone;
+  heroSvgBody.setAttribute('fill', theme.cssBox);
+  heroSvgBody.setAttribute('stroke', theme.cssStroke);
+  heroSvgLid.setAttribute('fill', theme.cssLid);
+  heroSvgLid.setAttribute('stroke', theme.cssStroke);
+  heroSvgRibbonV.setAttribute('fill', theme.cssRibbon);
+  heroSvgRibbonLid.setAttribute('fill', theme.cssRibbon);
+  heroSvgBowL.setAttribute('fill', theme.cssRibbon);
+  heroSvgBowR.setAttribute('fill', theme.cssRibbon);
+  heroSvgKnot.setAttribute('fill', theme.cssRibbon);
+}
+
+function finalizeActiveAnimation() {
+  if (!activeAnim) return;
+  const finishedItem = activeAnim.item;
+  activeAnim.timers.forEach((t) => clearTimeout(t));
+  if (activeAnim.waapiAnim) {
+    try { activeAnim.waapiAnim.cancel(); } catch (_) {}
+  }
+  activeAnim = null;
+  if (BONUS_IDS.has(finishedItem.id) && !bonusResults.has(finishedItem.id)) drawBonusPrize(finishedItem.id);
+  hideBonusUI();
+  heroStage.classList.remove('active', 'is-centered', 'is-open');
+  syncUIState(finishedItem.id);
+  if (foundIds.size === TOTAL_GIFTS) {
+    showCelebration();
+  }
+}
+
+function getSlotScreenTarget(item) {
+  const targetEl = panelCollapsed ? btnExpandPanel : slotElements.get(item.id);
+  const r = targetEl.getBoundingClientRect();
+  return {
+    x: r.left + r.width / 2,
+    y: r.top + r.height / 2
+  };
+}
+
+function projectWorldToScreen(x, y, z) {
+  projVec.set(x, y, z).project(camera);
+  return {
+    x: (projVec.x * 0.5 + 0.5) * window.innerWidth,
+    y: (-projVec.y * 0.5 + 0.5) * window.innerHeight
+  };
+}
+
+function collectGift(item) {
+  if (foundIds.has(item.id)) return;
+  if (activeAnim) finalizeActiveAnimation();
+
+  // Step 5: Immediately mark collected, persist, and remove from campus so it can't be double-counted
+  foundIds.add(item.id);
+  saveProgress();
+  const gObj = giftObjects.get(item.id);
+  gObj.root.visible = false;
+  activeGiftHitMeshes = activeGiftHitMeshes.filter((m) => m.userData.giftId !== item.id);
+  spawnCampusBurst(item.x, item.y, item.z);
+
+  setHeroTheme(item);
+  const startPos = projectWorldToScreen(item.x, item.y + 1.1, item.z);
+  const centerX = window.innerWidth / 2;
+  const centerY = window.innerHeight * 0.48;
+
+  heroStage.classList.remove('is-centered', 'is-open');
+  heroStage.classList.add('active');
+  heroMover.style.transform = `translate3d(${startPos.x}px, ${startPos.y}px, 0) scale(0.22)`;
+
+  const animRecord = { item, timers: [], waapiAnim: null };
+  activeAnim = animRecord;
+
+  // Phase 1: Fly to center & enlarge
+  const flyIn = heroMover.animate(
+    [
+      { transform: `translate3d(${startPos.x}px, ${startPos.y}px, 0) scale(0.22)` },
+      { transform: `translate3d(${centerX}px, ${centerY}px, 0) scale(1)` }
+    ],
+    { duration: 420, easing: 'cubic-bezier(0.22, 1.16, 0.36, 1)', fill: 'forwards' }
+  );
+  animRecord.waapiAnim = flyIn;
+
+  // Phase 2: Lid opens + Starlight + No. XX
+  animRecord.timers.push(setTimeout(() => {
+    if (activeAnim !== animRecord) return;
+    heroStage.classList.add('is-centered', 'is-open');
+    playGiftChime();
+  }, 410));
+
+  // Phase 3: Shrink & fly to right-side inventory slot
+  const startFlyOut = () => {
+    if (activeAnim !== animRecord) return;
+    heroStage.classList.remove('is-centered', 'is-open', 'awaiting-draw');
+    const dest = getSlotScreenTarget(item);
+    const flyOut = heroMover.animate(
+      [
+        { transform: `translate3d(${centerX}px, ${centerY}px, 0) scale(1)` },
+        { transform: `translate3d(${dest.x}px, ${dest.y}px, 0) scale(0.16)` }
+      ],
+      { duration: 460, easing: 'cubic-bezier(0.42, 0, 0.2, 1)', fill: 'forwards' }
+    );
+    animRecord.waapiAnim = flyOut;
+    // Phase 4: Light up slot & check 30/30 completion
+    animRecord.timers.push(setTimeout(() => {
+      if (activeAnim !== animRecord) return;
+      finalizeActiveAnimation();
+    }, 480));
+  };
+
+  animRecord.timers.push(setTimeout(() => {
+    if (activeAnim !== animRecord) return;
+    if (BONUS_IDS.has(item.id) && !bonusResults.has(item.id)) {
+      beginBonusDraw(animRecord, startFlyOut);
+    } else {
+      startFlyOut();
+    }
+  }, 1360));
+}
+
+// Grand 30/30 Completion Celebration
+const celebrationOverlay = document.getElementById('celebration-overlay');
+const confettiCanvas = document.getElementById('confetti-canvas');
+const confettiCtx = confettiCanvas.getContext('2d');
+let confettiAnimId = null;
+
+function stopConfetti() {
+  if (confettiAnimId) {
+    cancelAnimationFrame(confettiAnimId);
+    confettiAnimId = null;
+  }
+  confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+}
+
+function startConfetti() {
+  stopConfetti();
+  const W = confettiCanvas.width = window.innerWidth;
+  const H = confettiCanvas.height = window.innerHeight;
+  const colors = ['#ef4444', '#f59e0b', '#fde047', '#22c55e', '#38bdf8', '#ffffff'];
+  const pieces = Array.from({ length: 90 }, () => ({
+    x: Math.random() * W,
+    y: -20 - Math.random() * H * 0.45,
+    w: 7 + Math.random() * 6,
+    h: 5 + Math.random() * 6,
+    vx: (Math.random() - 0.5) * 2.2,
+    vy: 2.5 + Math.random() * 3.0,
+    rot: Math.random() * Math.PI * 2,
+    vRot: (Math.random() - 0.5) * 0.16,
+    color: colors[Math.floor(Math.random() * colors.length)]
+  }));
+
+  const startTime = performance.now();
+  function tick(now) {
+    const elapsed = now - startTime;
+    confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    pieces.forEach((p) => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vRot;
+      if (p.y > confettiCanvas.height + 20 && elapsed < 5200) {
+        p.y = -15;
+        p.x = Math.random() * confettiCanvas.width;
+      }
+      confettiCtx.save();
+      confettiCtx.translate(p.x, p.y);
+      confettiCtx.rotate(p.rot);
+      confettiCtx.fillStyle = p.color;
+      confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      confettiCtx.restore();
+    });
+    if (elapsed < 6500 && !celebrationOverlay.hidden) {
+      confettiAnimId = requestAnimationFrame(tick);
+    } else {
+      stopConfetti();
+    }
+  }
+  confettiAnimId = requestAnimationFrame(tick);
+}
+
+function showCelebration() {
+  celebrationOverlay.hidden = false;
+  playCelebrationFanfare();
+  startConfetti();
+}
+
+function closeCelebration() {
+  celebrationOverlay.hidden = true;
+  stopConfetti();
+}
+
+function resetHuntProgress() {
+  if (activeAnim) {
+    activeAnim.timers.forEach((t) => clearTimeout(t));
+    if (activeAnim.waapiAnim) {
+      try { activeAnim.waapiAnim.cancel(); } catch (_) {}
+    }
+    activeAnim = null;
+    hideBonusUI();
+    heroStage.classList.remove('active', 'is-centered', 'is-open');
+  }
+  foundIds.clear();
+  bonusResults.clear();
+  saveProgress();
+  saveBonus();
+  syncUIState();
+  closeCelebration();
+}
+
+document.getElementById('btn-keep-exploring').addEventListener('click', closeCelebration);
+document.getElementById('btn-win-restart').addEventListener('click', resetHuntProgress);
+btnReplayWin.addEventListener('click', showCelebration);
+
+// Reset confirmation modal
+const resetModal = document.getElementById('reset-modal');
+document.getElementById('btn-reset-hunt').addEventListener('click', () => {
+  resetModal.hidden = false;
+});
+document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+  resetModal.hidden = true;
+});
+document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+  resetModal.hidden = true;
+  resetHuntProgress();
+});
+
+// ============================================================
+// 14. Camera Tween, Raycasting (Click vs Drag) & HUD Controls
+// ============================================================
+let tweenState = null;
+function startCameraTween(toCamPos, toTarget, duration = 650) {
+  tweenState = {
+    fromPos: camera.position.clone(),
+    toPos: toCamPos.clone(),
+    fromTarget: controls.target.clone(),
+    toTarget: toTarget.clone(),
+    start: performance.now(),
+    duration
+  };
+}
+
+controls.addEventListener('start', () => {
+  tweenState = null;
+});
+
+document.getElementById('btn-reset').addEventListener('click', () => {
+  startCameraTween(getHomeCamPos(), INITIAL_TARGET, 700);
+});
+
+const btnToggleLabels = document.getElementById('btn-toggle-labels');
+btnToggleLabels.addEventListener('click', () => {
+  labelsVisible = !labelsVisible;
+  labelContainer.style.display = labelsVisible ? 'block' : 'none';
+  btnToggleLabels.classList.toggle('is-active', labelsVisible);
+  btnToggleLabels.setAttribute('aria-pressed', String(labelsVisible));
+  btnToggleLabels.textContent = labelsVisible ? '🏷️ 隱藏地點標籤' : '🏷️ 顯示地點標籤';
+  layoutLabelsDirty = true;
+  if (labelsVisible) updateLabelCollisions();
+});
+
+const raycaster = new THREE.Raycaster();
+const pointerDownPos = { x: 0, y: 0, type: 'mouse' };
+const ndc = new THREE.Vector2();
+let hoveredGiftId = null;
+
+function getRaycastGift(clientX, clientY) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(ndc, camera);
+  const hits = raycaster.intersectObjects(activeGiftHitMeshes, false);
+  return hits.length > 0 ? hits[0].object.userData.giftId : null;
+}
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  pointerDownPos.x = e.clientX;
+  pointerDownPos.y = e.clientY;
+  pointerDownPos.type = e.pointerType || 'mouse';
+});
+
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'touch') return;
+  const hitId = getRaycastGift(e.clientX, e.clientY);
+  hoveredGiftId = hitId;
+  renderer.domElement.style.cursor = hitId ? 'pointer' : 'grab';
+});
+
+renderer.domElement.addEventListener('pointerup', (e) => {
+  const threshold = (pointerDownPos.type === 'touch' || e.pointerType === 'touch') ? 10 : 6;
+  const distMoved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+  if (distMoved > threshold) return;
+
+  const hitId = getRaycastGift(e.clientX, e.clientY);
+  if (hitId) {
+    const item = GIFT_DATA.find((g) => g.id === hitId);
+    if (item) collectGift(item);
+  }
+});
+
+// ============================================================
+// 15. Resize & High-FPS Animation Loop
+// ============================================================
+const hudTopEl = document.querySelector('.hud-top');
+function syncPanelTop() {
+  if (!hudTopEl) return;
+  const top = Math.max(58, Math.ceil(hudTopEl.getBoundingClientRect().bottom + 8));
+  document.documentElement.style.setProperty('--panel-top', `${top}px`);
+}
+syncPanelTop();
+
+let layoutLabelsDirty = false;
+window.addEventListener('resize', () => {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  labelRenderer.setSize(w, h);
+  syncPanelTop();
+  layoutLabelsDirty = true;
+});
+
+const prevCamPos = new THREE.Vector3();
+const prevTargetPos = new THREE.Vector3();
+let frameCount = 0;
+let lastNow = performance.now();
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+  lastNow = now;
+
+  if (tweenState) {
+    const t = Math.min(1, (now - tweenState.start) / tweenState.duration);
+    const ease = 1 - Math.pow(1 - t, 3);
+    camera.position.lerpVectors(tweenState.fromPos, tweenState.toPos, ease);
+    controls.target.lerpVectors(tweenState.fromTarget, tweenState.toTarget, ease);
+    if (t >= 1) tweenState = null;
+  }
+
+  controls.update();
+
+  // Keep camera target inside campus bounds (expanded slightly so track/west courts are reachable)
+  controls.target.x = Math.max(-80, Math.min(80, controls.target.x));
+  controls.target.y = Math.max(0, Math.min(14, controls.target.y));
+  controls.target.z = Math.max(-102, Math.min(58, controls.target.z));
+
+  // Gentle inflatable breeze sway on Climbing Santa balloon
+  santaPivot.rotation.z = Math.sin(now * 0.0016) * 0.022;
+  const breath = 1 + Math.sin(now * 0.0024) * 0.012;
+  santaPivot.scale.set(breath, 1, breath);
+
+  // Gentle idle float & hover scale on uncollected gifts
+  giftObjects.forEach((gObj) => {
+    if (!gObj.root.visible) return;
+    const id = gObj.item.id;
+    gObj.animGroup.position.y = 0.06 + Math.sin(now * 0.0024 + id * 0.7) * 0.11;
+    gObj.animGroup.rotation.y = gObj.baseRot + Math.sin(now * 0.0013 + id) * 0.12;
+    const targetScale = hoveredGiftId === id ? 1.12 : 1.0;
+    const cur = gObj.animGroup.scale.x;
+    if (Math.abs(cur - targetScale) > 0.002) {
+      const next = cur + (targetScale - cur) * 0.22;
+      gObj.animGroup.scale.setScalar(next);
+    }
+  });
+
+  // Update falling snow
+  const posAttr = snowGeo.attributes.position;
+  for (let i = 0; i < SNOW_COUNT; i++) {
+    let x = posAttr.getX(i) + Math.sin(now * 0.0008 + snowPhases[i]) * dt * 0.7;
+    let y = posAttr.getY(i) - snowSpeeds[i] * dt;
+    if (y < 0.4) {
+      y = 66 + Math.random() * 4;
+      x = (Math.random() - 0.5) * 190;
+    }
+    posAttr.setXY(i, x, y);
+  }
+  posAttr.needsUpdate = true;
+
+  // Update lightweight pickup burst particles
+  for (let i = burstPool.length - 1; i >= 0; i--) {
+    const b = burstPool[i];
+    b.age += dt;
+    if (b.age >= b.life) {
+      scene.remove(b.mesh);
+      b.mesh.material.dispose();
+      burstPool.splice(i, 1);
+      continue;
+    }
+    b.mesh.position.x += b.vx * dt;
+    b.mesh.position.y += b.vy * dt;
+    b.mesh.position.z += b.vz * dt;
+    b.vy -= 9.5 * dt;
+    b.mesh.material.opacity = 1 - b.age / b.life;
+  }
+
+  renderer.render(scene, camera);
+
+  if (labelsVisible) {
+    labelRenderer.render(scene, camera);
+    const camChanged =
+      prevCamPos.distanceToSquared(camera.position) > 0.002 ||
+      prevTargetPos.distanceToSquared(controls.target) > 0.002;
+    if (camChanged) {
+      prevCamPos.copy(camera.position);
+      prevTargetPos.copy(controls.target);
+      layoutLabelsDirty = true;
+    }
+    frameCount++;
+    if (layoutLabelsDirty && frameCount % 2 === 0) {
+      updateLabelCollisions();
+      layoutLabelsDirty = false;
+    }
+  }
+}
+requestAnimationFrame(animate);
+
+// ============================================================
+// 16. Automated Self-Check Verification Hook
+// ============================================================
+window.__verifyChristmasHunt = function () {
+  const halfSize = 0.88;
+  const obstacleRects = [];
+
+  // All indoor buildings & guard house
+  SPACES.forEach((s) => {
+    const isOutdoor = s.category === 'outdoor' && s.id !== 'guard-house';
+    if (!isOutdoor || s.id === 'auditorium') {
+      obstacleRects.push({ name: s.id, x1: s.x1, x2: s.x2, z1: s.z1, z2: s.z2 });
+    }
+  });
+  // Plinths, roofs, carports, solar court, pool water, aquaponics tank, recycling/power rooms
+  plinthRects.forEach(([x1, x2, z1, z2], idx) => obstacleRects.push({ name: `plinth-${idx}`, x1, x2, z1, z2 }));
+  [
+    { name: 'carport-east-front', x1: 42, x2: 73, z1: 50.5, z2: 54.5 },
+    { name: 'carport-auditorium-e', x1: 77.5, x2: 82.0, z1: 35.0, z2: 49.0 },
+    { name: 'carport-west-mid', x1: -69, x2: -57, z1: -9.5, z2: -4.8 },
+    { name: 'carport-east-mid', x1: 42.5, x2: 48.5, z1: -16, z2: -5 },
+    { name: 'solar-court', x1: -67.5, x2: -51.5, z1: -41.8, z2: -10.5 },
+    { name: 'pool-water', x1: -81.0, x2: -59.0, z1: -2.0, z2: 54.0 },
+    { name: 'aquaponics', x1: 40.1, x2: 44.9, z1: 11.4, z2: 16.6 },
+    { name: 'recycling', x1: -83.0, x2: -74.5, z1: -10.5, z2: -4.5 },
+    { name: 'power-room', x1: 40.5, x2: 46.5, z1: -3.0, z2: 4.0 },
+    { name: 'platform', x1: -9.5, x2: 6.5, z1: -67.8, z2: -62.5 },
+    { name: 'pergola', x1: -44.0, x2: -19.0, z1: -49.0, z2: -44.5 }
+  ].forEach((r) => obstacleRects.push(r));
+
+  const overlaps = [];
+  GIFT_DATA.forEach((g) => {
+    const gx1 = g.x - halfSize, gx2 = g.x + halfSize;
+    const gz1 = g.z - halfSize, gz2 = g.z + halfSize;
+    obstacleRects.forEach((o) => {
+      if (gx1 < o.x2 && gx2 > o.x1 && gz1 < o.z2 && gz2 > o.z1) {
+        overlaps.push({ gift: g.code, obstacle: o.name });
+      }
+    });
+    treeCoords.forEach(([tx, tz], idx) => {
+      if (Math.hypot(g.x - tx, g.z - tz) < 2.2) {
+        overlaps.push({ gift: g.code, obstacle: `tree-${idx}` });
+      }
+    });
+  });
+
+  let minPairwiseDist = Infinity;
+  for (let i = 0; i < GIFT_DATA.length; i++) {
+    for (let j = i + 1; j < GIFT_DATA.length; j++) {
+      const d = Math.hypot(GIFT_DATA[i].x - GIFT_DATA[j].x, GIFT_DATA[i].z - GIFT_DATA[j].z);
+      if (d < minPairwiseDist) minPairwiseDist = d;
+    }
+  }
+
+  const codes = new Set(GIFT_DATA.map((g) => g.code));
+  const panelRect = collectionPanel.getBoundingClientRect();
+  const gridOverflow = giftGridEl.scrollHeight > giftGridEl.clientHeight + 2;
+
+  return {
+    totalGifts: GIFT_DATA.length,
+    uniqueCodes: codes.size,
+    foundCount: foundIds.size,
+    unfoundCount: GIFT_DATA.length - foundIds.size,
+    buildingOverlaps: overlaps,
+    buildingOverlapCount: overlaps.length,
+    minPairwiseDist: Number(minPairwiseDist.toFixed(2)),
+    labelsHiddenByDefault: !labelsVisible && labelContainer.style.display === 'none',
+    panelExpanded: !panelCollapsed,
+    panelRect: { width: Math.round(panelRect.width), height: Math.round(panelRect.height) },
+    gridOverflow
+  };
+};
+</script>
+</body>
+</html>

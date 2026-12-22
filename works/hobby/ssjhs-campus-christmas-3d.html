@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="description" content="臺南市立新市國民中學 3D 聖誕節校園尋寶互動網頁 — 保留完整 3D 校園配置，搭配冬季聖誕老人攀牆氣球、飄雪造景與 30 個校園禮盒尋寶收藏遊戲。">
+<meta name="description" content="臺南市立新市國民中學 3D 聖誕節校園尋寶互動網頁 — 保留完整 3D 校園配置，搭配冬季聖誕老人攀牆氣球、飄雪造景與 40 個校園禮盒尋寶收藏遊戲。">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23d62828'/><rect x='6' y='12' width='20' height='15' rx='2.5' fill='%23ffd166'/><rect x='4' y='9' width='24' height='5' rx='1.5' fill='%23ffe066'/><rect x='14' y='9' width='4' height='18' fill='%23d62828'/><circle cx='13' cy='7' r='2.8' fill='none' stroke='%23ffd166' stroke-width='2'/><circle cx='19' cy='7' r='2.8' fill='none' stroke='%23ffd166' stroke-width='2'/></svg>">
 <title>臺南市立新市國民中學｜聖誕節 3D 校園尋寶</title>
 <style>
@@ -192,7 +192,7 @@
     font-weight: 900;
   }
 
-  /* ===== Right-Side 30-Slot Game Inventory Panel ===== */
+  /* ===== Right-Side 40-Slot Game Inventory Panel ===== */
   .collection-panel {
     position: fixed;
     top: var(--panel-top, 74px);
@@ -365,16 +365,6 @@
     border-radius: 9px 9px 0 0;
     background: var(--slot-color, #e63946);
   }
-  .gift-slot-prize {
-    display: none;
-    position: absolute;
-    left: 2px;
-    bottom: 1px;
-    font-size: 11px;
-    line-height: 1;
-  }
-  .gift-slot.has-prize .gift-slot-prize { display: block; }
-
   .gift-slot.is-found:hover {
     transform: translateY(-2px);
   }
@@ -679,52 +669,28 @@
     background: rgba(251, 191, 36, 0.28);
   }
 
-  /* ===== Bonus draw (再抽一次) ===== */
-  .hero-gift-stage.awaiting-draw { pointer-events: auto; }
-  .hero-bonus {
-    position: absolute;
-    left: 50%;
-    bottom: -70px;
-    transform: translateX(-50%);
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    width: 280px;
-    text-align: center;
-    pointer-events: auto;
-  }
-  .hero-bonus.show { display: flex; }
-  .hero-bonus-btn {
-    border: 0;
+  /* ===== 再抽一次 tag on the gift card ===== */
+  .hero-bonus-tag {
+    display: block;
+    margin: 8px auto 0;
+    width: fit-content;
+    padding: 4px 18px;
     border-radius: 99px;
-    padding: 11px 26px;
-    font: inherit;
-    font-size: 18px;
-    font-weight: 900;
+    background: linear-gradient(135deg, #ef4444, #b91c1c);
     color: #fff;
-    cursor: pointer;
-    background: linear-gradient(135deg, #f59e0b, #dc2626);
-    box-shadow: 0 4px 0 #9a3412, 0 10px 22px rgba(15, 23, 42, 0.35);
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    box-shadow: 0 3px 0 #7f1d1d;
     animation: bonusPulse 1s ease-in-out infinite;
   }
-  .hero-bonus-btn[hidden] { display: none; }
+  .hero-bonus-tag[hidden] { display: none; }
   @keyframes bonusPulse {
     0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.07); }
-  }
-  .hero-bonus-result {
-    min-height: 26px;
-    padding: 4px 16px;
-    border-radius: 99px;
-    background: rgba(255, 255, 255, 0.94);
-    color: #991b1b;
-    font-size: 17px;
-    font-weight: 900;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+    50% { transform: scale(1.08); }
   }
 
-  /* ===== Modals (Reset Confirm & 30/30 Grand Celebration) ===== */
+  /* ===== Modals (Reset Confirm & 40/40 Grand Celebration) ===== */
   .modal-overlay {
     position: fixed;
     inset: 0;
@@ -966,7 +932,7 @@
     <div class="brand-text">
       <h1>新市國中｜聖誕節 3D 校園尋寶</h1>
       <div class="brand-sub">
-        <span>點擊校園 30 個聖誕禮盒收集圖鑑</span>
+        <span>點擊校園 40 個聖誕禮盒收集圖鑑</span>
         <span class="brand-tag">🎅 攀牆聖誕老人登場</span>
       </div>
     </div>
@@ -976,11 +942,11 @@
 <!-- Collapsed Right Progress Pill -->
 <button id="btn-expand-panel" class="expand-pill" type="button" hidden aria-label="展開右側禮盒收藏欄">
   <span>🎁 收藏</span>
-  <span class="expand-pill-count" id="collapsed-progress">已找到 0/30</span>
+  <span class="expand-pill-count" id="collapsed-progress">已找到 0/40</span>
   <span>◂ 展開</span>
 </button>
 
-<!-- Right-Side 30-Slot Gift Collection Panel -->
+<!-- Right-Side 40-Slot Gift Collection Panel -->
 <aside class="collection-panel" id="collection-panel" aria-label="聖誕禮盒收藏區">
   <div class="panel-header">
     <div class="panel-title-row">
@@ -988,8 +954,8 @@
       <button id="btn-collapse-panel" class="collapse-btn" type="button" aria-label="收折禮盒收藏區">收折 ▸</button>
     </div>
     <div class="progress-row">
-      <div class="progress-badge" id="progress-badge">已找到 0/30</div>
-      <div class="progress-sub">編號 01–30</div>
+      <div class="progress-badge" id="progress-badge">已找到 0/40</div>
+      <div class="progress-sub">編號 01–40</div>
     </div>
     <div class="progress-track" aria-hidden="true">
       <div class="progress-fill" id="progress-fill"></div>
@@ -1014,7 +980,7 @@
   </div>
 </div>
 
-<div class="hint-pill">單指／左鍵旋轉 · 雙指／滾輪縮放 · 點擊校園裡的聖誕禮盒收集編號 01–30</div>
+<div class="hint-pill">單指／左鍵旋轉 · 雙指／滾輪縮放 · 點擊校園裡的聖誕禮盒收集編號 01–40</div>
 
 <!-- Center Screen Gift Reveal Animation Overlay -->
 <div class="hero-gift-stage" id="hero-gift-stage" aria-hidden="true">
@@ -1060,10 +1026,7 @@
     <div class="hero-number-badge">
       <div class="hero-no-text" id="hero-no-text">No. 01</div>
       <div class="hero-zone-text" id="hero-zone-text">民族路校門迎賓大道</div>
-    </div>
-    <div class="hero-bonus" id="hero-bonus">
-      <button class="hero-bonus-btn" id="btn-bonus-draw" type="button" hidden>🎲 再抽一次！</button>
-      <div class="hero-bonus-result" id="hero-bonus-result"></div>
+      <div class="hero-bonus-tag" id="hero-bonus-tag" hidden>🎁 再抽一次！</div>
     </div>
   </div>
 </div>
@@ -1073,7 +1036,7 @@
   <div class="modal-card">
     <div class="modal-emoji">🎁</div>
     <h2 id="reset-modal-title">要重新開始尋寶嗎？</h2>
-    <p>確定後會清除目前的收藏進度，讓校園裡的 30 個聖誕禮盒全部重新出現。</p>
+    <p>確定後會清除目前的收藏進度，讓校園裡的 40 個聖誕禮盒全部重新出現。</p>
     <div class="modal-actions">
       <button id="btn-cancel-reset" class="modal-btn modal-btn-ghost" type="button">先不要</button>
       <button id="btn-confirm-reset" class="modal-btn modal-btn-gold" type="button">確定重新尋寶</button>
@@ -1081,13 +1044,13 @@
   </div>
 </div>
 
-<!-- Grand 30/30 Completion Celebration Modal -->
+<!-- Grand 40/40 Completion Celebration Modal -->
 <div class="modal-overlay" id="celebration-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="win-title">
   <canvas id="confetti-canvas"></canvas>
   <div class="modal-card">
     <div class="modal-emoji">🎄🎅🎁</div>
     <h2 id="win-title">聖誕尋寶大成功！</h2>
-    <p>太厲害了！全班一起找齊了校園裡全部 <strong>30 / 30</strong> 個聖誕禮盒！<br>祝大家聖誕快樂 Merry Christmas！</p>
+    <p>太厲害了！全班一起找齊了校園裡全部 <strong>40 / 40</strong> 個聖誕禮盒！<br>祝大家聖誕快樂 Merry Christmas！</p>
     <div class="modal-actions">
       <button id="btn-keep-exploring" class="modal-btn modal-btn-primary" type="button">✨ 繼續逛聖誕校園</button>
       <button id="btn-win-restart" class="modal-btn modal-btn-gold" type="button">🔄 重新開始尋寶</button>
@@ -2412,7 +2375,7 @@ const snowPoints = new THREE.Points(snowGeo, new THREE.PointsMaterial({
 scene.add(snowPoints);
 
 // ============================================================
-// 10. 30 Fixed Campus Gift Boxes (No. 01 - No. 30)
+// 10. 40 Fixed Campus Gift Boxes (No. 01 - No. 40)
 // ============================================================
 const GIFT_THEMES = {
   red:    { box: 0xe63946, lid: 0xef4444, ribbon: 0xffd166, cssBox: '#e63946', cssLid: '#ef4444', cssRibbon: '#ffd166', cssStroke: '#7f1d1d' },
@@ -2452,7 +2415,17 @@ const GIFT_DATA = [
   { id: 27, code: '27', zone: '百米直線跑道起點',            x: -56.0, y: 0.14, z: -74.5, theme: 'blue' },
   { id: 28, code: '28', zone: '操場中央草坪（西側）',        x: -24.0, y: 0.11, z: -88.0, theme: 'red' },
   { id: 29, code: '29', zone: '操場中央草坪（東側）',        x: 14.0,  y: 0.11, z: -88.0, theme: 'purple' },
-  { id: 30, code: '30', zone: '紅色 PU 跑道北側直道',        x: -4.0,  y: 0.14, z: -101.5,theme: 'gold' }
+  { id: 30, code: '30', zone: '紅色 PU 跑道北側直道',        x: -4.0,  y: 0.14, z: -101.5,theme: 'gold' },
+  { id: 31, code: '31', zone: '東側車棚前廣場', x: 57.5, y: 0.04, z: 46.0, theme: 'green' },
+  { id: 32, code: '32', zone: '光電球場', x: -59.5, y: 0.04, z: -26.0, theme: 'purple' },
+  { id: 33, code: '33', zone: '綜合球場北端', x: -76.0, y: 0.04, z: -40.0, theme: 'red' },
+  { id: 34, code: '34', zone: '司令台東側升旗廣場', x: 10.0, y: 0.04, z: -64.0, theme: 'gold' },
+  { id: 35, code: '35', zone: '司令台前集合場', x: -1.5, y: 0.04, z: -72.0, theme: 'blue' },
+  { id: 36, code: '36', zone: '童軍野炊區西側', x: 54.0, y: 0.12, z: -64.0, theme: 'green' },
+  { id: 37, code: '37', zone: '操場東側彎道', x: 55.0, y: 0.14, z: -95.0, theme: 'red' },
+  { id: 38, code: '38', zone: '操場西側彎道', x: -55.0, y: 0.14, z: -95.0, theme: 'purple' },
+  { id: 39, code: '39', zone: '育樂堂北側空地', x: 66.0, y: 0.04, z: -22.0, theme: 'gold' },
+  { id: 40, code: '40', zone: '操場中央草坪（中間）', x: -5.0, y: 0.11, z: -88.0, theme: 'blue' }
 ];
 
 // Shared geometries for all 30 gift boxes
@@ -2726,27 +2699,15 @@ function updateLabelCollisions() {
 }
 
 // ============================================================
-// 12. Right-Side 30-Slot Inventory, LocalStorage & Sound Effects
+// 12. Right-Side 40-Slot Inventory, LocalStorage & Sound Effects
 // ============================================================
 const STORAGE_KEY = 'ssjhs_christmas_hunt_v1';
-const TOTAL_GIFTS = GIFT_DATA.length; // 30
+const TOTAL_GIFTS = GIFT_DATA.length; // 40
 const foundIds = new Set();
 const slotElements = new Map();
 
-// 可再抽一次的 5 個禮盒（編號）與獎品清單，可自行修改
+// 可「再抽一次」的 5 個禮盒（編號）：開箱時吊牌會多一行「再抽一次」，可自行修改編號
 const BONUS_IDS = new Set([4, 10, 16, 22, 28]);
-const BONUS_PRIZES = [
-  { emoji: '🍭', name: '糖果拐杖' },
-  { emoji: '⛄', name: '小雪人' },
-  { emoji: '🔔', name: '幸運鈴鐺' },
-  { emoji: '🍪', name: '薑餅人' },
-  { emoji: '🧦', name: '聖誕襪' },
-  { emoji: '⭐', name: '幸運星星' },
-  { emoji: '🦌', name: '小麋鹿' },
-  { emoji: '🎅', name: '聖誕老公公' }
-];
-const BONUS_KEY = 'ssjhs_christmas_hunt_bonus_v1';
-const bonusResults = new Map(); // giftId -> prize index
 
 const giftGridEl = document.getElementById('gift-grid');
 const progressBadgeEl = document.getElementById('progress-badge');
@@ -2821,10 +2782,7 @@ GIFT_DATA.forEach((item) => {
   num.textContent = item.code;
 
   slot.style.setProperty('--slot-color', theme.cssBox);
-  const prizeEl = document.createElement('span');
-  prizeEl.className = 'gift-slot-prize';
-  prizeEl.setAttribute('aria-hidden', 'true');
-  slot.append(svg, num, prizeEl);
+  slot.append(svg, num);
   slot.addEventListener('click', () => {
     if (!foundIds.has(item.id)) return;
     // Focus camera gently toward where this collected gift was located
@@ -2843,12 +2801,6 @@ function saveProgress() {
   } catch (_) { /* ignore storage errors */ }
 }
 
-function saveBonus() {
-  try {
-    localStorage.setItem(BONUS_KEY, JSON.stringify([...bonusResults.entries()]));
-  } catch (_) { /* ignore storage errors */ }
-}
-
 function loadProgress() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -2862,21 +2814,6 @@ function loadProgress() {
       }
     }
   } catch (_) { /* ignore storage errors */ }
-  try {
-    const rawB = localStorage.getItem(BONUS_KEY);
-    if (rawB) {
-      const pairs = JSON.parse(rawB);
-      if (Array.isArray(pairs)) {
-        pairs.forEach((pair) => {
-          const id = Number(pair && pair[0]);
-          const pi = Number(pair && pair[1]);
-          if (BONUS_IDS.has(id) && Number.isInteger(pi) && pi >= 0 && pi < BONUS_PRIZES.length) bonusResults.set(id, pi);
-        });
-      }
-    }
-  } catch (_) { /* ignore storage errors */ }
-  // 特別禮盒若還沒抽過獎，讓它重新出現，才有機會再抽
-  BONUS_IDS.forEach((id) => { if (foundIds.has(id) && !bonusResults.has(id)) foundIds.delete(id); });
 }
 
 function syncUIState(justLitId = null) {
@@ -2896,10 +2833,7 @@ function syncUIState(justLitId = null) {
 
     const slot = slotElements.get(item.id);
     slot.classList.toggle('is-found', isFound);
-    const prize = isFound && bonusResults.has(item.id) ? BONUS_PRIZES[bonusResults.get(item.id)] : null;
-    slot.classList.toggle('has-prize', !!prize);
-    slot.querySelector('.gift-slot-prize').textContent = prize ? prize.emoji : '';
-    slot.title = isFound ? `No. ${item.code}｜${item.zone}${prize ? `｜抽到：${prize.name}` : ''}（點擊查看位置）` : `No. ${item.code}｜未找到`;
+    slot.title = isFound ? `No. ${item.code}｜${item.zone}（點擊查看位置）` : `No. ${item.code}｜未找到`;
     slot.setAttribute('aria-label', isFound ? `禮盒編號 ${item.code}，已找到：${item.zone}` : `禮盒編號 ${item.code}，尚未找到`);
     if (justLitId === item.id) {
       slot.classList.remove('just-lit');
@@ -3129,7 +3063,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ============================================================
-// 13. 5-Phase Gift Click Animation & 30/30 Grand Celebration
+// 13. 5-Phase Gift Click Animation & 40/40 Grand Celebration
 // ============================================================
 const heroStage = document.getElementById('hero-gift-stage');
 const heroMover = document.getElementById('hero-gift-mover');
@@ -3144,64 +3078,17 @@ const heroSvgBowR = document.getElementById('hero-svg-bow-r');
 const heroSvgKnot = document.getElementById('hero-svg-knot');
 
 let activeAnim = null;
-const heroBonusEl = document.getElementById('hero-bonus');
-const heroBonusBtn = document.getElementById('btn-bonus-draw');
-const heroBonusResult = document.getElementById('hero-bonus-result');
-
-function hideBonusUI() {
-  heroBonusEl.classList.remove('show');
-  heroBonusBtn.hidden = true;
-  heroBonusBtn.onclick = null;
-  heroBonusResult.textContent = '';
-  heroStage.classList.remove('awaiting-draw');
-}
-
-function drawBonusPrize(id) {
-  const idx = Math.floor(Math.random() * BONUS_PRIZES.length);
-  bonusResults.set(id, idx);
-  saveBonus();
-  return BONUS_PRIZES[idx];
-}
+const heroBonusTag = document.getElementById('hero-bonus-tag');
 
 function playBonusChime() {
   [783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => playTone(f, i * 0.09, i === 3 ? 0.4 : 0.16));
-}
-
-function beginBonusDraw(animRecord, done) {
-  const id = animRecord.item.id;
-  heroStage.classList.add('awaiting-draw');
-  heroBonusEl.classList.add('show');
-  heroBonusResult.textContent = '這個禮盒有驚喜！';
-  heroBonusBtn.hidden = false;
-  heroBonusBtn.onclick = () => {
-    heroBonusBtn.hidden = true;
-    heroBonusBtn.onclick = null;
-    const frames = 14;
-    for (let i = 0; i < frames; i++) {
-      animRecord.timers.push(setTimeout(() => {
-        if (activeAnim !== animRecord) return;
-        const p = BONUS_PRIZES[Math.floor(Math.random() * BONUS_PRIZES.length)];
-        heroBonusResult.textContent = p.emoji;
-        playTone(520 + i * 36, 0, 0.05, 'sine', 0.06);
-      }, i * 85));
-    }
-    animRecord.timers.push(setTimeout(() => {
-      if (activeAnim !== animRecord) return;
-      const prize = drawBonusPrize(id);
-      heroBonusResult.textContent = `${prize.emoji} 抽到「${prize.name}」！`;
-      playBonusChime();
-    }, frames * 85 + 60));
-    animRecord.timers.push(setTimeout(() => {
-      if (activeAnim !== animRecord) return;
-      done();
-    }, frames * 85 + 1700));
-  };
 }
 
 function setHeroTheme(item) {
   const theme = GIFT_THEMES[item.theme];
   heroNoText.textContent = `No. ${item.code}`;
   heroZoneText.textContent = item.zone;
+  heroBonusTag.hidden = !BONUS_IDS.has(item.id);
   heroSvgBody.setAttribute('fill', theme.cssBox);
   heroSvgBody.setAttribute('stroke', theme.cssStroke);
   heroSvgLid.setAttribute('fill', theme.cssLid);
@@ -3221,8 +3108,6 @@ function finalizeActiveAnimation() {
     try { activeAnim.waapiAnim.cancel(); } catch (_) {}
   }
   activeAnim = null;
-  if (BONUS_IDS.has(finishedItem.id) && !bonusResults.has(finishedItem.id)) drawBonusPrize(finishedItem.id);
-  hideBonusUI();
   heroStage.classList.remove('active', 'is-centered', 'is-open');
   syncUIState(finishedItem.id);
   if (foundIds.size === TOTAL_GIFTS) {
@@ -3286,12 +3171,13 @@ function collectGift(item) {
     if (activeAnim !== animRecord) return;
     heroStage.classList.add('is-centered', 'is-open');
     playGiftChime();
+    if (BONUS_IDS.has(item.id)) setTimeout(playBonusChime, 360);
   }, 410));
 
   // Phase 3: Shrink & fly to right-side inventory slot
   const startFlyOut = () => {
     if (activeAnim !== animRecord) return;
-    heroStage.classList.remove('is-centered', 'is-open', 'awaiting-draw');
+    heroStage.classList.remove('is-centered', 'is-open');
     const dest = getSlotScreenTarget(item);
     const flyOut = heroMover.animate(
       [
@@ -3301,24 +3187,19 @@ function collectGift(item) {
       { duration: 460, easing: 'cubic-bezier(0.42, 0, 0.2, 1)', fill: 'forwards' }
     );
     animRecord.waapiAnim = flyOut;
-    // Phase 4: Light up slot & check 30/30 completion
+    // Phase 4: Light up slot & check 40/40 completion
     animRecord.timers.push(setTimeout(() => {
       if (activeAnim !== animRecord) return;
       finalizeActiveAnimation();
     }, 480));
   };
 
-  animRecord.timers.push(setTimeout(() => {
-    if (activeAnim !== animRecord) return;
-    if (BONUS_IDS.has(item.id) && !bonusResults.has(item.id)) {
-      beginBonusDraw(animRecord, startFlyOut);
-    } else {
-      startFlyOut();
-    }
-  }, 1360));
+  // 「再抽一次」的禮盒多停留一下，讓學生看清楚吊牌上的字，之後飛進收藏格，再去點下一個禮盒
+  const holdMs = BONUS_IDS.has(item.id) ? 2300 : 1360;
+  animRecord.timers.push(setTimeout(startFlyOut, holdMs));
 }
 
-// Grand 30/30 Completion Celebration
+// Grand 40/40 Completion Celebration
 const celebrationOverlay = document.getElementById('celebration-overlay');
 const confettiCanvas = document.getElementById('confetti-canvas');
 const confettiCtx = confettiCanvas.getContext('2d');
@@ -3395,13 +3276,10 @@ function resetHuntProgress() {
       try { activeAnim.waapiAnim.cancel(); } catch (_) {}
     }
     activeAnim = null;
-    hideBonusUI();
     heroStage.classList.remove('active', 'is-centered', 'is-open');
   }
   foundIds.clear();
-  bonusResults.clear();
   saveProgress();
-  saveBonus();
   syncUIState();
   closeCelebration();
 }
