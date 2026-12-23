@@ -10,10 +10,10 @@ window.WORKSPACE_CATEGORIES = [
 window.WORKSPACE_LINKS = [
   { id: "assessment", title: "心評測驗評分換算", category: "admin", url: "assessment-library.html", description: "識字量、聽覺理解、閱讀推理、數學計算、社會適應、SBASC", status: "", displayMode: "newtab" },
   { id: "sheet-115", title: "115 異想教室｜試算表後台", category: "admin", url: "https://docs.google.com/spreadsheets/d/12sNnR0og1Z9eHxEzm9FcWalQKL1IhGZzVYLyBgvJF7U/edit", description: "A0設定、A1個資、A2配課、A3授課、A4原班、A5簡介 總控試算表", status: "Sheet", displayMode: "newtab" },
-  { id: "grouping-115", title: "115 異想教室｜分組與需求", category: "admin", url: "https://script.google.com/macros/s/AKfycbwns2D5U81lzoACxdlcW2pPyRRmN7ug_w2KEOo4NrX6npdas1sgYyZgpcSF8YHrmvRaUA/exec?page=grouping", description: "A2 學生需求勾選、A3 組別表、分組配對與 A4／Word 輸出", status: "GAS", displayMode: "newtab" },
-  { id: "schedule-115", title: "115 異想教室｜智慧排課", category: "admin", url: "https://script.google.com/macros/s/AKfycbwns2D5U81lzoACxdlcW2pPyRRmN7ug_w2KEOo4NrX6npdas1sgYyZgpcSF8YHrmvRaUA/exec?page=schedule", description: "總課表、教師版、班級通知單、學生個人課表、點名表與教室日誌", status: "GAS", displayMode: "newtab" },
-  { id: "scores-115", title: "115 異想教室｜成績比例與登錄", category: "admin", url: "https://script.google.com/macros/s/AKfycbwns2D5U81lzoACxdlcW2pPyRRmN7ug_w2KEOo4NrX6npdas1sgYyZgpcSF8YHrmvRaUA/exec?page=scores", description: "國英數抽離過半即時比例運算、其他科／巡迴平時表現登記與列印", status: "GAS", displayMode: "newtab" },
-  { id: "notice-115", title: "115 異想教室｜特殊需求學生簡介", category: "admin", url: "https://script.google.com/macros/s/AKfycbwns2D5U81lzoACxdlcW2pPyRRmN7ug_w2KEOo4NrX6npdas1sgYyZgpcSF8YHrmvRaUA/exec?page=notice", description: "依 A5簡介 與 A4原班 自動產生教師通知單與五處室行政總表", status: "GAS", displayMode: "newtab" }
+  { id: "grouping-115", title: "115 異想教室｜分組與需求", category: "admin", url: "https://script.google.com/a/macros/ssjhs.tn.edu.tw/s/AKfycbxwS3e7T-MNoM2HSW6HKkH3Acm6KWSdO4HQBQrGJxeUbUy-bhWy_Zxx8zv1uW8riwdUHQ/exec?page=grouping", description: "A2 學生需求勾選、A3 組別表、分組配對與 A4／Word 輸出", status: "GAS", displayMode: "newtab" },
+  { id: "schedule-115", title: "115 異想教室｜智慧排課", category: "admin", url: "https://script.google.com/a/macros/ssjhs.tn.edu.tw/s/AKfycbxwS3e7T-MNoM2HSW6HKkH3Acm6KWSdO4HQBQrGJxeUbUy-bhWy_Zxx8zv1uW8riwdUHQ/exec?page=schedule", description: "總課表、教師版、班級通知單、學生個人課表、點名表與教室日誌", status: "GAS", displayMode: "newtab" },
+  { id: "scores-115", title: "115 異想教室｜成績比例與登錄", category: "admin", url: "https://script.google.com/a/macros/ssjhs.tn.edu.tw/s/AKfycbxwS3e7T-MNoM2HSW6HKkH3Acm6KWSdO4HQBQrGJxeUbUy-bhWy_Zxx8zv1uW8riwdUHQ/exec?page=scores", description: "國英數抽離過半即時比例運算、其他科／巡迴平時表現登記與列印", status: "GAS", displayMode: "newtab" },
+  { id: "notice-115", title: "115 異想教室｜特殊需求學生簡介", category: "admin", url: "https://script.google.com/a/macros/ssjhs.tn.edu.tw/s/AKfycbxwS3e7T-MNoM2HSW6HKkH3Acm6KWSdO4HQBQrGJxeUbUy-bhWy_Zxx8zv1uW8riwdUHQ/exec?page=notice", description: "依 A5簡介 與 A4原班 自動產生教師通知單與五處室行政總表", status: "GAS", displayMode: "newtab" }
 ];
 
 // 選填：依「檔名」補充名稱與說明，搬資料夾不受影響。沒寫的作品用網頁標題。
