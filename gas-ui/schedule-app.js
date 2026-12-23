@@ -1362,12 +1362,14 @@
       }
     }
 
-    // 3. 精簡頂部視圖切換列：隱藏「教室版」，保留 總課表 / 教師版 / 班級版 / 學生版 四個分頁
+    // 3. 精簡頂部視圖切換列：隱藏「教室版」，依序保留 總課表 / 教師課表 / 學生課表 / 班級課表 四個分頁
     const btnRoom = document.getElementById('btnView_room');
     if (btnRoom) {
       btnRoom.classList.add('hidden');
       btnRoom.style.display = 'none';
-      if (btnRoom.parentElement && !document.getElementById('btnView_class')) {
+      const btnTea = document.getElementById('btnView_teacher');
+      if (btnTea) btnTea.textContent = '教師課表';
+      if (btnRoom.parentElement && !document.getElementById('btnView_student')) {
         const makeViewBtn = (id, mode, label) => {
           const b = document.createElement('button');
           b.id = id;
@@ -1377,8 +1379,8 @@
           b.onclick = () => SchApp.setView(mode);
           return b;
         };
-        btnRoom.parentElement.appendChild(makeViewBtn('btnView_class', 'class', '班級版'));
-        btnRoom.parentElement.appendChild(makeViewBtn('btnView_student', 'student', '學生版'));
+        btnRoom.parentElement.appendChild(makeViewBtn('btnView_student', 'student', '學生課表'));
+        btnRoom.parentElement.appendChild(makeViewBtn('btnView_class', 'class', '班級課表'));
       }
     }
 
@@ -1731,11 +1733,20 @@
   function buildPrintStudentsGridHtml(studentList, fontSizePx, lineHeightPx, code) {
     const list = (studentList || []).filter(Boolean);
     if (!list.length) return '';
+    if (showOrigSubjectHint && code) {
+      return `<div style="width:96%;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:2.5px;row-gap:0.5px;text-align:center;font-size:${fontSizePx}px;line-height:${lineHeightPx}px;color:#000;">` +
+        list.map(st => {
+          const fullSubj = getStudentOrigSubjectFull(st, code);
+          const shortTag = getShortOrigSubjectTag(fullSubj);
+          const badge = shortTag
+            ? `<span style="margin-left:1.5px;padding:0 1.5px;border-radius:2px;background-color:#e0e7ff !important;color:#312e81;font-size:8.2px;font-weight:bold;line-height:1;flex-shrink:0;-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;">${escapeHtml(shortTag)}</span>`
+            : '';
+          return `<span style="display:inline-flex;align-items:center;justify-content:center;min-width:0;max-width:100%;white-space:nowrap;"><span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(st)}</span>${badge}</span>`;
+        }).join('') +
+        `</div>`;
+    }
     return `<div style="width:92%;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:3px;row-gap:0;text-align:center;font-size:${fontSizePx}px;line-height:${lineHeightPx}px;color:#000;">` +
-      list.map(st => {
-        const display = formatStudentWithOptionalOrig(st, code);
-        return `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;">${escapeHtml(display)}</span>`;
-      }).join('') +
+      list.map(st => `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;">${escapeHtml(st)}</span>`).join('') +
       `</div>`;
   }
 
@@ -1788,7 +1799,7 @@
           const pal = teacherPalette(g.teacher);
           const rm = resolveGroupLocationChar(g);
           const isHl = isGroupHighlighted(g, activeHighlight);
-          const stuHtml = buildPrintStudentsGridHtml(g.students, 10, 11.5, '');
+          const stuHtml = buildPrintStudentsGridHtml(g.students, 10, 11.5, code);
           const hlClass = isHl ? 'sch-hl-print' : '';
           const hlStyle = isHl
             ? 'background-color:#fff7ae !important;-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;padding:1px 2.5px;margin-left:-2px;margin-right:-2px;border-radius:2px;'
@@ -3092,6 +3103,10 @@
       styleFilterSelectForMode();
     },
 
+    setFilter(val) {
+      this.onFilterChange(val);
+    },
+
     onFilterChange(val) {
       if (viewMode === 'all') {
         highlightTarget = val || '';
@@ -3561,10 +3576,10 @@
           <div class="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm">
             <div class="flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg border border-slate-200">
               <button id="btnView_all" type="button" onclick="SchApp.setView('all')" class="px-3 py-1.5 rounded-md font-bold bg-indigo-600 text-white shadow-sm whitespace-nowrap">總課表</button>
-              <button id="btnView_teacher" type="button" onclick="SchApp.setView('teacher')" class="px-3 py-1.5 rounded-md font-medium text-slate-600 hover:bg-slate-200/70 whitespace-nowrap">教師版</button>
+              <button id="btnView_teacher" type="button" onclick="SchApp.setView('teacher')" class="px-3 py-1.5 rounded-md font-medium text-slate-600 hover:bg-slate-200/70 whitespace-nowrap">教師課表</button>
               <button id="btnView_room" type="button" onclick="SchApp.setView('room')" class="hidden">教室版</button>
             </div>
-            <select id="filterSelect" onchange="SchApp.setFilter(this.value)" class="border border-slate-300 bg-white rounded-lg px-2 py-1.5 text-xs sm:text-sm font-medium max-w-[148px] truncate"></select>
+            <select id="filterSelect" onchange="SchApp.onFilterChange(this.value)" class="border border-slate-300 bg-white rounded-lg px-2 py-1.5 text-xs sm:text-sm font-medium max-w-[148px] truncate"></select>
             <button type="button" onclick="SchApp.undoLast()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium whitespace-nowrap">↺ 返回</button>
             <button type="button" onclick="SchApp.loadData(true)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium whitespace-nowrap">🔄 讀取</button>
             <button id="btnSave" type="button" onclick="SchApp.saveToA3()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm whitespace-nowrap">💾 存檔</button>
