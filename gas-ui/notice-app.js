@@ -1,6 +1,21 @@
 (function () {
   'use strict';
 
+  /* 四頁共用頂列樣式 */
+  if (!document.getElementById('xbarCss')) {
+    const link = document.createElement('link');
+    link.id = 'xbarCss';
+    link.rel = 'stylesheet';
+    link.href = 'https://sinny-hong.github.io/sinny-workspace/gas-ui/toolbar.css?v=' + Date.now();
+    document.head.appendChild(link);
+  }
+  document.addEventListener('click', e => {
+    document.querySelectorAll('details.xbar-menu[open]').forEach(m => {
+      if (!m.contains(e.target) || e.target.closest('.xbar-list button')) m.open = false;
+    });
+  });
+
+
   const OFFICES = ['教務處', '學務處', '總務處', '輔導室', '校長室'];
 
   const FALLBACK_INFO = {
@@ -188,16 +203,20 @@
     const host = document.getElementById('app') || document.getElementById('noticeApp') || document.body;
     host.innerHTML = `
       <section class="control-shell">
-        <div class="mode-switch" aria-label="呈現模式">
-          <button id="teacherModeBtn" class="mode-btn active" type="button">教師通知單</button>
-          <button id="adminModeBtn" class="mode-btn" type="button">行政總表</button>
-        </div>
+        <header class="xbar">
+          <div class="xbar-brand"><span class="xbar-mark"></span><h1 class="xbar-title">異想教室特殊需求學生簡介</h1></div>
+          <div class="xbar-actions">
+            <div class="xbar-tabs" aria-label="呈現模式">
+              <button id="teacherModeBtn" class="active" type="button">教師通知單</button>
+              <button id="adminModeBtn" type="button">行政總表</button>
+            </div>
+            <button id="refreshBtn" class="xbar-btn" type="button">🔄 重新讀取</button>
+            <details class="xbar-menu"><summary class="xbar-btn print">🖨️ 列印 ▾</summary><div class="xbar-list"><button id="printOneBtn" type="button" disabled>列印本頁</button><hr><button id="printAllBtn" type="button" disabled>列印全部教師通知單</button><button id="printAllOfficesBtn" type="button" disabled>列印全部處室總表</button><button id="printEverythingBtn" type="button" disabled>全部列印</button></div></details>
+          </div>
+        </header>
         <div id="teacherControls" class="toolbar">
           <label for="teacherSelect">授課教師</label>
           <select id="teacherSelect" disabled><option>資料載入中…</option></select>
-          <button id="refreshBtn" type="button">🔄 重新載入</button>
-          <button id="printOneBtn" class="primary" type="button" disabled>🖨️ 列印這位教師</button>
-          <button id="printAllBtn" class="all-print" type="button" disabled>🖨️ 整疊列印（全部單面）</button>
         </div>
         <div id="adminControls" class="toolbar" hidden>
           <label for="officeSelect">留存處室</label>
@@ -209,9 +228,6 @@
             <button class="grade-btn" type="button" data-grade="2">二年級</button>
             <button class="grade-btn" type="button" data-grade="3">三年級</button>
           </div>
-          <button id="refreshAdminBtn" type="button">🔄 重新載入</button>
-          <button id="printOfficeBtn" class="primary" type="button" disabled>🖨️ 列印目前處室</button>
-          <button id="printAllOfficesBtn" class="all-print" type="button" disabled>🖨️ 列印全部處室</button>
         </div>
         <div class="status-row"><span id="status" class="status" role="status">正在讀取試算表（A5簡介＋A4原班）…</span></div>
       </section>
@@ -537,9 +553,9 @@
     const hasTeachers = state.eligibleTeachers.length > 0;
     $('teacherSelect').disabled = !hasTeachers;
     $('printOneBtn').disabled = !hasTeachers;
+    $('printEverythingBtn').disabled = !hasTeachers;
     $('printAllBtn').disabled = !hasTeachers;
     $('officeSelect').disabled = false;
-    $('printOfficeBtn').disabled = false;
     $('printAllOfficesBtn').disabled = false;
   }
 
@@ -635,7 +651,7 @@
   }
 
   function loadData() {
-    [$('teacherSelect'), $('officeSelect'), $('printOneBtn'), $('printAllBtn'), $('printOfficeBtn'), $('printAllOfficesBtn')]
+    [$('teacherSelect'), $('officeSelect'), $('printOneBtn'), $('printAllBtn'), $('printAllOfficesBtn'), $('printEverythingBtn')]
       .forEach(el => { if (el) el.disabled = true; });
     $('status').className = 'status';
     $('status').textContent = '正在讀取試算表（A5簡介＋A4原班）…';
@@ -690,11 +706,12 @@
     $('teacherSelect').addEventListener('change', renderCurrent);
     $('officeSelect').addEventListener('change', renderCurrent);
     $('refreshBtn').addEventListener('click', loadData);
-    $('refreshAdminBtn').addEventListener('click', loadData);
-    $('printOneBtn').addEventListener('click', () => printTeachers(false));
+    $('printOneBtn').addEventListener('click', () => (state.activeView === 'teacher' ? printTeachers(false) : printOffices(false)));
     $('printAllBtn').addEventListener('click', () => printTeachers(true));
-    $('printOfficeBtn').addEventListener('click', () => printOffices(false));
     $('printAllOfficesBtn').addEventListener('click', () => printOffices(true));
+    $('printEverythingBtn').addEventListener('click', () => printPages(
+      () => $('pages').replaceChildren(...state.eligibleTeachers.flatMap(teacherPages), ...OFFICES.flatMap(adminPages)),
+      `${a0Meta.termCode}_特殊需求學生簡介_全部`));
     document.querySelectorAll('.grade-btn').forEach(button => {
       button.addEventListener('click', () => {
         state.grade = button.dataset.grade;

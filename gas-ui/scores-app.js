@@ -1,6 +1,21 @@
 (function () {
   'use strict';
 
+  /* 四頁共用頂列樣式 */
+  if (!document.getElementById('xbarCss')) {
+    const link = document.createElement('link');
+    link.id = 'xbarCss';
+    link.rel = 'stylesheet';
+    link.href = 'https://sinny-hong.github.io/sinny-workspace/gas-ui/toolbar.css?v=' + Date.now();
+    document.head.appendChild(link);
+  }
+  document.addEventListener('click', e => {
+    document.querySelectorAll('details.xbar-menu[open]').forEach(m => {
+      if (!m.contains(e.target) || e.target.closest('.xbar-list button')) m.open = false;
+    });
+  });
+
+
   const TABS = [
     { id: 'summary', label: '評分比例' },
     { id: 'chinese', label: '國文成績' },
@@ -974,25 +989,11 @@
         body { color: var(--ink); background: #f1f5f9; font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; }
         button, select, input { font: inherit; }
 
-        .topbar {
-          position: sticky; top: 0; z-index: 20; min-height: 64px; padding: 10px 20px;
-          display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
-          color: #fff; background: var(--navy); box-shadow: 0 3px 10px #0f172a33;
-        }
-        .brand h1 { margin: 0 0 2px; font-size: 18px; font-weight: 800; }
-        .brand p { margin: 0; color: #94a3b8; font-size: 12px; }
-        .sync-area { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-        .sync-badge, .count-badge {
-          display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 4px 10px;
-          border: 1px solid #1d4ed8; border-radius: 999px; color: #bfdbfe; background: #1e3a5f; font-size: 12px;
-        }
-        .count-badge { color: #e2e8f0; background: #1e293b; border-color: #334155; }
-        .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #60a5fa; }
+        .sync-badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 700; border: 1px solid #fde68a; color: #b45309; background: #fffbeb; }
+        .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
         .sync-badge.connecting .sync-dot { animation: pulse 1.1s infinite; }
-        .sync-badge.success { color: #a7f3d0; background: #064e3b; border-color: #059669; }
-        .sync-badge.success .sync-dot { background: #34d399; }
-        .sync-badge.error { color: #fecaca; background: #7f1d1d; border-color: #dc2626; }
-        .sync-badge.error .sync-dot { background: #f87171; }
+        .sync-badge.success { color: #047857; background: #ecfdf5; border-color: #a7f3d0; }
+        .sync-badge.error { color: #be123c; background: #fff1f2; border-color: #fecdd3; }
         @keyframes pulse { 50% { opacity: .3; } }
 
         .tab-strip {
@@ -1170,18 +1171,6 @@
         .receipt-table.mixed-teachers .col-seat { width: 10%; } .receipt-table.mixed-teachers .col-subject { width: 11%; }
         .receipt-table.mixed-teachers .col-composition { width: 16%; } .receipt-table.mixed-teachers .col-score { width: 18%; }
 
-        .tool-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; background: #fff; border-bottom: 1px solid #dbe2ea; padding: 0 20px; }
-        .tool-strip .tab-strip { border-bottom: 0; padding-left: 0; padding-right: 0; }
-        .tool-actions { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
-        .tool-actions > .button, .print-menu > summary { width: auto; margin: 0; white-space: nowrap; }
-        .print-menu { position: relative; }
-        .print-menu > summary { list-style: none; cursor: pointer; }
-        .print-menu > summary::-webkit-details-marker { display: none; }
-        .print-list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 40; width: 200px; padding: 4px 0; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 8px 20px #0f172a26; }
-        .print-list button { display: block; width: 100%; padding: 8px 14px; text-align: left; background: none; border: 0; cursor: pointer; font-size: 14px; }
-        .print-list button:hover { background: #eef2ff; }
-        .print-list hr { border: 0; border-top: 1px solid #e2e8f0; margin: 4px 0; }
-
         /* 比例總表 */
         .summary-wrap { font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; color: #000; }
         .summary-title { margin: 0 0 4px; text-align: center; font-size: 16pt; font-weight: 800; }
@@ -1201,8 +1190,6 @@
         @media (max-width: 960px) {
           .layout { display: flex; flex-direction: column; width: 100%; padding: 14px; }
           .sidebar { position: static; width: 100%; }
-          .print-list { right: auto; left: 0; }
-          .tool-strip { padding: 0 14px; }
           .preview { width: 100%; overflow-x: auto; }
         }
         @page { size: A4 portrait; margin: 16mm 12mm; }
@@ -1237,41 +1224,14 @@
     const host = document.getElementById('app') || document.getElementById('scoresApp') || document.body;
     host.innerHTML = `
       <div id="scoresRootShell">
-        <header class="topbar no-print">
-          <div class="brand">
-            <h1 id="topTitle">段考成績評分單（送交任課教師紙本）</h1>
-            <p id="topSub">Word 原稿標楷體版面｜A4 直向單面列印｜即時對照 A3授課 × A4原班</p>
-          </div>
-          <div class="sync-area" aria-live="polite">
-            <div id="syncBadge" class="sync-badge connecting">
-              <span class="sync-dot"></span>
-              <span id="syncText">正在讀取雲端試算表……</span>
-            </div>
-            <div class="count-badge">收件教師 <strong id="teacherCount">0</strong> 位｜紀錄 <strong id="studentCount">0</strong> 筆</div>
+        <header class="xbar no-print">
+          <div class="xbar-brand"><span class="xbar-mark"></span><h1 class="xbar-title">異想教室成績比例與登錄</h1><div id="syncBadge" class="sync-badge connecting" aria-live="polite"><span class="sync-dot"></span><span id="syncText">讀取中...</span></div></div>
+          <div class="xbar-actions">
+            <nav id="scoresTabBar" class="xbar-tabs" aria-label="評分單類型"></nav>
+            <button id="reloadBtn" class="xbar-btn" type="button">🔄 重新讀取</button>
+            <details id="printMenu" class="xbar-menu"><summary class="xbar-btn print">🖨️ 列印 ▾</summary><div class="xbar-list"><button type="button" data-print="page">列印本頁</button><hr><button type="button" data-print="summary">列印評分比例</button><button type="button" data-print="chinese">列印國文成績</button><button type="button" data-print="english">列印英文成績</button><button type="button" data-print="math">列印數學成績</button><button type="button" data-print="noncore">列印其他成績</button><button type="button" data-print="all">全部列印</button><hr><button id="downloadWordBtn" type="button">下載 Word（本頁）</button></div></details>
           </div>
         </header>
-
-        <div class="tool-strip no-print">
-          <nav id="scoresTabBar" class="tab-strip" aria-label="評分單類型"></nav>
-          <div class="tool-actions">
-            <button id="reloadBtn" class="button slate" type="button">🔄 重新讀取</button>
-            <details id="printMenu" class="print-menu">
-              <summary class="button green">🖨️ 列印 ▾</summary>
-              <div class="print-list">
-                <button type="button" data-print="page">列印本頁</button>
-                <hr>
-                <button type="button" data-print="summary">列印評分比例</button>
-                <button type="button" data-print="chinese">列印國文成績</button>
-                <button type="button" data-print="english">列印英文成績</button>
-                <button type="button" data-print="math">列印數學成績</button>
-                <button type="button" data-print="noncore">列印其他成績</button>
-                <button type="button" data-print="all">全部列印</button>
-                <hr>
-                <button id="downloadWordBtn" type="button">下載 Word（本頁）</button>
-              </div>
-            </details>
-          </div>
-        </div>
 
         <main class="layout">
           <aside class="sidebar no-print">
@@ -1323,7 +1283,7 @@
             </section>
 
             <section class="card">
-              <p class="tip"><strong>請使用單面列印。</strong><br>A4、直向、比例 100%、關閉頁首頁尾。「列印本頁」照畫面篩選；其他列印項目一律印全部老師與學生。</p>
+              <p class="tip"><strong>請使用單面列印。</strong><br>A4、直向、比例 100%、關閉頁首頁尾。<br>收件教師 <strong id="teacherCount">0</strong> 位｜紀錄 <strong id="studentCount">0</strong> 筆<br>「列印本頁」照畫面篩選；其他列印項目一律印全部老師與學生。</p>
             </section>
 
             <details class="card filter-card" id="studentFilterCard">
@@ -1376,8 +1336,7 @@
     const tabBar = document.getElementById('scoresTabBar');
     if (tabBar) {
       tabBar.innerHTML = TABS.map(t => {
-        const count = t.id === 'summary' ? (computed.summary || []).length : (computed[t.id] || []).length;
-        return `<button type="button" class="tab-btn${t.id === currentTab ? ' active' : ''}" data-tab="${t.id}">${t.label} (${count})</button>`;
+        return `<button type="button" class="${t.id === currentTab ? 'active' : ''}" data-tab="${t.id}">${t.label}</button>`;
       }).join('');
       tabBar.querySelectorAll('[data-tab]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1851,7 +1810,7 @@
     recomputeAll();
     refreshControls();
     renderPreview();
-    setSyncBadge('success', `已即時同步（${meta.yearNum}學年度）`);
+    setSyncBadge('success', '已同步');
     showToast(`已即時運算：國文 ${computed.chinese.length}、英文 ${computed.english.length}、數學 ${computed.math.length}、非學科 ${computed.noncore.length} 筆`);
   }
 
@@ -1940,7 +1899,6 @@
       menu.open = false;
       printBatch(btn.dataset.print);
     }));
-    document.addEventListener('click', e => { if (!menu.contains(e.target)) menu.open = false; });
     document.getElementById('downloadWordBtn').addEventListener('click', () => { menu.open = false; doDownloadWord(); });
     document.getElementById('reloadBtn').addEventListener('click', loadData);
   }

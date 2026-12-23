@@ -1,4 +1,19 @@
 (function () {
+
+  /* 四頁共用頂列樣式 */
+  if (!document.getElementById('xbarCss')) {
+    const link = document.createElement('link');
+    link.id = 'xbarCss';
+    link.rel = 'stylesheet';
+    link.href = 'https://sinny-hong.github.io/sinny-workspace/gas-ui/toolbar.css?v=' + Date.now();
+    document.head.appendChild(link);
+  }
+  document.addEventListener('click', e => {
+    document.querySelectorAll('details.xbar-menu[open]').forEach(m => {
+      if (!m.contains(e.target) || e.target.closest('.xbar-list button')) m.open = false;
+    });
+  });
+
   const MAIN_SUBJECTS = ['國文', '英文', '數學', '生活', '社交'];
   const BOOL_FIELDS = ['國文', '英文', '數學', '生活', '社交', '巡迴', '訓練', '交通費', '教助員', '不入班'];
   const SUPPORT_FIELDS = ['交通費', '教助員', '不入班'];
@@ -1180,17 +1195,9 @@
     }
 
     const buildPrintMenuHtml = () => `
-      <div id="grpPrintMenuWrap" class="relative inline-block">
-        <button id="btnGrpPrintMenu" type="button" onclick="App.togglePrintMenu(event)" class="px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold whitespace-nowrap">🖨️ 列印 ▾</button>
-        <div id="grpPrintDropdown" class="hidden absolute right-0 mt-1.5 w-48 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-50 text-sm text-slate-800">
-          <button type="button" onclick="App.runPrintAction('current')" class="w-full text-left px-3.5 py-2 hover:bg-indigo-50 hover:text-indigo-700 font-medium flex items-center gap-2">🖨️ 列印本頁</button>
-          <div class="my-1 border-t border-slate-100"></div>
-          <button type="button" onclick="App.runPrintAction('needs')" class="w-full text-left px-3.5 py-2 hover:bg-indigo-50 hover:text-indigo-700 font-medium flex items-center gap-2">📋 列印需求總表</button>
-          <button type="button" onclick="App.runPrintAction('grouping')" class="w-full text-left px-3.5 py-2 hover:bg-indigo-50 hover:text-indigo-700 font-medium flex items-center gap-2">👥 列印分組表</button>
-          <button type="button" onclick="App.runPrintAction('support')" class="w-full text-left px-3.5 py-2 hover:bg-indigo-50 hover:text-indigo-700 font-medium flex items-center gap-2">🧩 列印支持服務表</button>
-          <div class="my-1 border-t border-slate-100"></div>
-          <button id="btnDocx" type="button" onclick="App.runPrintAction('docx')" class="w-full text-left px-3.5 py-2 hover:bg-blue-50 hover:text-blue-700 font-semibold text-blue-700 flex items-center gap-2">📄 下載 Word 檔</button>
-        </div>
+      <div id="grpPrintMenuWrap" class="xbar-menu">
+        <button id="btnGrpPrintMenu" type="button" onclick="App.togglePrintMenu(event)" class="xbar-btn print">🖨️ 列印 ▾</button>
+        <div id="grpPrintDropdown" class="hidden xbar-list"><button type="button" onclick="App.runPrintAction('current')">列印本頁</button><hr><button type="button" onclick="App.runPrintAction('needs')">列印學生需求總表</button><button type="button" onclick="App.runPrintAction('grouping')">列印課程分組表</button><button type="button" onclick="App.runPrintAction('support')">列印支持服務表</button><button type="button" onclick="App.runPrintAction('all')">全部列印</button><hr><button id="btnDocx" type="button" onclick="App.runPrintAction('docx')">下載 Word</button></div>
       </div>
     `;
 
@@ -1214,24 +1221,18 @@
       host.className = 'h-screen flex flex-col overflow-hidden';
     }
     host.innerHTML = `
-      <header class="bg-white border-b border-slate-200 px-3 sm:px-4 py-2 shrink-0 shadow-sm z-20">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="inline-block w-2 h-6 bg-indigo-600 rounded-sm shrink-0"></span>
-            <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">異想教室分組與需求</h1>
-            <span id="statusBadge" class="text-xs font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 shrink-0">讀取中...</span>
+      <header class="xbar relative z-30">
+        <div class="xbar-brand"><span class="xbar-mark"></span><h1 class="xbar-title">異想教室分組與需求</h1><span id="statusBadge" class="text-xs font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 shrink-0">讀取中...</span></div>
+        <div class="xbar-actions">
+          <div class="xbar-tabs">
+            <button id="tabNeeds" onclick="App.switchTab('needs')">1. 學生需求</button>
+            <button id="tabGroups" onclick="App.switchTab('groups')">2. 組別表</button>
+            <button id="tabBoard" onclick="App.switchTab('board')">3. 分組配對</button>
           </div>
-          <div class="flex flex-wrap items-center gap-1.5 text-sm">
-            <div class="flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg border border-slate-200">
-              <button id="tabNeeds" onclick="App.switchTab('needs')" class="px-3 py-1.5 rounded-md font-medium whitespace-nowrap">1. 學生需求</button>
-              <button id="tabGroups" onclick="App.switchTab('groups')" class="px-3 py-1.5 rounded-md font-medium whitespace-nowrap">2. 組別表</button>
-              <button id="tabBoard" onclick="App.switchTab('board')" class="px-3 py-1.5 rounded-md font-medium whitespace-nowrap">3. 分組配對</button>
-            </div>
-            <button onclick="App.undoLast()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700" title="復原上一步">↩</button>
-            <button onclick="App.loadData(true)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700">🔄</button>
-            <button id="btnSave" onclick="App.saveCurrentTab()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm">💾 儲存</button>
-            ${buildPrintMenuHtml()}
-          </div>
+          <button type="button" onclick="App.undoLast()" class="xbar-btn" title="復原上一步">↺ 復原</button>
+          <button type="button" onclick="App.loadData(true)" class="xbar-btn" title="重新讀取試算表最新資料">🔄 重新讀取</button>
+          <button id="btnSave" type="button" onclick="App.saveCurrentTab()" class="xbar-btn save">💾 儲存</button>
+          ${buildPrintMenuHtml()}
         </div>
       </header>
 

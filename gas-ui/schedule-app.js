@@ -1,4 +1,19 @@
 (function () {
+
+  /* 四頁共用頂列樣式 */
+  if (!document.getElementById('xbarCss')) {
+    const link = document.createElement('link');
+    link.id = 'xbarCss';
+    link.rel = 'stylesheet';
+    link.href = 'https://sinny-hong.github.io/sinny-workspace/gas-ui/toolbar.css?v=' + Date.now();
+    document.head.appendChild(link);
+  }
+  document.addEventListener('click', e => {
+    document.querySelectorAll('details.xbar-menu[open]').forEach(m => {
+      if (!m.contains(e.target) || e.target.closest('.xbar-list button')) m.open = false;
+    });
+  });
+
   const DAYS = ['', '週一', '週二', '週三', '週四', '週五'];
   const WEEKDAYS_FULL = ['星期一', '星期二', '星期三', '星期四', '星期五'];
   const DEFAULT_START_DATE = '2026-08-31';
@@ -1410,28 +1425,8 @@
       });
     }
 
-    // 5. 重新定義頂部 3 顆操作按鈕（↺ 返回 / 🔄 讀取 / 💾 存檔）＋ 縮短 filterSelect 寬度
+    // 5. 頂部按鍵名稱已直接寫在 header 樣板
     const header = document.querySelector('header');
-    if (header) {
-      const filterSel = document.getElementById('filterSelect');
-      if (filterSel) {
-        filterSel.classList.add('max-w-[148px]', 'truncate');
-      }
-      header.querySelectorAll('button').forEach(btn => {
-        const oc = btn.getAttribute('onclick') || '';
-        if (oc.includes('undoLast')) {
-          btn.textContent = '↺ 返回';
-          btn.title = '復原上一步拖曳操作';
-        } else if (oc.includes('loadData')) {
-          btn.textContent = '🔄 讀取';
-          btn.title = '重新讀取最新 A3 或選擇時間版本';
-          btn.setAttribute('onclick', 'SchApp.openVersionLoadModal()');
-        } else if (btn.id === 'btnSave' || oc.includes('saveToA3')) {
-          btn.textContent = '💾 存檔';
-          btn.title = '存檔回寫 A3 並記錄時間版本';
-        }
-      });
-    }
 
     // 5b. 精簡工具列＋整合完整「🖨️ 列印 ▾」選單（合併總課表＋6師醒目為單一 7 頁選項）
     if (header && !document.getElementById('schToolbarBar')) {
@@ -1440,6 +1435,7 @@
       bar.className = 'no-print relative z-30 bg-slate-50 border-b border-slate-200 px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2 shrink-0 text-xs';
       bar.innerHTML = `
         <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+          <select id="filterSelect" onchange="SchApp.onFilterChange(this.value)" class="border border-slate-300 bg-white rounded-lg px-2 py-1.5 text-xs sm:text-sm font-medium max-w-[148px] truncate"></select>
           <button id="btnToggleConflicts" type="button" onclick="SchApp.toggleSidebar('conflicts')" class="px-2.5 py-1 rounded-lg border font-bold bg-white border-slate-300 text-slate-700 hover:bg-slate-100 transition whitespace-nowrap">
             ⚠️ 衝堂 (0)
           </button>
@@ -1455,41 +1451,12 @@
           </button>
           <span id="schSelectionHint" class="text-slate-500 hidden xl:inline truncate"></span>
         </div>
-        <div class="relative shrink-0" id="schPrintMenuWrap">
-          <button id="btnPrintMenu" type="button" onclick="SchApp.togglePrintMenu(event)" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold shadow-sm transition whitespace-nowrap flex items-center gap-1">
-            <span>🖨️ 列印</span><span class="text-[10px] opacity-80">▾</span>
-          </button>
-          <div id="schPrintMenu" class="hidden absolute right-0 top-full mt-1 w-64 bg-white border border-slate-200 rounded-xl shadow-xl py-1 z-50 text-xs text-slate-800">
-            <button type="button" onclick="SchApp.runPrintAction('current')" class="w-full text-left px-3 py-2 hover:bg-indigo-50 hover:text-indigo-700 font-medium">
-              列印本頁
-            </button>
-            <button type="button" onclick="SchApp.runPrintAction('masterBundle7')" class="w-full text-left px-3 py-2 hover:bg-amber-50 hover:text-amber-800 font-medium">
-              列印總課表（含6師醒目，共7頁）
-            </button>
-            <button type="button" onclick="SchApp.runPrintAction('allTeachers')" class="w-full text-left px-3 py-2 hover:bg-indigo-50 hover:text-indigo-700 font-medium">
-              列印所有教師課表
-            </button>
-            <button type="button" onclick="SchApp.runPrintAction('allRooms')" class="w-full text-left px-3 py-2 hover:bg-indigo-50 hover:text-indigo-700 font-medium">
-              列印所有教室課表
-            </button>
-            <div class="my-1 border-t border-slate-100"></div>
-            <button type="button" onclick="SchApp.openSheetPrintModal('check')" class="w-full text-left px-3 py-2 hover:bg-teal-50 hover:text-teal-800 font-medium">
-              列印出缺席點名表…
-            </button>
-            <button type="button" onclick="SchApp.openSheetPrintModal('diary')" class="w-full text-left px-3 py-2 hover:bg-teal-50 hover:text-teal-800 font-medium">
-              列印教室日誌…
-            </button>
-            <div class="my-1 border-t border-slate-100"></div>
-            <button type="button" onclick="SchApp.runPrintAction('allClasses')" class="w-full text-left px-3 py-2 hover:bg-emerald-50 hover:text-emerald-700 font-medium">
-              列印所有班級通知單
-            </button>
-            <button type="button" onclick="SchApp.runPrintAction('allStudents')" class="w-full text-left px-3 py-2 hover:bg-emerald-50 hover:text-emerald-700 font-medium">
-              列印所有學生個人課表
-            </button>
-          </div>
-        </div>
-      `;
+        `;
       header.insertAdjacentElement('afterend', bar);
+      header.querySelector('.xbar-actions').insertAdjacentHTML('beforeend', `<div id="schPrintMenuWrap">
+          <button id="btnPrintMenu" type="button" onclick="SchApp.togglePrintMenu(event)" class="xbar-btn print">🖨️ 列印 ▾</button>
+          <div id="schPrintMenu" class="hidden xbar-list"><button type="button" onclick="SchApp.runPrintAction('current')">列印本頁</button><hr><button type="button" onclick="SchApp.runPrintAction('masterBundle7')">列印總課表（含6師標示，7頁）</button><button type="button" onclick="SchApp.runPrintAction('allTeachers')">列印全部教師課表</button><button type="button" onclick="SchApp.runPrintAction('allClasses')">列印全部班級通知單</button><button type="button" onclick="SchApp.runPrintAction('allStudents')">列印全部學生課表</button><hr><button type="button" onclick="SchApp.runPrintAction('allRooms')">列印全部教室課表</button><button type="button" onclick="SchApp.openSheetPrintModal('check')">列印出缺席點名表…</button><button type="button" onclick="SchApp.openSheetPrintModal('diary')">列印教室日誌…</button></div>
+        </div>`);
     }
 
     // 6. 地點快速切換浮動選單（點擊卡片上的 C/M/E/L 或 未 時彈出）
@@ -1550,38 +1517,11 @@
     }
 
     // 7b. 時間版本讀取切換小視窗（點頂部「🔄 讀取」開啟）
-    if (!document.getElementById('schVersionLoadModal')) {
-      const vModal = document.createElement('div');
-      vModal.id = 'schVersionLoadModal';
-      vModal.className = 'no-print hidden fixed inset-0 z-[70] bg-slate-900/40 items-center justify-center p-4';
-      vModal.innerHTML = `
-        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm p-4 space-y-3 text-sm" onclick="event.stopPropagation()">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-            <h3 class="font-bold text-base text-slate-900">🔄 讀取時間版本</h3>
-            <button type="button" onclick="SchApp.closeVersionLoadModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
-          </div>
-          <button type="button" onclick="SchApp.closeVersionLoadModal(); SchApp.loadData(true);" class="w-full text-left px-3 py-2.5 rounded-xl border-2 border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 transition flex items-center justify-between gap-2">
-            <div>
-              <div class="font-bold text-indigo-900">目前最新 A3 試算表</div>
-              <div class="text-[11px] text-indigo-700/80">重新同步雲端最新排課資料</div>
-            </div>
-            <span class="text-xs font-bold text-indigo-700 shrink-0">載入 →</span>
-          </button>
-          <div class="space-y-1.5">
-            <div class="text-xs font-bold text-slate-500">歷史時間方案 / 備份紀錄</div>
-            <div id="schVersionList" class="max-h-60 overflow-y-auto space-y-1.5 text-xs"></div>
-          </div>
-          <div class="flex justify-end pt-2 border-t border-slate-100">
-            <button type="button" onclick="SchApp.closeVersionLoadModal()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50 text-xs font-medium">關閉</button>
-          </div>
-        </div>
-      `;
-      vModal.onclick = () => SchApp.closeVersionLoadModal();
-      document.body.appendChild(vModal);
-    }
 
     // 8. 全域點擊外部 / Esc / 捲動自動關閉彈窗
     document.addEventListener('click', (e) => {
+      const reloadWrap = document.getElementById('schReloadWrap');
+      if (reloadWrap && !reloadWrap.contains(e.target)) SchApp.closeVersionLoadModal();
       const printWrap = document.getElementById('schPrintMenuWrap');
       const printMenu = document.getElementById('schPrintMenu');
       if (printMenu && !printMenu.classList.contains('hidden') && printWrap && !printWrap.contains(e.target)) {
@@ -2473,6 +2413,7 @@
 
     togglePrintMenu(e) {
       if (e) e.stopPropagation();
+      this.closeVersionLoadModal();
       closeRoomPopover();
       const menu = document.getElementById('schPrintMenu');
       if (menu) menu.classList.toggle('hidden');
@@ -2608,13 +2549,21 @@
       }
     },
 
+    toggleVersionMenu(e) {
+      if (e) e.stopPropagation();
+      this.closePrintMenu();
+      closeRoomPopover();
+      const menu = document.getElementById('schVersionLoadModal');
+      if (menu && !menu.classList.contains('hidden')) return this.closeVersionLoadModal();
+      this.openVersionLoadModal();
+    },
+
     openVersionLoadModal() {
       const modal = document.getElementById('schVersionLoadModal');
       const listEl = document.getElementById('schVersionList');
       if (!modal || !listEl) return this.loadData(true);
 
       modal.classList.remove('hidden');
-      modal.classList.add('flex');
 
       const renderVersionItems = (backendItems) => {
         const items = [];
@@ -2649,7 +2598,7 @@
         });
 
         if (!items.length) {
-          listEl.innerHTML = '<div class="text-slate-400 text-center py-4 bg-slate-50 rounded-lg border border-dashed border-slate-200">尚無歷史時間版本紀錄<br><span class="text-[11px]">按「💾 存檔」輸入備註（如方案A）後即可在此切換比對</span></div>';
+          listEl.innerHTML = '<div class="text-slate-400 text-center py-4 bg-slate-50 rounded-lg border border-dashed border-slate-200">尚無歷史時間版本紀錄<br><span class="text-[11px]">按「💾 儲存」輸入備註（如方案A）後即可在此切換比對</span></div>';
           return;
         }
         listEl.innerHTML = items.map(it => {
@@ -2698,7 +2647,6 @@
       const modal = document.getElementById('schVersionLoadModal');
       if (!modal) return;
       modal.classList.add('hidden');
-      modal.classList.remove('flex');
     },
 
     loadA0VersionSnapshot(idx) {
@@ -2774,7 +2722,7 @@
       markDirty();
       this.refreshFilterOptions();
       this.render();
-      showToast('success', '已載入 A0 時間版本', `已套用「${v.name}」（記得按「💾 存檔」才會寫回 A3）。`);
+      showToast('success', '已載入 A0 時間版本', `已套用「${v.name}」（記得按「💾 儲存」才會寫回 A3）。`);
     },
 
     loadLocalSnapshot(idx) {
@@ -2790,7 +2738,7 @@
       markDirty();
       this.refreshFilterOptions();
       this.render();
-      showToast('success', '已載入時間方案', `已切換至「${snap.note}」（記得按「💾 存檔」才會寫回 A3）。`);
+      showToast('success', '已載入時間方案', `已切換至「${snap.note}」（記得按「💾 儲存」才會寫回 A3）。`);
     },
 
     loadBackendVersion(versionId) {
@@ -2810,7 +2758,7 @@
             markDirty();
             this.refreshFilterOptions();
             this.render();
-            showToast('success', '已載入歷史版本', `已載入「${versionId}」（按「💾 存檔」即可覆蓋 A3）。`);
+            showToast('success', '已載入歷史版本', `已載入「${versionId}」（按「💾 儲存」即可覆蓋 A3）。`);
           })
           .withFailureHandler(err => {
             setStatus('讀取失敗', 'dirty');
@@ -2970,7 +2918,7 @@
       })));
 
       const onOk = res => {
-        if (btn) { btn.disabled = false; btn.textContent = '💾 存檔'; }
+        if (btn) { btn.disabled = false; btn.textContent = '💾 儲存'; }
         isDirty = false;
         const savedAt = (res && res.savedAt) || formatVersionNow('');
         const verFull = `${savedAt} ${note}`.trim();
@@ -3013,7 +2961,7 @@
       };
 
       const onErr = err => {
-        if (btn) { btn.disabled = false; btn.textContent = '💾 存檔'; }
+        if (btn) { btn.disabled = false; btn.textContent = '💾 儲存'; }
         setStatus('存檔失敗', 'dirty');
         showToast('danger', '存檔失敗', (err && err.message) || String(err));
       };
@@ -3567,24 +3515,27 @@
       host.className = 'h-screen flex flex-col overflow-hidden';
     }
     host.innerHTML = `
-      <header class="no-print bg-white border-b border-slate-200 px-3 sm:px-4 py-2 shrink-0 shadow-sm z-20">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="inline-block w-2 h-6 bg-indigo-600 rounded-sm shrink-0"></span>
-            <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">異想教室智慧排課</h1>
-            <span id="statusBadge" class="text-xs font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 shrink-0">讀取中...</span>
+      <header class="no-print xbar relative z-40">
+        <div class="xbar-brand"><span class="xbar-mark"></span><h1 class="xbar-title">異想教室智慧排課</h1><span id="statusBadge" class="text-xs font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 shrink-0">讀取中...</span></div>
+        <div class="xbar-actions">
+          <div class="xbar-tabs">
+            <button id="btnView_all" type="button" onclick="SchApp.setView('all')" class="bg-indigo-600">總課表</button>
+            <button id="btnView_teacher" type="button" onclick="SchApp.setView('teacher')">教師課表</button>
+            <button id="btnView_room" type="button" onclick="SchApp.setView('room')" class="hidden">教室版</button>
           </div>
-          <div class="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm">
-            <div class="flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg border border-slate-200">
-              <button id="btnView_all" type="button" onclick="SchApp.setView('all')" class="px-3 py-1.5 rounded-md font-bold bg-indigo-600 text-white shadow-sm whitespace-nowrap">總課表</button>
-              <button id="btnView_teacher" type="button" onclick="SchApp.setView('teacher')" class="px-3 py-1.5 rounded-md font-medium text-slate-600 hover:bg-slate-200/70 whitespace-nowrap">教師課表</button>
-              <button id="btnView_room" type="button" onclick="SchApp.setView('room')" class="hidden">教室版</button>
+          <button type="button" onclick="SchApp.undoLast()" class="xbar-btn" title="復原上一步">↺ 復原</button>
+          <div id="schReloadWrap" class="xbar-menu">
+            <button id="btnReload" type="button" onclick="SchApp.toggleVersionMenu(event)" class="xbar-btn">🔄 重新讀取 ▾</button>
+            <div id="schVersionLoadModal" class="hidden xbar-versions">
+              <button type="button" onclick="SchApp.closeVersionLoadModal(); SchApp.loadData(true);" class="w-full text-left px-3 py-2 rounded-lg border-2 border-indigo-200 bg-indigo-50 hover:bg-indigo-100">
+                <div class="font-bold text-indigo-900">重新讀取最新版本</div>
+                <div class="text-[11px] text-indigo-700">同步試算表目前的排課資料</div>
+              </button>
+              <div class="text-xs font-bold text-slate-500 mt-2 mb-1">歷史版本</div>
+              <div id="schVersionList" class="max-h-60 overflow-y-auto space-y-1.5 text-xs"></div>
             </div>
-            <select id="filterSelect" onchange="SchApp.onFilterChange(this.value)" class="border border-slate-300 bg-white rounded-lg px-2 py-1.5 text-xs sm:text-sm font-medium max-w-[148px] truncate"></select>
-            <button type="button" onclick="SchApp.undoLast()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium whitespace-nowrap">↺ 返回</button>
-            <button type="button" onclick="SchApp.loadData(true)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium whitespace-nowrap">🔄 讀取</button>
-            <button id="btnSave" type="button" onclick="SchApp.saveToA3()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm whitespace-nowrap">💾 存檔</button>
           </div>
+          <button id="btnSave" type="button" onclick="SchApp.saveToA3()" class="xbar-btn save">💾 儲存</button>
         </div>
       </header>
 

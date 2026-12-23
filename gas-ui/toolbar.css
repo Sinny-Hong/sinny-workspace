@@ -1,0 +1,29 @@
+/* 異想教室四個系統頁共用頂列：左側標題＋狀態；右側固定順序 分頁 → 復原 → 重新讀取 → 儲存 → 列印 */
+.xbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:8px 16px; background:#fff; border-bottom:1px solid #e2e8f0; font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif; color:#0f172a; flex-shrink:0; }
+.xbar * { box-sizing:border-box; }
+.xbar-brand { display:flex; align-items:center; gap:8px; min-width:0; }
+.xbar-mark { width:8px; height:24px; border-radius:2px; background:#4f46e5; flex-shrink:0; }
+.xbar .xbar-title { margin:0; font-size:18px; font-weight:800; line-height:1.3; white-space:nowrap; color:#0f172a; }
+.xbar-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px; margin-left:auto; }
+.xbar-tabs { display:flex; flex-wrap:wrap; align-items:center; gap:2px; padding:2px; margin-right:6px; background:#f1f5f9; border:1px solid #e2e8f0; border-radius:10px; }
+.xbar .xbar-tabs > button { height:32px; padding:0 12px; border:0; border-radius:8px; background:transparent; color:#475569; font-family:inherit; font-size:14px; line-height:1; font-weight:500; white-space:nowrap; cursor:pointer; box-shadow:none; }
+.xbar .xbar-tabs > button.active, .xbar .xbar-tabs > button.bg-indigo-600 { background:#4f46e5; color:#fff; font-weight:700; }
+.xbar .xbar-btn { display:inline-flex; align-items:center; justify-content:center; gap:4px; width:auto; height:36px; margin:0; padding:0 12px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:#334155; font-size:14px; font-weight:700; line-height:1; white-space:nowrap; cursor:pointer; }
+.xbar .xbar-btn.save { background:#059669; border-color:#059669; color:#fff; }
+.xbar .xbar-btn.print { background:#1e293b; border-color:#1e293b; color:#fff; }
+.xbar .xbar-btn:disabled { opacity:.5; cursor:not-allowed; }
+.xbar-menu, .xbar #schPrintMenuWrap { position:relative; }
+.xbar-menu > summary { list-style:none; }
+.xbar-menu > summary::-webkit-details-marker { display:none; }
+.xbar-versions { position:absolute; right:0; top:calc(100% + 4px); z-index:50; width:280px; padding:8px; background:#fff; border:1px solid #cbd5e1; border-radius:10px; box-shadow:0 8px 20px #0f172a26; }
+.xbar-list { position:absolute; right:0; top:calc(100% + 4px); z-index:50; width:240px; padding:4px 0; background:#fff; border:1px solid #cbd5e1; border-radius:10px; box-shadow:0 8px 20px #0f172a26; }
+.xbar .xbar-list button { display:block; width:100%; height:auto; padding:9px 14px; border:0; border-radius:0; background:none; color:#1e293b; text-align:left; font-size:14px; font-weight:500; cursor:pointer; }
+.xbar .xbar-list button:hover { background:#eef2ff; }
+.xbar .xbar-list button:disabled { opacity:.45; cursor:not-allowed; }
+.xbar .xbar-list hr { margin:4px 0; border:0; border-top:1px solid #e2e8f0; }
+@media (max-width:640px) {
+  .xbar { padding:8px 10px; }
+  .xbar-actions { justify-content:flex-start; margin-left:0; }
+  .xbar-list, .xbar-versions { right:auto; left:0; }
+  .xbar-actions > :last-child .xbar-list { left:auto; right:0; }
+}
