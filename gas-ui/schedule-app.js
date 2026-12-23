@@ -123,8 +123,10 @@
               if (inferred) termCode = inferred;
             }
           }
-        } else if (colA.includes('當前版本') || colA === '版本代號' || colA === '版本') {
+        } else if (colA.includes('排課版本') || colA.includes('當前版本') || colA === '版本代號' || colA === '版本') {
           if (colB) currentVersion = colB;
+        } else if (colA.includes('分組版本')) {
+          // 分組版本供分組表使用，不列入課表頁尾備註
         } else if (colA.includes('學校名稱') || colA === '學校') {
           if (colB) schoolName = colB;
         } else if (colB && colC) {
@@ -3266,8 +3268,89 @@
     }
   };
 
-  window.addEventListener('DOMContentLoaded', () => {
+  function mountBaseShellIfNeeded() {
+    if (document.getElementById('scheduleBody')) return;
+    document.body.className = 'bg-slate-100 text-slate-800 h-screen flex flex-col overflow-hidden text-sm';
+    const host = document.getElementById('app') || document.getElementById('scheduleApp') || document.body;
+    if (host !== document.body) {
+      host.className = 'h-screen flex flex-col overflow-hidden';
+    }
+    host.innerHTML = `
+      <header class="no-print bg-white border-b border-slate-200 px-3 sm:px-4 py-2 shrink-0 shadow-sm z-20">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="inline-block w-2 h-6 bg-indigo-600 rounded-sm shrink-0"></span>
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">異想教室智慧排課</h1>
+            <span id="statusBadge" class="text-xs font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 shrink-0">讀取中...</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm">
+            <div class="flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+              <button id="btnView_all" type="button" onclick="SchApp.setView('all')" class="px-3 py-1.5 rounded-md font-bold bg-indigo-600 text-white shadow-sm whitespace-nowrap">總課表</button>
+              <button id="btnView_teacher" type="button" onclick="SchApp.setView('teacher')" class="px-3 py-1.5 rounded-md font-medium text-slate-600 hover:bg-slate-200/70 whitespace-nowrap">教師版</button>
+              <button id="btnView_room" type="button" onclick="SchApp.setView('room')" class="hidden">教室版</button>
+            </div>
+            <select id="filterSelect" onchange="SchApp.setFilter(this.value)" class="border border-slate-300 bg-white rounded-lg px-2 py-1.5 text-xs sm:text-sm font-medium max-w-[148px] truncate"></select>
+            <button type="button" onclick="SchApp.undoLast()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium whitespace-nowrap">↺ 返回</button>
+            <button type="button" onclick="SchApp.loadData(true)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium whitespace-nowrap">🔄 讀取</button>
+            <button id="btnSave" type="button" onclick="SchApp.saveToA3()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm whitespace-nowrap">💾 存檔</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="flex-1 flex overflow-hidden">
+        <aside class="no-print w-56 sm:w-64 bg-white border-r border-slate-200 flex flex-col shrink-0 h-full overflow-hidden">
+          <div class="p-2.5 border-b border-slate-200 bg-slate-50/70 shrink-0 max-h-[38%] flex flex-col overflow-hidden">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold text-slate-700">⚠️ 衝堂檢查</span>
+              <span id="conflictBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">0</span>
+            </div>
+            <div id="conflictList" class="overflow-y-auto space-y-1 text-xs pr-0.5"></div>
+          </div>
+          <div class="flex-1 flex flex-col overflow-hidden p-2.5">
+            <div class="text-xs font-bold text-slate-700 mb-1.5 shrink-0">📌 未排滿節數池（可拖曳／點選）</div>
+            <div id="unplacedPool" class="flex-1 overflow-y-auto space-y-1.5 pr-0.5 rounded-lg transition"></div>
+          </div>
+        </aside>
+
+        <main class="flex-1 overflow-auto p-2.5 sm:p-3">
+          <table class="w-full border-collapse bg-white border border-slate-300 shadow-sm min-w-[680px]">
+            <thead>
+              <tr class="bg-slate-100 text-slate-800 text-xs sm:text-sm">
+                <th class="border border-slate-300 py-2 px-1 text-center w-[8%]">節次</th>
+                <th class="border border-slate-300 py-2 px-1 text-center w-[18.4%]">週一</th>
+                <th class="border border-slate-300 py-2 px-1 text-center w-[18.4%]">週二</th>
+                <th class="border border-slate-300 py-2 px-1 text-center w-[18.4%]">週三</th>
+                <th class="border border-slate-300 py-2 px-1 text-center w-[18.4%]">週四</th>
+                <th class="border border-slate-300 py-2 px-1 text-center w-[18.4%]">週五</th>
+              </tr>
+            </thead>
+            <tbody id="scheduleBody"></tbody>
+          </table>
+        </main>
+      </div>
+
+      <div id="toast" class="no-print fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-50 hidden">
+        <div id="toastBox" class="rounded-xl shadow-lg border px-4 py-3 text-sm flex items-start gap-2.5">
+          <span id="toastIcon" class="text-lg leading-none mt-0.5">✅</span>
+          <div class="flex-1">
+            <div id="toastTitle" class="font-bold"></div>
+            <div id="toastMsg" class="mt-0.5 leading-relaxed"></div>
+          </div>
+          <button type="button" onclick="SchApp.hideToast()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function boot() {
+    mountBaseShellIfNeeded();
     injectEnhancedUI();
     SchApp.loadData(false);
-  });
+  }
+
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
 })();

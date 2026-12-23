@@ -71,8 +71,10 @@
             semester = termCodeToSemester(colB);
           }
         }
-      } else if (colA.includes('當前版本') || colA === '版本代號' || colA === '版本') {
+      } else if (colA.includes('排課版本') || colA.includes('當前版本') || colA === '版本代號' || colA === '版本') {
         if (colB) version = colB;
+      } else if (colA.includes('分組版本')) {
+        // 分組版本供分組表使用，不列入成績比例頁尾備註
       } else if (colA.includes('學校名稱') || colA === '學校') {
         if (colB) schoolName = colB;
       } else if (colB && colC) {
@@ -498,14 +500,14 @@
 
     if (document.getElementById('scoresMainRoot')) return;
 
-    const host = document.getElementById('scoresApp') || document.body;
+    const host = document.getElementById('app') || document.getElementById('scoresApp') || document.body;
     host.innerHTML = `
       <div id="scoresMainRoot" class="h-screen flex flex-col overflow-hidden bg-slate-100 text-slate-800 text-sm">
         <header class="no-print bg-white border-b border-slate-200 px-3 sm:px-4 py-2 shrink-0 shadow-sm z-20">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
               <span class="inline-block w-2 h-6 bg-indigo-600 rounded-sm shrink-0"></span>
-              <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">115 異想教室成績比例與登錄系統</h1>
+              <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">異想教室成績比例與登錄</h1>
               <span id="scoresStatusBadge" class="text-xs font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 shrink-0">讀取中...</span>
             </div>
             <div class="flex flex-wrap items-center gap-1.5 text-xs">
@@ -1100,8 +1102,14 @@
     }
   };
 
-  window.addEventListener('DOMContentLoaded', () => {
+  function boot() {
     mountShellIfNeeded();
     ScoresApp.loadData();
-  });
+  }
+
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
 })();

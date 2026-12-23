@@ -3,12 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>115 異想教室成績比例與登錄系統</title>
+  <title>異想教室｜成績比例與登錄</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-100 text-slate-800 h-screen overflow-hidden">
-  <div id="scoresApp"></div>
-  <!-- GAS 薄殼入口（?page=scores），介面邏輯動態載入自 GitHub Pages -->
-  <script src="https://sinny-hong.github.io/sinny-workspace/gas-ui/scores-app.js"></script>
+  <div id="app"></div>
+  <script>
+    (function () {
+      var s = document.createElement('script');
+      s.src = 'https://sinny-hong.github.io/sinny-workspace/gas-ui/scores-app.js?v=' + Date.now();
+      document.body.appendChild(s);
+    })();
+  </script>
 </body>
 </html>
