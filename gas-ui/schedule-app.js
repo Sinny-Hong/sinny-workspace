@@ -871,16 +871,46 @@
     `;
   }
 
+  function getShortOrigSubjectTag(subj) {
+    const s = String(subj || '').trim();
+    if (!s) return '';
+    if (s.startsWith('選') && s.length >= 2) return s.slice(0, 2);
+    if (s.includes('國文') || s.includes('國語')) return '國';
+    if (s.includes('英語') || s.includes('英文')) return '英';
+    if (s.includes('數學')) return '數';
+    if (s.includes('自然') || s.includes('理化') || s.includes('生物') || s.includes('地科')) return '自';
+    if (s.includes('歷史')) return '歷';
+    if (s.includes('地理')) return '地';
+    if (s.includes('公民')) return '公';
+    if (s.includes('體育')) return '體';
+    if (s.includes('輔導')) return '輔';
+    if (s.includes('綜合')) return '綜';
+    if (s.includes('音樂')) return '音';
+    if (s.includes('視藝') || s.includes('美術')) return '美';
+    if (s.includes('表藝')) return '表';
+    if (s.includes('童軍')) return '童';
+    if (s.includes('家政')) return '家';
+    if (s.includes('資科') || s.includes('資訊')) return '資';
+    if (s.includes('生科') || s.includes('生活科技')) return '生';
+    if (s.includes('健康')) return '健';
+    if (s.includes('本土') || s.includes('閩') || s.includes('客')) return '本';
+    if (s.includes('社團')) return '社';
+    return s.slice(0, 1);
+  }
+
   function buildStudentRowsScreenHtml(studentList, code) {
     const list = (studentList || []).filter(Boolean);
     if (!list.length) return '';
-    // 螢幕上開啟「顯示原班科目」時，自動切換為一直排（一列一位學生），方便檢視原班科目與拖曳比對
+    // 維持左右兩排；開啟「顯示原班科目」時，於姓名旁附註精簡原班科目小字（滑鼠移上可看完整課名）
     if (showOrigSubjectHint && code) {
-      return `<div class="flex flex-col gap-0.5 px-0.5 text-left text-[11.5px] leading-snug">` +
+      return `<div class="w-[96%] mx-auto grid grid-cols-2 gap-x-1 gap-y-0.5 text-center text-[11px] leading-tight opacity-95">` +
         list.map(st => {
-          const subj = getStudentOrigSubjectFull(st, code);
-          const subjTag = subj ? ` <span class="text-indigo-700 font-semibold">(${escapeHtml(subj)})</span>` : '';
-          return `<div class="truncate whitespace-nowrap">${escapeHtml(st)}${subjTag}</div>`;
+          const fullSubj = getStudentOrigSubjectFull(st, code);
+          const shortTag = getShortOrigSubjectTag(fullSubj);
+          const badge = shortTag
+            ? `<span class="ml-0.5 px-0.5 rounded bg-indigo-100/90 text-indigo-800 text-[9px] font-bold leading-none shrink-0" title="原班：${escapeHtml(fullSubj)}">${escapeHtml(shortTag)}</span>`
+            : '';
+          return `<span class="inline-flex items-center justify-center min-w-0 whitespace-nowrap" title="${escapeHtml(fullSubj ? `${st}（原班：${fullSubj}）` : st)}"><span class="truncate">${escapeHtml(st)}</span>${badge}</span>`;
         }).join('') +
         `</div>`;
     }
@@ -1414,7 +1444,7 @@
           <button id="btnToggleUnplaced" type="button" onclick="SchApp.toggleSidebar('unplaced')" class="px-2.5 py-1 rounded-lg border font-bold bg-white border-slate-300 text-slate-700 hover:bg-slate-100 transition whitespace-nowrap">
             📌 未排 (0)
           </button>
-          <label id="schOrigHintToggleWrap" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-medium cursor-pointer select-none whitespace-nowrap transition" title="總課表開啟後會自動轉為學生一直排並於姓名後顯示該節原班科目">
+          <label id="schOrigHintToggleWrap" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-medium cursor-pointer select-none whitespace-nowrap transition" title="總課表維持左右兩排，並於學生姓名旁附註原班科目小字（滑鼠移上顯示完整課名）">
             <input id="chkShowOrigHint" type="checkbox" onchange="SchApp.toggleOrigSubjectHint(this.checked)" class="rounded border-slate-300 text-indigo-600" />
             <span>顯示原班科目</span>
           </label>
