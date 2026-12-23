@@ -1,133 +1,126 @@
 (function () {
-  const DAYS = ['', '週一', '週二', '週三', '週四', '週五'];
+  'use strict';
+
   const TABS = [
-    { id: 'summary', label: '總表（比例）' },
-    { id: 'chinese', label: '國文' },
-    { id: 'english', label: '英文' },
-    { id: 'math', label: '數學' },
-    { id: 'other', label: '其他科／巡迴' }
+    { id: 'chinese', label: '國文評分單' },
+    { id: 'english', label: '英文評分單' },
+    { id: 'math', label: '數學評分單' },
+    { id: 'noncore', label: '非學科評分單' },
+    { id: 'summary', label: '比例總表' }
   ];
 
-  // 核心三科每週原班基準節數與「超過半數」門檻
-  // 國文 5 節：>= 3 節 -> 100%，否則 50%
+  // 核心三科每週原班基準節數與「超過半數」門檻（104.1.7 特推會決議）
+  // 國文 5 節：>= 3 節 -> 100%，< 3 節 -> 50%
+  // 英文 3 節：>= 2 節 -> 100%，< 2 節 -> 50%
   // 數學 4 節：>= 3 節 -> 100%，<= 2 節 -> 50%
-  // 英文 3 節：>= 2 節 -> 100%，否則 50%
   const CORE_RULES = {
     chinese: { label: '國文', total: 5, fullThreshold: 3 },
     english: { label: '英文', total: 3, fullThreshold: 2 },
     math: { label: '數學', total: 4, fullThreshold: 3 }
   };
 
-  let currentTab = 'summary';
-  let gradeFilter = 'ALL';
-  let searchQuery = '';
-  let showArrows = true; // 含箭頭指示 / 純淨無箭頭 切換開關
+  let currentTab = 'chinese';
+  let examValue = '上學期|第一次';
+  let selectedOriginalTeacher = 'all';
+  let selectedResourceTeacher = 'all';
+  let viewMode = 'compact'; // compact（班級集中｜格內 50%）| arrow（比例分區｜箭頭）
+  let summaryGradeFilter = 'ALL';
+  let summarySearch = '';
+  let studentSearch = '';
   let toastTimer = null;
+
+  const excludedByTab = {
+    chinese: loadExcludedSet('scores-excluded-chinese'),
+    english: loadExcludedSet('scores-excluded-english'),
+    math: loadExcludedSet('scores-excluded-math'),
+    noncore: loadExcludedSet('scores-excluded-noncore')
+  };
 
   let meta = {
     schoolName: '臺南市立新市國民中學',
     termCode: '115-1',
+    yearNum: '115',
     semester: '115學年度第一學期',
     version: '',
     notes: []
   };
 
-  function termCodeToSemester(code) {
-    const s = String(code || '').trim();
-    if (!s) return '115學年度第一學期';
-    const m = s.match(/^(\d+)\s*[-－–]\s*([12])$/);
-    if (m) return `${m[1]}學年度第${m[2] === '1' ? '一' : '二'}學期`;
-    return s;
-  }
-
-  function parseA0SheetRows(rawRows) {
-    const rows = Array.isArray(rawRows)
-      ? rawRows
-      : (rawRows && (rawRows.rows || rawRows.values || rawRows.data)) || [];
-    if (!Array.isArray(rows) || !rows.length) return;
-
-    let schoolName = meta.schoolName || '臺南市立新市國民中學';
-    let termCode = meta.termCode || '115-1';
-    let semester = meta.semester || '115學年度第一學期';
-    let version = meta.version || '';
-    const notes = [];
-
-    rows.forEach(row => {
-      if (!Array.isArray(row)) return;
-      const colA = String(row[0] ?? '').trim();
-      const colB = String(row[1] ?? '').trim();
-      const colC = String(row[2] ?? '').trim();
-      const isHeader = (colA === '項目' || colA === '項目名稱' || colA === '設定項目') &&
-        (colB === '內容' || colB === '設定內容' || colB === '值' || colC.includes('套用'));
-      if (isHeader || (!colA && !colB)) return;
-
-      if (colA.includes('學期代碼') || colA === '學期') {
-        if (colB) {
-          const m = colB.match(/^(\d+)\s*[-－–]\s*([12])$/);
-          if (m) {
-            termCode = `${m[1]}-${m[2]}`;
-            semester = termCodeToSemester(termCode);
-          } else {
-            semester = termCodeToSemester(colB);
-          }
-        }
-      } else if (colA.includes('排課版本') || colA.includes('當前版本') || colA === '版本代號' || colA === '版本') {
-        if (colB) version = colB;
-      } else if (colA.includes('分組版本')) {
-        // 分組版本供分組表使用，不列入成績比例頁尾備註
-      } else if (colA.includes('學校名稱') || colA === '學校') {
-        if (colB) schoolName = colB;
-      } else if (colB && colC) {
-        notes.push({ key: colA, content: colB, applyTo: colC });
-      }
-    });
-
-    meta = { ...meta, schoolName, termCode, semester, version, notes };
-  }
-
-  function getA0NotesFor(keywords) {
-    const kws = Array.isArray(keywords) ? keywords : [keywords];
-    return (meta.notes || [])
-      .filter(n => n.content && n.applyTo && (n.applyTo.includes('全部') || kws.some(k => k && n.applyTo.includes(k))))
-      .map(n => n.content);
-  }
-
-  let rawStudents = []; // A1 學生基本資料
-  let rawGroups = [];   // A3 授課組別與時間代碼
+  let rawStudents = [];
+  let rawGroups = [];
   let a4State = {
     status: 'idle', // idle | loading | loaded | empty | error
     errorMsg: '',
-    classes: {},    // { '102': { class, tutor, orig: { '11': '國文\n李老師', ... } } }
+    classes: {},
     students: []
   };
 
-  let computedRows = []; // 即時運算後的每位學生比例與抽離明細
+  // 即時運算後的各科評分單紀錄與比例總表列
+  let computed = {
+    chinese: [],  // [{ id, className, seat, name, originalTeacher, resourceTeacher, pulloutCount, subject:'國文' }]
+    english: [],  // [{ id, className, seat, name, originalTeacher, resourceTeacher, pulloutCount, subject:'英文' }]
+    math: [],     // [{ id, className, seat, name, originalTeacher, resourceTeacher, pulloutCount, subject:'數學' }]
+    noncore: [],  // [{ id, className, seat, name, originalSubject, withdrawnSubject, resourceTeacher, originalTeacher }]
+    summary: []   // 內部核對用比例總表
+  };
 
-  function escapeHtml(str) {
-    return String(str ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+  /* ==================== 基礎工具 ==================== */
+
+  function loadExcludedSet(key) {
+    try {
+      return new Set(JSON.parse(sessionStorage.getItem(key) || '[]'));
+    } catch (_) {
+      return new Set();
+    }
+  }
+
+  function saveExcludedSet(tabId) {
+    try {
+      const set = excludedByTab[tabId];
+      if (set) sessionStorage.setItem('scores-excluded-' + tabId, JSON.stringify([...set]));
+    } catch (_) {}
+  }
+
+  function escapeHtml(val) {
+    return String(val ?? '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[ch]);
+  }
+
+  function normalizeKey(val) {
+    return String(val ?? '').replace(/[\s　:：()（）_\-]/g, '').toLowerCase();
   }
 
   function normalizeClassCode(cls) {
     return String(cls || '').trim().replace(/班$/, '');
   }
 
-  function formatClassLabel(cls) {
+  function classAliases(cls) {
     const c = normalizeClassCode(cls);
-    return c ? `${c}班` : '';
+    if (!c) return [];
+    const out = [c];
+    if (/^[789]\d{2}$/.test(c)) out.push(String(Number(c[0]) - 6) + c.slice(1));
+    else if (/^[123]\d{2}$/.test(c)) out.push(String(Number(c[0]) + 6) + c.slice(1));
+    return out;
   }
 
   function inferGradeFromClass(cls) {
-    const c = normalizeClassCode(cls);
-    if (!c) return '';
-    const first = c[0];
-    if (first === '1' || first === '7') return '1';
-    if (first === '2' || first === '8') return '2';
-    if (first === '3' || first === '9') return '3';
-    return first;
+    const ch = normalizeClassCode(cls).charAt(0);
+    if (ch === '7' || ch === '1') return '1';
+    if (ch === '8' || ch === '2') return '2';
+    if (ch === '9' || ch === '3') return '3';
+    return ch;
+  }
+
+  function guessGroupSubject(name) {
+    const s = String(name || '');
+    if (s.includes('國')) return '國文';
+    if (s.includes('英')) return '英文';
+    if (s.includes('數')) return '數學';
+    if (s.includes('生活')) return '生活';
+    if (s.includes('社交')) return '社交';
+    if (s.includes('巡迴')) return '巡迴';
+    if (s.includes('訓練')) return '訓練';
+    return '其他';
   }
 
   function parseCodes(str) {
@@ -146,30 +139,97 @@
     if (!courseStr) return { subject: '', teacher: '' };
     const s = String(courseStr).trim();
     if (s.includes('\n')) {
-      const parts = s.split(/\r?\n/);
-      return { subject: (parts[0] || '').trim(), teacher: (parts[1] || '').trim() };
+      const parts = s.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+      return { subject: parts[0] || '', teacher: parts.slice(1).join(' ').trim() };
     }
     const match = s.match(/^([^(（]+)[(（]([^)）]+)[)）]$/);
     if (match) return { subject: match[1].trim(), teacher: match[2].trim() };
-    const spaceParts = s.split(/\s+/);
-    if (spaceParts.length > 1) return { subject: spaceParts[0].trim(), teacher: spaceParts.slice(1).join(' ').trim() };
+    const sp = s.split(/\s+/);
+    if (sp.length > 1) return { subject: sp[0].trim(), teacher: sp.slice(1).join(' ').trim() };
     return { subject: s, teacher: '' };
   }
 
   function classifyCoreSubject(subjectStr) {
     const s = String(subjectStr || '').trim();
     if (!s) return null;
-    if (s.includes('國文') || s.includes('國語') || s === '國') return 'chinese';
-    if (s.includes('英語') || s.includes('英文') || s === '英') return 'english';
-    if (s.includes('數學') || s === '數') return 'math';
+    if (/^(國文|國語|國)$/.test(s) || (s.includes('國文') && !s.includes('選'))) return 'chinese';
+    if (/^(英文|英語|英)$/.test(s) || ((s.includes('英文') || s.includes('英語')) && !s.includes('選'))) return 'english';
+    if (/^(數學|數)$/.test(s) || (s.includes('數學') && !s.includes('選'))) return 'math';
     return null;
   }
 
-  function isItinerantGroup(g) {
-    if (!g) return false;
-    const combined = `${g.name || ''} ${g.subject || ''} ${g.note || ''} ${g.room || ''}`;
-    return combined.includes('巡迴');
+  function dailyScoreRatio(subKey, pulloutCount) {
+    const rule = CORE_RULES[subKey];
+    if (!rule) return 100;
+    return pulloutCount >= rule.fullThreshold ? 100 : 50;
   }
+
+  function termCodeToSemester(code) {
+    const s = String(code || '').trim();
+    if (!s) return '115學年度第一學期';
+    const m = s.match(/^(\d+)\s*[-－–]\s*([12])$/);
+    if (m) return `${m[1]}學年度第${m[2] === '1' ? '一' : '二'}學期`;
+    return s;
+  }
+
+  function parseA0SheetRows(rawRows) {
+    const rows = Array.isArray(rawRows) ? rawRows : [];
+    if (!rows.length) return;
+
+    let schoolName = meta.schoolName || '臺南市立新市國民中學';
+    let termCode = meta.termCode || '115-1';
+    let yearNum = meta.yearNum || '115';
+    let semester = meta.semester || '115學年度第一學期';
+    let version = meta.version || '';
+    const notes = [];
+
+    rows.forEach(row => {
+      if (!Array.isArray(row)) return;
+      const colA = String(row[0] ?? '').trim();
+      const colB = String(row[1] ?? '').trim();
+      const colC = String(row[2] ?? '').trim();
+      const isHeader = (colA === '項目' || colA === '項目名稱' || colA === '設定項目') &&
+        (colB === '內容' || colB === '設定內容' || colB === '值' || colC.includes('套用'));
+      if (isHeader || (!colA && !colB)) return;
+
+      if (colA.includes('學期代碼') || colA === '學期') {
+        if (colB) {
+          const m = colB.match(/^(\d+)\s*[-－–]\s*([12])$/);
+          if (m) {
+            termCode = `${m[1]}-${m[2]}`;
+            yearNum = m[1];
+            semester = termCodeToSemester(termCode);
+            const defaultSemTerm = m[2] === '2' ? '下學期' : '上學期';
+            const periodPart = examValue.split('|')[1] || '第一次';
+            examValue = `${defaultSemTerm}|${periodPart}`;
+          } else {
+            semester = termCodeToSemester(colB);
+            const ym = colB.match(/(\d+)/);
+            if (ym) yearNum = ym[1];
+          }
+        }
+      } else if (colA.includes('排課版本') || colA.includes('當前版本') || colA === '版本代號' || colA === '版本') {
+        if (colB) version = colB;
+      } else if (colA.includes('分組版本')) {
+        // 分組版本不混入評分單
+      } else if (colA.includes('學校名稱') || colA === '學校') {
+        if (colB) schoolName = colB;
+      } else if (colB && colC) {
+        notes.push({ key: colA, content: colB, applyTo: colC });
+      }
+    });
+
+    meta = { ...meta, schoolName, termCode, yearNum, semester, version, notes };
+  }
+
+  function getA0NotesFor(keywords) {
+    const kws = Array.isArray(keywords) ? keywords : [keywords];
+    return (meta.notes || [])
+      .filter(n => n.content && n.applyTo && (n.applyTo.includes('全部') || kws.some(k => k && n.applyTo.includes(k))))
+      .map(n => n.content);
+  }
+
+  /* ==================== 萬用全分頁資料轉接（getAllSheetsData） ==================== */
 
   function extractOrigSlots(item) {
     const orig = {};
@@ -179,15 +239,6 @@
         const code = String(k).replace(/^原/, '').trim();
         if (/^[1-5][1-8]$/.test(code) && String(v || '').trim()) orig[code] = String(v).trim();
       });
-    }
-    for (let d = 1; d <= 5; d++) {
-      for (let p = 1; p <= 8; p++) {
-        const code = `${d}${p}`;
-        if (!orig[code]) {
-          const val = item[`原${code}`] || item[code] || '';
-          if (String(val).trim()) orig[code] = String(val).trim();
-        }
-      }
     }
     return orig;
   }
@@ -199,15 +250,17 @@
     const students = [];
 
     if (!Array.isArray(raw) && raw.classes) {
-      const list = Array.isArray(raw.classes) ? raw.classes : Object.entries(raw.classes).map(([k, v]) => ({ class: k, ...(v || {}) }));
+      const list = Array.isArray(raw.classes)
+        ? raw.classes
+        : Object.entries(raw.classes).map(([k, v]) => ({ class: k, ...(v || {}) }));
       list.forEach(item => {
         const cls = normalizeClassCode(item.class || item.className || item['班級'] || '');
         if (!cls) return;
-        classes[cls] = {
-          class: cls,
-          tutor: String(item.tutor || item.homeroomTeacher || item['導師'] || '').trim(),
-          orig: extractOrigSlots(item)
-        };
+        const orig = extractOrigSlots(item);
+        const tutor = String(item.tutor || item['導師'] || '').trim();
+        classAliases(cls).forEach(code => {
+          classes[code] = { class: code, tutor: tutor || (classes[code] && classes[code].tutor) || '', orig };
+        });
       });
     }
 
@@ -216,22 +269,26 @@
       if (!item || typeof item !== 'object') return;
       const cls = normalizeClassCode(item.class || item.className || item['班級'] || '');
       const name = String(item.name || item.studentName || item['姓名'] || '').trim();
-      const tutor = String(item.tutor || item.homeroomTeacher || item['導師'] || '').trim();
+      const tutor = String(item.tutor || item['導師'] || '').trim();
       const orig = extractOrigSlots(item);
-
       if (cls && (Object.keys(orig).length || tutor)) {
-        if (!classes[cls] || Object.keys(orig).length > Object.keys(classes[cls].orig || {}).length) {
-          classes[cls] = {
-            class: cls,
-            tutor: tutor || (classes[cls] && classes[cls].tutor) || '',
-            orig: Object.keys(orig).length ? orig : ((classes[cls] && classes[cls].orig) || {})
-          };
-        } else if (tutor && !classes[cls].tutor) {
-          classes[cls].tutor = tutor;
-        }
+        classAliases(cls).forEach(code => {
+          if (!classes[code]) classes[code] = { class: code, tutor, orig };
+          else {
+            if (tutor && !classes[code].tutor) classes[code].tutor = tutor;
+            if (!Object.keys(classes[code].orig || {}).length) classes[code].orig = orig;
+          }
+        });
       }
-      if (name && name !== '姓名') {
-        students.push({ class: cls, name, label: `${cls}${name}`.replace(/\s+/g, ''), tutor, orig });
+      if (name) {
+        students.push({
+          class: cls,
+          seatNo: String(item.seatNo || item['座號'] || '').trim(),
+          name,
+          label: String(item.label || `${cls}${name}`).trim(),
+          tutor,
+          orig
+        });
       }
     });
 
@@ -239,988 +296,1579 @@
     return { status: hasData ? 'loaded' : 'empty', errorMsg: '', classes, students };
   }
 
-  function formatVersionNow() {
-    const d = new Date();
-    const pad = n => String(n).padStart(2, '0');
-    return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  function adaptAllSheetsPayload(res) {
+    const sheets = (res && res.sheets) || {};
+    const raw = (res && res.raw) || {};
+    const names = (res && Array.isArray(res.sheetNames) && res.sheetNames.length)
+      ? res.sheetNames
+      : Object.keys(sheets);
+    const findName = (prefix, kws, fb) =>
+      names.find(n => n.toUpperCase().startsWith(prefix)) ||
+      names.find(n => kws.some(k => n.includes(k))) || fb;
+
+    const sA0 = findName('A0', ['設定'], 'A0設定');
+    const sA1 = findName('A1', ['個資', '基本資料'], 'A1個資');
+    const sA2 = findName('A2', ['配課', '需求'], 'A2配課');
+    const sA3 = findName('A3', ['授課', '分組'], 'A3授課');
+    const sA4 = findName('A4', ['原班', '班級課表'], 'A4原班');
+    const sA5 = findName('A5', ['簡介', '特殊生'], 'A5簡介');
+
+    // 解析 A4原班（701/801/901 <-> 101/201/301 雙向相容）
+    const classes = {};
+    const a4Raw = raw[sA4] || [];
+    if (a4Raw.length) {
+      let hIdx = a4Raw.findIndex(r => Array.isArray(r) && String(r[0] || '').trim() === '班級');
+      if (hIdx < 0) hIdx = 2;
+      for (let r = hIdx + 1; r < a4Raw.length; r++) {
+        const row = a4Raw[r] || [];
+        const rawCls = normalizeClassCode(row[0]);
+        if (!rawCls) continue;
+        const orig = {};
+        for (let d = 1; d <= 5; d++) {
+          for (let p = 1; p <= 8; p++) {
+            const col = 1 + (d - 1) * 8 + (p - 1);
+            const cell = String(row[col] || '').trim();
+            if (cell) orig[`${d}${p}`] = cell.split(/\r?\n/).map(s => s.trim()).filter(Boolean).join('\n');
+          }
+        }
+        classAliases(rawCls).forEach(code => { classes[code] = { class: code, tutor: '', orig }; });
+      }
+    }
+
+    // 合併 A1 + A2 + A4 + A5 學生資料
+    const a2ByKey = {};
+    (sheets[sA2] || []).forEach(r => {
+      const k = normalizeClassCode(r['班級']) + String(r['學生'] || r['姓名'] || '').trim();
+      if (k) a2ByKey[k] = r;
+    });
+    const a5ByKey = {};
+    (sheets[sA5] || []).forEach(r => {
+      const k = normalizeClassCode(r['班級']) + String(r['學生'] || r['姓名'] || '').trim();
+      if (k) a5ByKey[k] = r;
+    });
+
+    const students = [];
+    (sheets[sA1] || []).forEach(r => {
+      const cls = normalizeClassCode(r['班級']);
+      const name = String(r['姓名'] || r['學生'] || '').trim();
+      if (!cls && !name) return;
+      const label = String(r['班級姓名'] || (cls + name)).trim();
+      const tutor = String(r['導師'] || '').trim();
+      const hitCls = classAliases(cls).map(k => classes[k]).find(Boolean);
+      if (tutor) {
+        classAliases(cls).forEach(k => { if (classes[k] && !classes[k].tutor) classes[k].tutor = tutor; });
+      }
+      const a2 = a2ByKey[cls + name] || {};
+      const a5 = a5ByKey[cls + name] || {};
+      students.push({
+        id: label,
+        class: cls,
+        grade: inferGradeFromClass(cls),
+        seatNo: String(r['座號'] || '').trim(),
+        name,
+        label,
+        tutor: tutor || (hitCls ? hitCls.tutor : ''),
+        counselor: String(r['輔導教師'] || '').trim(),
+        cat: String(r['身心障礙類別'] || a5['障礙類別'] || '').trim(),
+        teamText: String(a2['專團'] || '').trim(),
+        specialNote: String(a5['特殊狀況'] || '').trim(),
+        orig: hitCls ? hitCls.orig : {}
+      });
+    });
+
+    const groups = [];
+    (sheets[sA3] || []).forEach((r, idx) => {
+      const name = String(r['分組'] || '').trim();
+      const teacher = String(r['特教教師'] || '').trim();
+      if (!name && !teacher) return;
+      const stuStr = String(r['學生'] || '').trim();
+      const rawP = String(r['節數'] || '').trim();
+      groups.push({
+        id: 'G_' + (idx + 1),
+        note: String(r['備註'] || '').trim(),
+        teacher,
+        name,
+        subject: guessGroupSubject(name),
+        periods: rawP === '' ? '' : Number(rawP),
+        room: String(r['上課地點'] || '').trim(),
+        timeCode: String(r['時間代碼'] || '').trim(),
+        timeText: String(r['時間'] || '').trim(),
+        students: stuStr ? stuStr.split(/[、,，\n]+/).map(s => s.trim()).filter(Boolean) : []
+      });
+    });
+
+    return {
+      a0Rows: raw[sA0] || [],
+      students,
+      groups,
+      a4: { classes, students },
+      updatedAt: (res && res.updatedAt) || ''
+    };
   }
 
-  function setStatus(text, type) {
-    const el = document.getElementById('scoresStatusBadge');
-    if (!el) return;
-    el.textContent = text;
-    el.className = 'text-xs font-semibold px-2 py-0.5 rounded border shrink-0 ' +
-      (type === 'dirty' ? 'bg-rose-50 text-rose-700 border-rose-200' :
-       type === 'loading' ? 'bg-amber-50 text-amber-700 border-amber-200' :
-       'bg-emerald-50 text-emerald-700 border-emerald-200');
+  /* ==================== 核心即時比對引擎（零公式中繼） ==================== */
+
+  function findStudentOrigMap(stu) {
+    if (stu.orig && Object.keys(stu.orig).length) return stu.orig;
+    const cls = normalizeClassCode(stu.class);
+    for (const alias of classAliases(cls)) {
+      if (a4State.classes[alias] && Object.keys(a4State.classes[alias].orig || {}).length) {
+        return a4State.classes[alias].orig;
+      }
+    }
+    const stuHit = (a4State.students || []).find(s =>
+      s.label === stu.label || (s.name === stu.name && (!cls || classAliases(s.class).includes(cls)))
+    );
+    return (stuHit && stuHit.orig) || {};
   }
 
-  function showToast(type, title, msg) {
-    const toast = document.getElementById('scoresToast');
-    if (!toast) return;
-    document.getElementById('scoresToastTitle').textContent = title;
-    document.getElementById('scoresToastMsg').textContent = msg;
-    document.getElementById('scoresToastBox').className = 'rounded-xl shadow-lg border px-4 py-3 text-sm flex items-start gap-2.5 ' +
-      (type === 'danger' ? 'bg-rose-50 border-rose-300 text-rose-900' :
-       type === 'info' ? 'bg-amber-50 border-amber-300 text-amber-900' :
-       'bg-emerald-50 border-emerald-200 text-emerald-900');
-    document.getElementById('scoresToastIcon').textContent = type === 'danger' ? '🚨' : (type === 'info' ? 'ℹ️' : '✅');
-    toast.classList.remove('hidden');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.add('hidden'), type === 'danger' ? 5000 : 2800);
+  /** 從該班整週 A4原班 尋找核心三科的原班任課教師（作為補位防呆） */
+  function findClassCoreTeacherFromA4(origMap, coreKey) {
+    const teachers = new Set();
+    Object.values(origMap || {}).forEach(val => {
+      const parsed = parseCourseDetail(val);
+      if (classifyCoreSubject(parsed.subject) === coreKey && parsed.teacher) {
+        teachers.add(parsed.teacher);
+      }
+    });
+    return [...teachers].join('、');
   }
 
-  // ---- 核心零公式即時運算引擎（A1 + A3 + A4） ----
+  function doesGroupIncludeStudent(group, stu) {
+    const list = (group && group.students) || [];
+    const stuLabel = String(stu.label || '').replace(/\s+/g, '');
+    const stuName = String(stu.name || '').trim();
+    const stuAliases = classAliases(stu.class);
+    return list.some(raw => {
+      const clean = String(raw || '').replace(/\(.*?\)|（.*?）/g, '').replace(/\s+/g, '').trim();
+      if (!clean) return false;
+      if (stuLabel && clean === stuLabel) return true;
+      const p = parseStudentLabelFallback(clean);
+      if (p.name && stuName && p.name === stuName) {
+        if (!p.cls || !stuAliases.length || stuAliases.includes(p.cls)) return true;
+      }
+      return false;
+    });
+  }
+
   function recomputeAll() {
-    // 1. 建立學生主清單（優先 A1，再補上 A3 中出現但 A1 缺漏的學生）
+    // 1. 建立學生總冊（A1 為主，若 A3 有額外名單自動補齊）
     const stuMap = new Map();
     (rawStudents || []).forEach(s => {
-      const cls = normalizeClassCode(s.class || s.className || s['班級'] || '');
-      const name = String(s.name || s.studentName || s['姓名'] || '').trim();
-      const seatNo = String(s.seatNo || s.seat || s['座號'] || '').trim();
-      const label = String(s.label || `${cls}${name}`).replace(/\s+/g, '').trim();
-      if (!label) return;
-      const parsed = parseStudentLabelFallback(label);
-      const finalCls = cls || parsed.cls;
-      const finalName = name || parsed.name;
-      const a4Cls = a4State.classes[finalCls];
+      const cls = normalizeClassCode(s.class);
+      const name = String(s.name || '').trim();
+      if (!name) return;
+      const label = String(s.label || `${cls}${name}`).trim();
       stuMap.set(label, {
-        class: finalCls,
-        grade: String(s.grade || inferGradeFromClass(finalCls)),
-        seatNo,
-        name: finalName,
+        class: cls,
+        grade: s.grade || inferGradeFromClass(cls),
+        seatNo: String(s.seatNo || '').trim(),
+        name,
         label,
-        tutor: String(s.tutor || s['導師'] || (a4Cls && a4Cls.tutor) || '').trim()
+        tutor: String(s.tutor || '').trim(),
+        orig: s.orig || {}
       });
     });
 
     (rawGroups || []).forEach(g => {
       (g.students || []).forEach(rawLbl => {
-        const clean = String(rawLbl || '').replace(/\s+/g, '').trim();
-        if (!clean || stuMap.has(clean)) return;
+        const clean = String(rawLbl || '').replace(/\(.*?\)|（.*?）/g, '').trim();
+        if (!clean) return;
         const p = parseStudentLabelFallback(clean);
-        const a4Cls = a4State.classes[p.cls];
-        stuMap.set(p.label, {
-          class: p.cls,
-          grade: inferGradeFromClass(p.cls),
-          seatNo: '',
-          name: p.name,
-          label: p.label,
-          tutor: (a4Cls && a4Cls.tutor) || ''
-        });
+        if (!stuMap.has(p.label)) {
+          const hit = [...stuMap.values()].find(x => x.name === p.name && (!p.cls || classAliases(x.class).includes(p.cls)));
+          if (!hit) {
+            stuMap.set(p.label, {
+              class: p.cls,
+              grade: inferGradeFromClass(p.cls),
+              seatNo: '',
+              name: p.name,
+              label: p.label,
+              tutor: '',
+              orig: {}
+            });
+          }
+        }
       });
     });
 
-    const a4Ready = a4State.status === 'loaded';
+    const allStudents = [...stuMap.values()].sort((a, b) =>
+      a.class.localeCompare(b.class, 'zh-Hant', { numeric: true }) ||
+      (Number(a.seatNo || 999) - Number(b.seatNo || 999)) ||
+      a.name.localeCompare(b.name, 'zh-Hant')
+    );
 
-    // 2. 針對每位學生比對 A3 時間代碼與 A4 原班課表
-    computedRows = [...stuMap.values()].map(stu => {
-      const a4Cls = a4State.classes[stu.class];
-      const a4Stu = a4State.students.find(x => x.label === stu.label || (x.class === stu.class && x.name === stu.name));
-      const origMap = (a4Stu && Object.keys(a4Stu.orig || {}).length)
-        ? a4Stu.orig
-        : ((a4Cls && a4Cls.orig) || {});
+    const chineseRecs = [];
+    const englishRecs = [];
+    const mathRecs = [];
+    const noncoreRecs = [];
+    const summaryRows = [];
 
-      const coreBuckets = {
-        chinese: { codes: new Set(), groups: new Set(), spTeachers: new Set(), origTeachers: new Set() },
-        english: { codes: new Set(), groups: new Set(), spTeachers: new Set(), origTeachers: new Set() },
-        math: { codes: new Set(), groups: new Set(), spTeachers: new Set(), origTeachers: new Set() }
+    allStudents.forEach(stu => {
+      const origMap = findStudentOrigMap(stu);
+      const coreBucket = {
+        chinese: { slots: new Set(), origTeachers: new Set(), spTeachers: new Set(), groups: new Set() },
+        english: { slots: new Set(), origTeachers: new Set(), spTeachers: new Set(), groups: new Set() },
+        math:    { slots: new Set(), origTeachers: new Set(), spTeachers: new Set(), groups: new Set() }
       };
-      const otherEntriesMap = new Map(); // key -> { origSubject, origTeacher, groupName, spTeacher, isItinerant, codes: [] }
+      // 非學科以 (原班科目|原班教師) 彙整，避免同班同科多節重複出現在同一位老師紙本上
+      const noncoreMap = new Map();
 
       (rawGroups || []).forEach(g => {
-        const inGroup = (g.students || []).some(lbl => {
-          const c = String(lbl || '').replace(/\s+/g, '').trim();
-          if (!c) return false;
-          if (c === stu.label) return true;
-          const p = parseStudentLabelFallback(c);
-          return p.cls && stu.class ? (p.cls === stu.class && p.name === stu.name) : (!p.cls && p.name === stu.name);
-        });
-        if (!inGroup) return;
-
+        if (!doesGroupIncludeStudent(g, stu)) return;
         const codes = parseCodes(g.timeCode);
-        const gName = String(g.name || '').trim();
-        const spTeacher = String(g.teacher || '').trim();
-        const itinerant = isItinerantGroup(g);
+        const spTea = String(g.teacher || '').trim();
+        const grpName = String(g.name || '').trim();
+        const grpSubKey = classifyCoreSubject(g.subject || guessGroupSubject(grpName));
 
-        // 若該組還沒排時間代碼但屬於巡迴／非核心，仍可先記錄在「其他科／巡迴」
-        if (!codes.length) {
-          if (itinerant || !classifyCoreSubject(g.subject || gName)) {
-            const key = `未排時間||${gName}`;
-            if (!otherEntriesMap.has(key)) {
-              otherEntriesMap.set(key, {
-                origSubject: itinerant ? '巡迴輔導' : '未排節次',
-                origTeacher: '',
-                groupName: gName,
-                spTeacher,
-                isItinerant: itinerant,
-                codes: []
-              });
+        if (codes.length > 0) {
+          codes.forEach(code => {
+            const rawOrig = origMap[code] || '';
+            const parsedOrig = parseCourseDetail(rawOrig);
+            const origCoreKey = classifyCoreSubject(parsedOrig.subject);
+
+            if (origCoreKey) {
+              const b = coreBucket[origCoreKey];
+              b.slots.add(code);
+              if (parsedOrig.teacher) b.origTeachers.add(parsedOrig.teacher);
+              if (spTea) b.spTeachers.add(spTea);
+              if (grpName) b.groups.add(grpName);
+            } else if (parsedOrig.subject) {
+              // 非國英數 -> 非學科評分單（依原班科目＋原班教師分組）
+              const origTea = parsedOrig.teacher || '（未填原班教師）';
+              const ncKey = `${parsedOrig.subject}\u0000${origTea}`;
+              if (!noncoreMap.has(ncKey)) {
+                noncoreMap.set(ncKey, {
+                  originalSubject: parsedOrig.subject,
+                  originalTeacher: origTea,
+                  withdrawnSubjects: new Set(),
+                  resourceTeachers: new Set()
+                });
+              }
+              const entry = noncoreMap.get(ncKey);
+              if (grpName) entry.withdrawnSubjects.add(grpName);
+              if (spTea) entry.resourceTeachers.add(spTea);
+            } else if (grpSubKey) {
+              // 若 A4 該節暫無資料但特教組別本身是國英數，仍計入節數防呆
+              const b = coreBucket[grpSubKey];
+              b.slots.add(code);
+              if (spTea) b.spTeachers.add(spTea);
+              if (grpName) b.groups.add(grpName);
             }
-          }
-          return;
+          });
+        } else if (grpSubKey && Number(g.periods) > 0) {
+          // 尚未排定時間代碼時的暫估防呆
+          const b = coreBucket[grpSubKey];
+          for (let k = 0; k < Number(g.periods); k++) b.slots.add(`un_${g.id}_${k}`);
+          if (spTea) b.spTeachers.add(spTea);
+          if (grpName) b.groups.add(grpName);
         }
+      });
 
-        codes.forEach(code => {
-          const origRaw = origMap[code] || '';
-          const parsedOrig = parseCourseDetail(origRaw);
-          const origSubject = parsedOrig.subject || '';
-          const origTeacher = parsedOrig.teacher || '';
-
-          // 嚴格以 A4 同班同節的原班科目比對；若尚未接通 A4，才暫以 A3 組別科目推算讓畫面可先預覽
-          const coreKey = a4Ready
-            ? classifyCoreSubject(origSubject)
-            : classifyCoreSubject(g.subject || gName);
-
-          if (coreKey && !itinerant) {
-            const b = coreBuckets[coreKey];
-            b.codes.add(code);
-            if (gName) b.groups.add(gName);
-            if (spTeacher) b.spTeachers.add(spTeacher);
-            if (origTeacher) b.origTeachers.add(origTeacher);
-          } else {
-            const displayOrigSubj = origSubject || (a4Ready ? '（A4空白）' : '（待接A4）');
-            const key = `${displayOrigSubj}|${origTeacher}|${gName}`;
-            if (!otherEntriesMap.has(key)) {
-              otherEntriesMap.set(key, {
-                origSubject: displayOrigSubj,
-                origTeacher,
-                groupName: gName,
-                spTeacher,
-                isItinerant: itinerant,
-                codes: []
-              });
-            }
-            const entry = otherEntriesMap.get(key);
-            if (!entry.codes.includes(code)) entry.codes.push(code);
-          }
+      // 輸出三科核心評分單紀錄
+      const pushCore = (subKey, targetArr) => {
+        const b = coreBucket[subKey];
+        const count = b.slots.size;
+        if (count <= 0) return;
+        const origTea = [...b.origTeachers].join('、') || findClassCoreTeacherFromA4(origMap, subKey) || '（未填原班教師）';
+        const spTea = [...b.spTeachers].join('、') || '（未填特教教師）';
+        targetArr.push({
+          id: `${subKey}-${stu.class}-${stu.seatNo}-${stu.name}`,
+          className: stu.class,
+          seat: stu.seatNo,
+          name: stu.name,
+          originalTeacher: origTea,
+          resourceTeacher: spTea,
+          pulloutCount: count,
+          subject: CORE_RULES[subKey].label,
+          groups: [...b.groups]
         });
-      });
-
-      // 計算核心三科比例（嚴格超過半數才 100%）
-      const coreResult = {};
-      Object.keys(CORE_RULES).forEach(k => {
-        const rule = CORE_RULES[k];
-        const b = coreBuckets[k];
-        const count = b.codes.size;
-        const pct = count === 0 ? 0 : (count >= rule.fullThreshold ? 100 : 50);
-        coreResult[k] = {
-          count,
-          total: rule.total,
-          pct,
-          groups: [...b.groups],
-          spTeachers: [...b.spTeachers],
-          origTeachers: [...b.origTeachers],
-          codes: [...b.codes].sort()
-        };
-      });
-
-      return {
-        ...stu,
-        core: coreResult,
-        others: [...otherEntriesMap.values()]
       };
-    }).sort((a, b) =>
-      String(a.class || '').localeCompare(String(b.class || ''), 'zh-Hant', { numeric: true }) ||
-      (Number(a.seatNo || 999) - Number(b.seatNo || 999)) ||
-      String(a.name || '').localeCompare(String(b.name || ''), 'zh-Hant')
+
+      pushCore('chinese', chineseRecs);
+      pushCore('english', englishRecs);
+      pushCore('math', mathRecs);
+
+      // 輸出非學科評分單紀錄
+      const noncoreList = [];
+      let ncIdx = 0;
+      noncoreMap.forEach(entry => {
+        ncIdx++;
+        const rec = {
+          id: `noncore-${stu.class}-${stu.seatNo}-${stu.name}-${ncIdx}`,
+          className: stu.class,
+          seat: stu.seatNo,
+          name: stu.name,
+          originalSubject: entry.originalSubject,
+          withdrawnSubject: [...entry.withdrawnSubjects].join('、'),
+          resourceTeacher: [...entry.resourceTeachers].join('、'),
+          originalTeacher: entry.originalTeacher
+        };
+        noncoreRecs.push(rec);
+        noncoreList.push(rec);
+      });
+
+      const hasAny = coreBucket.chinese.slots.size || coreBucket.english.slots.size || coreBucket.math.slots.size || noncoreList.length;
+      if (hasAny) {
+        summaryRows.push({
+          class: stu.class,
+          grade: stu.grade,
+          seatNo: stu.seatNo,
+          name: stu.name,
+          tutor: stu.tutor,
+          core: {
+            chinese: {
+              count: coreBucket.chinese.slots.size,
+              ratio: coreBucket.chinese.slots.size ? dailyScoreRatio('chinese', coreBucket.chinese.slots.size) : 0,
+              origTea: [...coreBucket.chinese.origTeachers].join('、') || findClassCoreTeacherFromA4(origMap, 'chinese'),
+              spTea: [...coreBucket.chinese.spTeachers].join('、')
+            },
+            english: {
+              count: coreBucket.english.slots.size,
+              ratio: coreBucket.english.slots.size ? dailyScoreRatio('english', coreBucket.english.slots.size) : 0,
+              origTea: [...coreBucket.english.origTeachers].join('、') || findClassCoreTeacherFromA4(origMap, 'english'),
+              spTea: [...coreBucket.english.spTeachers].join('、')
+            },
+            math: {
+              count: coreBucket.math.slots.size,
+              ratio: coreBucket.math.slots.size ? dailyScoreRatio('math', coreBucket.math.slots.size) : 0,
+              origTea: [...coreBucket.math.origTeachers].join('、') || findClassCoreTeacherFromA4(origMap, 'math'),
+              spTea: [...coreBucket.math.spTeachers].join('、')
+            }
+          },
+          noncore: noncoreList
+        });
+      }
+    });
+
+    computed = {
+      chinese: chineseRecs,
+      english: englishRecs,
+      math: mathRecs,
+      noncore: noncoreRecs,
+      summary: summaryRows
+    };
+  }
+
+  /* ==================== 分組與紙本通知單 HTML 產生（嚴格對齊 report_card1~4） ==================== */
+
+  function getActiveTabRecords() {
+    if (currentTab === 'summary') return [];
+    const list = computed[currentTab] || [];
+    if (selectedResourceTeacher === 'all') return list;
+    return list.filter(rec =>
+      rec.resourceTeacher === selectedResourceTeacher ||
+      rec.resourceTeacher.split('、').includes(selectedResourceTeacher)
     );
   }
 
-  function formatCorePctHtml(info) {
-    if (!info || info.pct === 0) return '<span class="text-slate-300">—</span>';
-    if (showArrows) {
-      if (info.pct === 100) {
-        return `<span class="inline-flex items-center gap-0.5 font-bold text-rose-700 whitespace-nowrap">➜ 100%</span><div class="text-[10px] text-slate-500">${info.count}/${info.total}節</div>`;
-      }
-      return `<span class="inline-flex items-center gap-0.5 font-bold text-indigo-700 whitespace-nowrap">⇄ 50%</span><div class="text-[10px] text-slate-500">${info.count}/${info.total}節</div>`;
-    }
-    return `<span class="font-bold ${info.pct === 100 ? 'text-rose-700' : 'text-indigo-700'}">${info.pct}%</span><div class="text-[10px] text-slate-500">${info.count}/${info.total}節</div>`;
-  }
-
-  function formatCorePctPrint(info) {
-    if (!info || info.pct === 0) return '';
-    if (showArrows) {
-      return info.pct === 100 ? `➜ 100%` : `⇄ 50%`;
-    }
-    return `${info.pct}%`;
-  }
-
-  function formatOtherEntryLine(entry, withArrow) {
-    const subjTea = entry.origTeacher
-      ? `${entry.origSubject}／${entry.origTeacher}`
-      : `${entry.origSubject}`;
-    if (withArrow) {
-      return `${subjTea} ➜ (${entry.groupName})`;
-    }
-    return `${subjTea} (${entry.groupName})`;
-  }
-
-  function getFilteredRows() {
-    const q = searchQuery.trim().toLowerCase();
-    return computedRows.filter(r => {
-      if (gradeFilter !== 'ALL' && r.grade !== gradeFilter) return false;
-      if (q) {
-        const hay = `${r.class} ${r.seatNo} ${r.name} ${r.tutor} ${r.others.map(o => `${o.origSubject} ${o.origTeacher} ${o.groupName}`).join(' ')}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
+  function getTeacherGroups() {
+    const map = new Map();
+    getActiveTabRecords().forEach(rec => {
+      const key = rec.originalTeacher || '（未填原班教師）';
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(rec);
     });
+    return [...map.entries()]
+      .sort(([a], [b]) => a.localeCompare(b, 'zh-Hant'))
+      .map(([teacher, students]) => ({
+        teacher,
+        students: students.sort((a, b) =>
+          a.className.localeCompare(b.className, 'zh-Hant', { numeric: true }) ||
+          (Number(a.seat || 999) - Number(b.seat || 999)) ||
+          a.name.localeCompare(b.name, 'zh-Hant')
+        )
+      }));
   }
 
-  // ---- 自動掛載外殼 UI（若薄殼 HTML 只提供空容器也能完整運作） ----
+  function ratioHouseHtml(ratio, kind) {
+    return `<div class="ratio-house ${kind}" aria-label="${kind === 'daily' ? '日常' : '定期'}評量 ${ratio}%">${ratio}%</div>`;
+  }
+
+  function ratioGuideHtml(dailyRatio, tabId) {
+    const cls = tabId === 'chinese' ? 'ratio-guide chinese-guide' : 'ratio-guide';
+    return `<div class="${cls}" aria-label="成績比例箭頭">
+      ${ratioHouseHtml(dailyRatio, 'daily')}
+      ${ratioHouseHtml(100, 'exam')}
+    </div>`;
+  }
+
+  // 1. 國文科（完全復刻 report_card4.html：班級/姓名/座號/科目/日常評量/定期評量(+作文分數)/異想教室老師 ＋ 虛線剪裁線與定期評量成績回條）
+  function buildChineseTableHtml(students, showCorner) {
+    return `<table class="grade-table main-table chinese-table">
+      <thead><tr>
+        <th class="col-class">班級</th>
+        <th class="col-name">姓名</th>
+        <th class="col-seat">座號</th>
+        <th class="col-subject">科目</th>
+        <th class="col-daily">日常評量</th>
+        <th class="col-exam">定期評量</th>
+        <th class="col-teacher">異想教室老師</th>
+      </tr></thead>
+      <tbody>${students.map(st => `<tr>
+        <td>${escapeHtml(st.className)}</td>
+        <td>${escapeHtml(st.name)}</td>
+        <td>${escapeHtml(st.seat)}</td>
+        <td>國文</td>
+        <td class="col-daily">${showCorner && dailyScoreRatio('chinese', st.pulloutCount) === 50 ? '<span class="ratio-corner">50%</span>' : ''}</td>
+        <td class="col-exam"><span class="composition-note">＋作文分數</span></td>
+        <td>${escapeHtml(st.resourceTeacher)}</td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+  }
+
+  function buildChineseReceiptHtml(students) {
+    const teachers = [...new Set(students.map(s => s.resourceTeacher).filter(Boolean))];
+    const mixed = teachers.length > 1;
+    const target = mixed ? '異想教室任課老師' : `${teachers[0] || '異想教室任課'}老師`;
+    const instruction = `<span class="highlight-mark">定期評量成績加上作文分數後</span>，請將回條交給${escapeHtml(target)}，以利成績登記，感謝。`;
+    return `
+      <div class="cut-line" aria-hidden="true"><span>✂</span></div>
+      <section class="receipt">
+        <h3 class="receipt-title">定期評量成績回條</h3>
+        <p class="receipt-instruction">☆ ${instruction}</p>
+        <table class="grade-table receipt-table${mixed ? ' mixed-teachers' : ''}">
+          <thead><tr>
+            <th class="col-class">班級</th>
+            <th class="col-name">姓名</th>
+            <th class="col-seat">座號</th>
+            <th class="col-subject">科目</th>
+            <th class="col-composition">作文分</th>
+            <th class="col-score">定期評量</th>
+            ${mixed ? '<th class="col-return">交回老師</th>' : ''}
+          </tr></thead>
+          <tbody>${students.map(st => `<tr>
+            <td>${escapeHtml(st.className)}</td>
+            <td>${escapeHtml(st.name)}</td>
+            <td>${escapeHtml(st.seat)}</td>
+            <td>國文</td>
+            <td aria-label="作文分手寫欄"></td>
+            <td aria-label="定期評量手寫欄"></td>
+            ${mixed ? `<td>${escapeHtml(st.resourceTeacher)}</td>` : ''}
+          </tr>`).join('')}</tbody>
+        </table>
+      </section>
+    `;
+  }
+
+  function buildChineseNoticeHtml(group, students) {
+    const [semester, period] = examValue.split('|');
+    const yearStr = `${meta.yearNum || '115'}學年度`;
+    let body = '';
+
+    if (viewMode === 'compact') {
+      body = `<div class="table-block">${buildChineseTableHtml(students, true)}</div>`;
+    } else {
+      const fifty = students.filter(s => dailyScoreRatio('chinese', s.pulloutCount) === 50);
+      const hundred = students.filter(s => dailyScoreRatio('chinese', s.pulloutCount) === 100);
+      if (fifty.length) {
+        body += `<section class="ratio-section">
+          <div class="table-block">${ratioGuideHtml(50, 'chinese')}${buildChineseTableHtml(fifty, false)}</div>
+          <div class="ratio-note"><p>異想教室上課節數未達原班 50%者，請老師參閱此成績，依 50%比例評定該生日常成績。</p></div>
+        </section>`;
+      }
+      if (hundred.length) {
+        body += `<section class="ratio-section">
+          <div class="table-block">${ratioGuideHtml(100, 'chinese')}${buildChineseTableHtml(hundred, false)}</div>
+          <div class="ratio-note"><p>異想教室上課節數超過原班 50%者，由異想教室評定 100%日常成績。</p></div>
+        </section>`;
+      }
+    }
+
+    const extraNotes = getA0NotesFor(['比例', '評分單', '成績']);
+    body += `<div class="notes">
+      <p>☆依據 104.1.7 特推會決議，請老師參閱此分數作為上傳成績之依據：</p>
+      <p>1. 課程科目與原班符合，定期評量成績須加上作文分數後登記。</p>
+      <p>2. 異想教室上課節數超過原班 50%者，由異想教室評定 100%日常成績。</p>
+      <p>3. 異想教室上課節數未達原班 50%者，請老師參閱此成績依 50%比例評定該生日常成績。</p>
+      ${extraNotes.map(n => `<p>${escapeHtml(n)}</p>`).join('')}
+    </div>`;
+
+    return `<article class="notice-unit">
+      <section class="main-notice">
+        <h2 class="notice-title">${escapeHtml(yearStr)} ${escapeHtml(semester)} 異想教室${escapeHtml(period)}成績</h2>
+        <p class="teacher-name"><span class="name">${escapeHtml(group.teacher)}</span> 老師：</p>
+        ${body}
+      </section>
+      ${buildChineseReceiptHtml(students)}
+    </article>`;
+  }
+
+  // 2 & 3. 英文科 / 數學科（完全復刻 report_card2.html & report_card3.html）
+  function buildEngMathTableHtml(subKey, students, showCorner) {
+    const label = CORE_RULES[subKey].label;
+    return `<table class="grade-table engmath-table">
+      <thead><tr>
+        <th class="col-class">班級</th>
+        <th class="col-seat">座號</th>
+        <th class="col-name">姓名</th>
+        <th class="col-withdrawn">抽離課程</th>
+        <th class="col-daily">日常評量</th>
+        <th class="col-exam">定期評量</th>
+        <th class="col-teacher">異想教室老師</th>
+      </tr></thead>
+      <tbody>${students.map(st => {
+        const isFifty = dailyScoreRatio(subKey, st.pulloutCount) === 50;
+        return `<tr>
+          <td>${escapeHtml(st.className)}</td>
+          <td>${escapeHtml(st.seat)}</td>
+          <td>${escapeHtml(st.name)}</td>
+          <td>${escapeHtml(label)}</td>
+          <td class="col-daily">${showCorner && isFifty ? '<span class="daily-ratio">佔50%</span>' : ''}</td>
+          <td></td>
+          <td>${escapeHtml(st.resourceTeacher)}</td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table>`;
+  }
+
+  function buildEngMathNoticeHtml(subKey, group, students) {
+    const [semester, period] = examValue.split('|');
+    const yearStr = `${meta.yearNum || '115'}學年度`;
+    const extraNotes = getA0NotesFor(['比例', '評分單', '成績']);
+    let body = '';
+
+    if (viewMode === 'arrow') {
+      const fifty = students.filter(s => dailyScoreRatio(subKey, s.pulloutCount) === 50);
+      const hundred = students.filter(s => dailyScoreRatio(subKey, s.pulloutCount) === 100);
+      if (fifty.length) {
+        body += `<section class="ratio-section">
+          <div class="table-block">${ratioGuideHtml(50, subKey)}${buildEngMathTableHtml(subKey, fifty, false)}</div>
+          <div class="ratio-note"><p>異想教室上課節數未達原班 50%者，請老師參閱此成績依 50%比例評定該生日常成績。</p></div>
+        </section>`;
+      }
+      if (hundred.length) {
+        body += `<section class="ratio-section">
+          <div class="table-block">${ratioGuideHtml(100, subKey)}${buildEngMathTableHtml(subKey, hundred, false)}</div>
+          <div class="ratio-note"><p>異想教室上課節數超過原班 50%者，由異想教室評定 100%日常成績。</p></div>
+        </section>`;
+      }
+      body += `<div class="notes">
+        <p>☆依據 104.1.7 特推會決議，請老師參閱此分數作為上傳成績之依據：</p>
+        <p>課程科目與原班符合，段考試題由異想教室出題，故由異想教室評定 100%定期成績。</p>
+        ${extraNotes.map(n => `<p>${escapeHtml(n)}</p>`).join('')}
+      </div>`;
+    } else {
+      body = `<div class="table-block">${buildEngMathTableHtml(subKey, students, true)}</div>
+        <div class="notes">
+          <p>☆依據 104.1.7 特推會決議，請老師參閱此分數作為上傳成績之依據：</p>
+          <p>1. 課程科目與原班符合，段考試題由異想教室出題，故由異想教室評定 100%定期成績。</p>
+          <p>2. 異想教室上課節數超過原班 50%者，由異想教室評定 100%日常成績。</p>
+          <p>3. 異想教室上課節數未達原班 50%者，請老師參閱此成績依 50%比例評定該生日常成績。</p>
+          ${extraNotes.map(n => `<p>${escapeHtml(n)}</p>`).join('')}
+        </div>`;
+    }
+
+    return `<article class="notice">
+      <h2 class="notice-title">${escapeHtml(yearStr)} ${escapeHtml(semester)} 異想教室${escapeHtml(period)}成績</h2>
+      <p class="teacher-name"><span class="name">${escapeHtml(group.teacher)}</span> 老師：</p>
+      ${body}
+    </article>`;
+  }
+
+  // 4. 非學科評分單（完全復刻 report_card1.html）
+  function buildNonCoreNoticeHtml(group, students) {
+    const [semester, period] = examValue.split('|');
+    const yearStr = `${meta.yearNum || '115'}學年度`;
+    const extraNotes = getA0NotesFor(['比例', '評分單', '成績']);
+    return `<article class="notice">
+      <h2 class="notice-title">${escapeHtml(yearStr)} ${escapeHtml(semester)} 異想教室${escapeHtml(period)}段考成績</h2>
+      <p class="teacher-name"><span class="name">${escapeHtml(group.teacher)}</span> 老師：</p>
+      <table class="grade-table noncore-table">
+        <thead><tr>
+          <th class="col-class">班級</th>
+          <th class="col-seat">座號</th>
+          <th class="col-name">姓名</th>
+          <th class="col-original">原班科目</th>
+          <th class="col-daily">日常評量</th>
+          <th class="col-withdrawn">抽離課程</th>
+          <th class="col-resource">異想教室老師</th>
+        </tr></thead>
+        <tbody>${students.map(st => `<tr>
+          <td>${escapeHtml(st.className)}</td>
+          <td>${escapeHtml(st.seat)}</td>
+          <td>${escapeHtml(st.name)}</td>
+          <td>${escapeHtml(st.originalSubject)}</td>
+          <td aria-label="日常評量手寫欄"></td>
+          <td>${escapeHtml(st.withdrawnSubject)}</td>
+          <td>${escapeHtml(st.resourceTeacher)}</td>
+        </tr>`).join('')}</tbody>
+      </table>
+      <div class="notes">
+        <p>☆依據104.1.7特推會決議，請老師參閱此分數作為上傳成績之依據：</p>
+        <p>原班科目被異想教室抽離，且任課老師無法評定該生平時成績，由異想教室評100%日常成績。</p>
+        ${extraNotes.map(n => `<p>${escapeHtml(n)}</p>`).join('')}
+      </div>
+    </article>`;
+  }
+
+  // 5. 比例總表（特教老師內部核對）
+  function buildSummaryHtml() {
+    const q = normalizeKey(summarySearch);
+    const rows = (computed.summary || []).filter(r => {
+      if (summaryGradeFilter !== 'ALL' && r.grade !== summaryGradeFilter) return false;
+      if (!q) return true;
+      const hay = normalizeKey(`${r.class}${r.seatNo}${r.name}${r.tutor}${r.core.chinese.origTea}${r.core.english.origTea}${r.core.math.origTea}${r.noncore.map(x => x.originalSubject + x.originalTeacher + x.withdrawnSubject).join('')}`);
+      return hay.includes(q);
+    });
+
+    if (!rows.length) {
+      return '<div class="empty">目前沒有符合篩選條件的學生比例資料。</div>';
+    }
+
+    const fmtCore = (c) => {
+      if (!c.count) return '<span style="color:#94a3b8;">—</span>';
+      const bg = c.ratio === 100 ? 'background:#dcfce7;color:#166534;' : 'background:#fef08a;color:#854d0e;';
+      return `<span style="display:inline-block;padding:1px 6px;border-radius:4px;font-weight:700;${bg}">${c.ratio}%</span><div style="font-size:11px;color:#475569;">(${c.count}節) ${escapeHtml(c.origTea || '')}</div>`;
+    };
+
+    const trs = rows.map(r => {
+      const ncHtml = r.noncore.length
+        ? r.noncore.map(o => `<div>${escapeHtml(o.originalSubject)}／${escapeHtml(o.originalTeacher)} <span style="color:#475569;">(${escapeHtml(o.withdrawnSubject)}｜${escapeHtml(o.resourceTeacher)})</span></div>`).join('')
+        : '<span style="color:#94a3b8;">—</span>';
+      return `<tr>
+        <td>${escapeHtml(r.class)}</td>
+        <td>${escapeHtml(r.seatNo)}</td>
+        <td style="font-weight:700;">${escapeHtml(r.name)}</td>
+        <td>${escapeHtml(r.tutor)}</td>
+        <td>${fmtCore(r.core.chinese)}</td>
+        <td>${fmtCore(r.core.english)}</td>
+        <td>${fmtCore(r.core.math)}</td>
+        <td style="text-align:left;font-size:12.5px;">${ncHtml}</td>
+      </tr>`;
+    }).join('');
+
+    return `<div class="summary-wrap">
+      <h2 class="summary-title">${escapeHtml(meta.schoolName)} ${escapeHtml(meta.semester)} 異想教室成績評量比例總表</h2>
+      <p class="summary-sub">規則：國文(5節)≥3節100%、英文(3節)≥2節100%、數學(4節)≥3節100%，其餘未過半皆50%｜版本：${escapeHtml(meta.version || '即時運算')}</p>
+      <table class="summary-table">
+        <thead><tr>
+          <th style="width:7%;">班級</th>
+          <th style="width:6%;">座號</th>
+          <th style="width:10%;">姓名</th>
+          <th style="width:9%;">導師</th>
+          <th style="width:12%;">國文(5)</th>
+          <th style="width:12%;">英文(3)</th>
+          <th style="width:12%;">數學(4)</th>
+          <th style="width:32%;">非學科抽離明細</th>
+        </tr></thead>
+        <tbody>${trs}</tbody>
+      </table>
+    </div>`;
+  }
+
+  /* ==================== UI 掛載與互動渲染 ==================== */
+
   function mountShellIfNeeded() {
-    if (!document.getElementById('scoresExtraStyle')) {
+    if (!document.getElementById('scoresSlipStyle')) {
       const style = document.createElement('style');
-      style.id = 'scoresExtraStyle';
+      style.id = 'scoresSlipStyle';
       style.textContent = `
-        #scoresPrintRoot { display: none; }
+        :root {
+          --ink: #111827; --muted: #64748b; --panel: #ffffff; --page: #ffffff;
+          --navy: #0f172a; --blue: #2563eb; --green: #059669; --border: #cbd5e1;
+          --row-height: 1.3cm; --print-font-size: 18pt;
+        }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; min-height: 100%; height: auto !important; overflow: auto !important; }
+        body { color: var(--ink); background: #f1f5f9; font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; }
+        button, select, input { font: inherit; }
+
+        .topbar {
+          position: sticky; top: 0; z-index: 20; min-height: 64px; padding: 10px 20px;
+          display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+          color: #fff; background: var(--navy); box-shadow: 0 3px 10px #0f172a33;
+        }
+        .brand h1 { margin: 0 0 2px; font-size: 18px; font-weight: 800; }
+        .brand p { margin: 0; color: #94a3b8; font-size: 12px; }
+        .sync-area { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .sync-badge, .count-badge {
+          display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 4px 10px;
+          border: 1px solid #1d4ed8; border-radius: 999px; color: #bfdbfe; background: #1e3a5f; font-size: 12px;
+        }
+        .count-badge { color: #e2e8f0; background: #1e293b; border-color: #334155; }
+        .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #60a5fa; }
+        .sync-badge.connecting .sync-dot { animation: pulse 1.1s infinite; }
+        .sync-badge.success { color: #a7f3d0; background: #064e3b; border-color: #059669; }
+        .sync-badge.success .sync-dot { background: #34d399; }
+        .sync-badge.error { color: #fecaca; background: #7f1d1d; border-color: #dc2626; }
+        .sync-badge.error .sync-dot { background: #f87171; }
+        @keyframes pulse { 50% { opacity: .3; } }
+
+        .tab-strip {
+          background: #fff; border-bottom: 1px solid #dbe2ea; padding: 8px 20px;
+          display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+        }
+        .tab-btn {
+          height: 36px; padding: 0 14px; border: 1px solid #cbd5e1; border-radius: 8px;
+          background: #f8fafc; color: #475569; font-size: 14px; font-weight: 700; cursor: pointer;
+        }
+        .tab-btn.active { background: var(--blue); border-color: var(--blue); color: #fff; box-shadow: 0 2px 6px #2563eb33; }
+
+        .layout {
+          width: min(1480px, 100%); margin: 0 auto; padding: 20px;
+          display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 22px; align-items: start;
+        }
+        .sidebar { position: sticky; top: 84px; display: flex; flex-direction: column; gap: 14px; }
+        .card {
+          padding: 16px; background: var(--panel); border: 1px solid #e2e8f0;
+          border-radius: 10px; box-shadow: 0 2px 8px #0f172a12;
+        }
+        .card h2 { margin: 0 0 12px; color: #64748b; font-size: 13px; letter-spacing: .06em; font-weight: 800; }
+        .field { display: block; margin-bottom: 12px; }
+        .field:last-child { margin-bottom: 0; }
+        .field span { display: block; margin-bottom: 5px; font-size: 13px; font-weight: 700; color: #334155; }
+        .field select, .field input {
+          width: 100%; height: 38px; padding: 5px 10px; color: var(--ink);
+          background: #fff; border: 1px solid #94a3b8; border-radius: 7px; font-size: 14px;
+        }
+        .button-stack { display: grid; gap: 9px; }
+        .button {
+          min-height: 40px; padding: 8px 12px; border: 0; border-radius: 7px;
+          color: #fff; background: var(--blue); font-weight: 700; cursor: pointer; font-size: 14px;
+        }
+        .button.green { background: var(--green); }
+        .button.word { background: #2563eb; }
+        .button.slate { background: #475569; }
+        .button.small { min-height: 34px; font-size: 13px; }
+        .button:disabled { opacity: .48; cursor: not-allowed; }
+        .tip { margin: 10px 0 0; color: #475569; font-size: 12px; line-height: 1.6; }
+
+        .filter-card { padding: 0; overflow: hidden; }
+        .filter-card summary {
+          padding: 14px 16px; color: #475569; font-size: 13px; font-weight: 800;
+          cursor: pointer; user-select: none;
+        }
+        .filter-card[open] summary { border-bottom: 1px solid #e2e8f0; }
+        .filter-content { padding: 14px 16px 16px; }
+        .student-filter-list { max-height: 280px; margin-top: 8px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 7px; }
+        .student-filter-item {
+          display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center;
+          padding: 7px 9px; border-bottom: 1px solid #e2e8f0; font-size: 13px; cursor: pointer;
+        }
+        .student-filter-item:last-child { border-bottom: 0; }
+        .student-filter-item:hover { background: #f8fafc; }
+        .student-filter-item input { width: 16px; height: 16px; accent-color: var(--blue); }
+        .student-filter-item.excluded { color: #94a3b8; text-decoration: line-through; }
+        .filter-summary { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+
+        .preview-title { margin: 0 0 8px 4px; color: #64748b; font-size: 14px; font-weight: 700; }
+        .paper {
+          width: 210mm; min-height: 297mm; margin: 0 auto 24px; padding: 16mm 12mm;
+          background: var(--page); box-shadow: 0 12px 28px #0f172a2b;
+        }
+
+        /* ===== 紙本評分單嚴格規格（標楷體 18pt / 列高 1.3cm / A4 直向） ===== */
+        .notice, .notice-unit {
+          color: #000;
+          font-family: "DFKai-SB", "BiauKai", "標楷體", "PMingLiU", serif;
+          font-size: var(--print-font-size);
+          line-height: 1.3;
+          break-inside: avoid;
+          page-break-inside: avoid;
+        }
+        .notice + .notice { margin-top: 16mm; }
+        .notice-unit + .notice-unit { margin-top: 14mm; }
+        .notice-title {
+          margin: 0 0 2mm; text-align: center; font-size: 1.05em; font-weight: 400; white-space: nowrap;
+        }
+        .teacher-name { margin: 0 0 2mm 9mm; font-size: 1.18em; font-weight: 700; line-height: 1.25; }
+        .teacher-name .name { text-decoration: underline; text-underline-offset: 3px; }
+        .table-block { margin-top: 2mm; break-inside: avoid; page-break-inside: avoid; }
+
+        .ratio-guide {
+          width: 100%; min-height: 14mm; display: grid;
+          grid-template-columns: 10% 9% 15% 15% 15% 13% 23%;
+          align-items: end; margin: 0 auto 1.5mm;
+        }
+        .ratio-guide.chinese-guide { grid-template-columns: 10% 14% 9% 10% 15% 19% 23%; }
+        .ratio-house {
+          width: 18mm; height: 14mm; display: flex; align-items: flex-start; justify-content: center;
+          padding-top: 2.5mm; background: #eef2f7; color: #111827;
+          clip-path: polygon(0 0, 100% 0, 100% 68%, 50% 100%, 0 68%);
+          box-shadow: inset 0 0 0 .35mm #111827;
+          font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+          font-size: 11.5pt; font-weight: 800; line-height: 1;
+          -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .ratio-house.daily { grid-column: 5; justify-self: center; }
+        .ratio-house.exam { grid-column: 6; justify-self: center; }
+
+        .grade-table { width: 100%; margin: 0 auto; border-collapse: collapse; table-layout: fixed; font-size: .83em; }
+        .grade-table th, .grade-table td {
+          height: var(--row-height); padding: 1mm; border: 1px solid #000;
+          text-align: center; vertical-align: middle; overflow-wrap: anywhere; font-weight: 400;
+        }
+        .grade-table th { height: auto; min-height: 9mm; white-space: nowrap; }
+
+        /* 國文科欄寬 (report_card4) */
+        .chinese-table .col-class { width: 10%; }
+        .chinese-table .col-name { width: 14%; }
+        .chinese-table .col-seat { width: 9%; }
+        .chinese-table .col-subject { width: 10%; }
+        .chinese-table .col-daily { width: 15%; position: relative; }
+        .chinese-table .col-exam { width: 19%; position: relative; }
+        .chinese-table .col-teacher { width: 23%; }
+
+        /* 英文科 / 數學科欄寬 (report_card2 & report_card3) */
+        .engmath-table .col-class { width: 10%; }
+        .engmath-table .col-seat { width: 9%; }
+        .engmath-table .col-name { width: 15%; }
+        .engmath-table .col-withdrawn { width: 15%; }
+        .engmath-table .col-daily { width: 15%; position: relative; }
+        .engmath-table .col-exam { width: 13%; }
+        .engmath-table .col-teacher { width: 23%; }
+
+        /* 非學科欄寬 (report_card1) */
+        .noncore-table { font-size: .8em; }
+        .noncore-table .col-class { width: 9%; }
+        .noncore-table .col-seat { width: 8%; }
+        .noncore-table .col-name { width: 14%; }
+        .noncore-table .col-original { width: 16%; }
+        .noncore-table .col-daily { width: 16%; }
+        .noncore-table .col-withdrawn { width: 17%; }
+        .noncore-table .col-resource { width: 20%; }
+
+        /* 格內右下角黃底比例與作文提醒 */
+        .daily-ratio {
+          position: absolute; right: 0; bottom: 0; display: inline-block; margin: 0;
+          padding: 0.2mm 0.7mm 0.1mm; color: #111827; background: #fde047;
+          font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+          font-size: 12pt; font-weight: 400; line-height: 1; white-space: nowrap;
+          -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .ratio-corner, .composition-note {
+          position: absolute; right: 1mm; bottom: .7mm; padding: .4mm 1.2mm .3mm;
+          border-radius: 1.2mm; background: #fde047;
+          font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+          font-size: 11.5pt; font-weight: 800; line-height: 1; color: #111827; white-space: nowrap;
+          -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .ratio-section + .ratio-section { margin-top: 6mm; }
+        .ratio-note { margin: 1.8mm 0 0; font-size: .62em; line-height: 1.45; }
+        .ratio-note p, .notes p { margin: 0; }
+        .notes { margin-top: 3mm; font-size: .65em; line-height: 1.45; }
+
+        /* 國文科虛線剪裁線＋作文回條 */
+        .cut-line { position: relative; height: 8mm; margin: 4mm 0 3mm; border-bottom: 1.5px dashed #a3a3a3; }
+        .cut-line span { position: absolute; left: 5mm; bottom: -.58em; padding: 0 2mm; color: #737373; background: #fff; font: 16px "Microsoft JhengHei", "Noto Sans TC", sans-serif; }
+        .receipt-title { margin: 0 0 1mm; text-align: center; font-size: .9em; font-weight: 700; }
+        .receipt-instruction { margin: 0 0 2mm; font-size: .62em; line-height: 1.55; }
+        .highlight-mark {
+          padding: 0 .3mm;
+          background: linear-gradient(transparent 15%, rgba(250,204,21,.62) 15%, rgba(250,204,21,.62) 90%, transparent 90%);
+          -webkit-box-decoration-break: clone; box-decoration-break: clone;
+          -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .receipt-table { font-size: .72em; }
+        .receipt-table th, .receipt-table td { height: 10mm; }
+        .receipt-table .col-class { width: 13%; } .receipt-table .col-name { width: 18%; }
+        .receipt-table .col-seat { width: 12%; } .receipt-table .col-subject { width: 12%; }
+        .receipt-table .col-composition { width: 18%; } .receipt-table .col-score { width: 25%; }
+        .receipt-table .col-return { width: 17%; }
+        .receipt-table.mixed-teachers .col-class { width: 11%; } .receipt-table.mixed-teachers .col-name { width: 17%; }
+        .receipt-table.mixed-teachers .col-seat { width: 10%; } .receipt-table.mixed-teachers .col-subject { width: 11%; }
+        .receipt-table.mixed-teachers .col-composition { width: 16%; } .receipt-table.mixed-teachers .col-score { width: 18%; }
+
+        /* 比例總表 */
+        .summary-wrap { font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; color: #000; }
+        .summary-title { margin: 0 0 4px; text-align: center; font-size: 16pt; font-weight: 800; }
+        .summary-sub { margin: 0 0 10px; text-align: center; font-size: 10pt; color: #475569; }
+        .summary-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12.5px; }
+        .summary-table th, .summary-table td { border: 1px solid #334155; padding: 5px 4px; text-align: center; vertical-align: middle; overflow-wrap: anywhere; }
+        .summary-table th { background: #e2e8f0; font-weight: 800; }
+
+        .empty { padding: 50mm 10mm; color: #64748b; text-align: center; font-family: "Microsoft JhengHei", sans-serif; font-size: 15px; }
+        .toast {
+          position: fixed; bottom: 16px; right: 20px; max-width: 360px; z-index: 60;
+          padding: 12px 16px; border-radius: 10px; box-shadow: 0 8px 20px #0f172a26;
+          font-size: 13px; border: 1px solid #cbd5e1; background: #fff;
+        }
+        .toast.hidden { display: none; }
+
+        @media (max-width: 960px) {
+          .layout { display: flex; flex-direction: column; width: 100%; padding: 14px; }
+          .sidebar { position: static; width: 100%; }
+          .preview { width: 100%; overflow-x: auto; }
+        }
+        @page { size: A4 portrait; margin: 16mm 12mm; }
         @media print {
-          @page { size: A4 portrait; margin: 10mm 10mm; }
-          html, body {
-            margin: 0 !important;
-            padding: 0 !important;
-            background: #fff !important;
-            height: auto !important;
-            overflow: visible !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-          }
-          body.scores-printing > *:not(#scoresPrintRoot) { display: none !important; }
-          body.scores-printing > #scoresPrintRoot { display: block !important; }
+          html, body { width: auto; max-width: 100%; min-height: auto; background: #fff !important; }
           .no-print { display: none !important; }
-          .scores-doc-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-family: "DFKai-SB", "BiauKai", "標楷體", "Microsoft JhengHei", serif; }
-          .scores-doc-table th, .scores-doc-table td { border: 1px solid #000; padding: 3.5px 4px; vertical-align: middle; color: #000; }
-          .scores-doc-table thead { display: table-header-group; }
-          .scores-doc-table tr { page-break-inside: avoid; break-inside: avoid; }
+          .layout { display: block; width: auto; margin: 0; padding: 0; }
+          .preview { overflow: visible; }
+          .paper { width: 100%; max-width: 100%; min-height: 0; margin: 0; padding: 0 0.7mm; box-shadow: none; }
+          .notice, .notice-unit, .table-block { break-inside: avoid-page !important; page-break-inside: avoid !important; }
+          .notice + .notice { margin-top: 12mm; }
+          .notice-unit + .notice-unit { margin-top: 10mm; }
+          .daily-ratio, .ratio-house, .ratio-corner, .composition-note, .highlight-mark {
+            -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
+          }
         }
       `;
       document.head.appendChild(style);
     }
 
-    if (document.getElementById('scoresMainRoot')) return;
+    if (document.getElementById('scoresRootShell')) return;
 
+    document.body.className = '';
     const host = document.getElementById('app') || document.getElementById('scoresApp') || document.body;
     host.innerHTML = `
-      <div id="scoresMainRoot" class="h-screen flex flex-col overflow-hidden bg-slate-100 text-slate-800 text-sm">
-        <header class="no-print bg-white border-b border-slate-200 px-3 sm:px-4 py-2 shrink-0 shadow-sm z-20">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="inline-block w-2 h-6 bg-indigo-600 rounded-sm shrink-0"></span>
-              <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">異想教室成績比例與登錄</h1>
-              <span id="scoresStatusBadge" class="text-xs font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 shrink-0">讀取中...</span>
+      <div id="scoresRootShell">
+        <header class="topbar no-print">
+          <div class="brand">
+            <h1 id="topTitle">段考成績評分單（送交任課教師紙本）</h1>
+            <p id="topSub">Word 原稿標楷體版面｜A4 直向單面列印｜即時對照 A3授課 × A4原班</p>
+          </div>
+          <div class="sync-area" aria-live="polite">
+            <div id="syncBadge" class="sync-badge connecting">
+              <span class="sync-dot"></span>
+              <span id="syncText">正在讀取雲端試算表……</span>
             </div>
-            <div class="flex flex-wrap items-center gap-1.5 text-xs">
-              <button type="button" onclick="ScoresApp.loadData()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold">🔄 重新讀取</button>
-              <button type="button" onclick="ScoresApp.printCurrentTab()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold shadow-sm">🖨️ 列印</button>
-              <button id="btnExportWord" type="button" onclick="ScoresApp.exportWord()" class="px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold">📄 匯出 Word (.docx)</button>
-            </div>
+            <div class="count-badge">收件教師 <strong id="teacherCount">0</strong> 位｜紀錄 <strong id="studentCount">0</strong> 筆</div>
           </div>
         </header>
 
-        <!-- 頂部 5 分頁＋箭頭顯示開關＋篩選列 -->
-        <div class="no-print bg-slate-50 border-b border-slate-200 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs">
-          <div id="scoresTabBar" class="flex flex-wrap items-center gap-1 bg-slate-200/70 p-0.5 rounded-lg border border-slate-200"></div>
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="scoresGradeFilter" onchange="ScoresApp.setGradeFilter(this.value)" class="border border-slate-300 bg-white rounded-lg px-2 py-1 text-xs font-medium">
-              <option value="ALL">全部年級</option>
-              <option value="3">三年級</option>
-              <option value="2">二年級</option>
-              <option value="1">一年級</option>
-            </select>
-            <input id="scoresSearchInput" type="search" oninput="ScoresApp.setSearch(this.value)" placeholder="搜尋班級、姓名、老師…" class="w-36 sm:w-44 border border-slate-300 bg-white rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-400" />
-            <div class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5">
-              <button id="btnArrowOn" type="button" onclick="ScoresApp.setArrowMode(true)" class="px-2 py-0.5 rounded font-bold">含箭頭指示</button>
-              <button id="btnArrowOff" type="button" onclick="ScoresApp.setArrowMode(false)" class="px-2 py-0.5 rounded font-medium">純淨無箭頭</button>
+        <nav id="scoresTabBar" class="tab-strip no-print" aria-label="評分單類型"></nav>
+
+        <main class="layout">
+          <aside class="sidebar no-print">
+            <section class="card" id="slipSettingsCard">
+              <h2>📋 評分單設定</h2>
+              <label class="field">
+                <span>學期與段考</span>
+                <select id="examSelect">
+                  <option value="上學期|第一次">上學期 第一次段考</option>
+                  <option value="上學期|第二次">上學期 第二次段考</option>
+                  <option value="上學期|第三次">上學期 第三次段考</option>
+                  <option value="下學期|第一次">下學期 第一次段考</option>
+                  <option value="下學期|第二次">下學期 第二次段考</option>
+                  <option value="下學期|第三次">下學期 第三次段考</option>
+                </select>
+              </label>
+              <label class="field">
+                <span id="origTeacherLabel">收件教師（原班任課老師）</span>
+                <select id="origTeacherSelect"><option value="all">全部教師</option></select>
+              </label>
+              <label class="field">
+                <span>異想教室授課老師</span>
+                <select id="resourceTeacherSelect"><option value="all">全部教師</option></select>
+              </label>
+              <label class="field" id="viewModeField">
+                <span>版面模式</span>
+                <select id="viewModeSelect">
+                  <option value="compact">班級集中｜格內 50%</option>
+                  <option value="arrow">比例分區｜箭頭</option>
+                </select>
+              </label>
+            </section>
+
+            <section class="card" id="summarySettingsCard" style="display:none;">
+              <h2>🔍 比例總表篩選</h2>
+              <label class="field">
+                <span>年級</span>
+                <select id="summaryGradeSelect">
+                  <option value="ALL">全部年級</option>
+                  <option value="3">三年級</option>
+                  <option value="2">二年級</option>
+                  <option value="1">一年級</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>搜尋學生或老師</span>
+                <input id="summarySearchInput" type="search" placeholder="班級、姓名或任課教師">
+              </label>
+            </section>
+
+            <section class="card">
+              <h2>🖨️ 列印與 Word 輸出</h2>
+              <div class="button-stack">
+                <button id="printPageBtn" class="button green" type="button">🖨️ 列印評分單 (A4)</button>
+                <button id="downloadWordBtn" class="button word" type="button">📄 下載 Word (.docx)</button>
+                <button id="reloadBtn" class="button slate" type="button">🔄 即時同步試算表</button>
+              </div>
+              <p class="tip"><strong>請使用單面列印。</strong><br>A4、直向、比例 100%、關閉頁首頁尾。畫面預覽什麼就印出什麼，功能列自動隱藏。</p>
+            </section>
+
+            <details class="card filter-card" id="studentFilterCard">
+              <summary id="filterToggleText">✅ 學生篩選（點此展開）</summary>
+              <div class="filter-content">
+                <label class="field">
+                  <span>搜尋學生</span>
+                  <input id="studentSearchInput" type="search" placeholder="輸入班級、座號、姓名或教師">
+                </label>
+                <div id="studentFilters" class="student-filter-list"></div>
+                <p id="filterSummary" class="filter-summary"></p>
+                <button id="restoreStudentsBtn" class="button small slate" style="width:100%;margin-top:10px" type="button">全部恢復顯示</button>
+              </div>
+            </details>
+          </aside>
+
+          <section class="preview">
+            <p class="preview-title no-print" id="previewHeading">👁️ A4 紙本評分單預覽</p>
+            <div id="single-page" class="paper">
+              <div id="notice"><div class="empty">正在讀取試算表資料……</div></div>
             </div>
-          </div>
-        </div>
-
-        <main class="flex-1 overflow-auto p-3 sm:p-4">
-          <div class="max-w-6xl mx-auto space-y-3">
-            <div id="scoresA4Banner" class="no-print hidden rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2"></div>
-            <div id="scoresHeaderCard" class="bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-sm flex flex-wrap items-baseline justify-between gap-2"></div>
-            <div id="scoresTableWrap" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto"></div>
-          </div>
+          </section>
         </main>
-      </div>
 
-      <div id="scoresToast" class="no-print fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-50 hidden">
-        <div id="scoresToastBox" class="rounded-xl shadow-lg border px-4 py-3 text-sm flex items-start gap-2.5">
-          <span id="scoresToastIcon" class="text-lg leading-none mt-0.5">✅</span>
-          <div class="flex-1">
-            <div id="scoresToastTitle" class="font-bold"></div>
-            <div id="scoresToastMsg" class="mt-0.5 leading-relaxed"></div>
-          </div>
-          <button type="button" onclick="ScoresApp.hideToast()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
-        </div>
+        <div id="scoresToast" class="toast hidden no-print"></div>
       </div>
     `;
   }
 
-  function renderA4Banner() {
-    const el = document.getElementById('scoresA4Banner');
+  function showToast(msg, isError) {
+    const el = document.getElementById('scoresToast');
     if (!el) return;
-    if (a4State.status === 'loaded') {
-      el.classList.add('hidden');
-      return;
-    }
+    el.textContent = msg;
+    el.style.background = isError ? '#fef2f2' : '#ecfdf5';
+    el.style.borderColor = isError ? '#fca5a5' : '#6ee7b7';
+    el.style.color = isError ? '#991b1b' : '#065f46';
     el.classList.remove('hidden');
-    if (a4State.status === 'loading') {
-      el.innerHTML = `<span>⏳ 正在同步 A4 原班課表資料...</span>`;
-    } else if (a4State.status === 'error') {
-      el.innerHTML = `<span>⚠️ 尚未接通 A4 原班課表（${escapeHtml(a4State.errorMsg || '請確認 Code.gs 已提供 A4 原班課表資料')}）。目前先依 A3 抽離組別暫估比例，「其他科」對照待接通 A4 後即自動完整呈現。</span>
-        <button type="button" onclick="ScoresApp.loadData()" class="px-2.5 py-1 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-900 font-bold shrink-0">重試讀取</button>`;
-    } else {
-      el.innerHTML = `<span>ℹ️ A4 原班課表分頁目前暫無資料，待填入 A4 原班週一～週五 1～8 節後，系統將自動即時比對精準比例與原班任課教師。</span>`;
-    }
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
   }
 
-  function renderTabBarAndToggles() {
-    const bar = document.getElementById('scoresTabBar');
-    if (bar) {
-      bar.innerHTML = TABS.map(t => {
-        const active = t.id === currentTab;
-        const cls = active
-          ? 'px-3 py-1 rounded-md font-bold bg-indigo-600 text-white shadow-sm whitespace-nowrap'
-          : 'px-3 py-1 rounded-md font-medium text-slate-600 hover:bg-white/80 whitespace-nowrap';
-        return `<button type="button" onclick="ScoresApp.switchTab('${t.id}')" class="${cls}">${t.label}</button>`;
+  function setSyncBadge(type, msg) {
+    const badge = document.getElementById('syncBadge');
+    const txt = document.getElementById('syncText');
+    if (badge) badge.className = `sync-badge ${type}`;
+    if (txt) txt.textContent = msg;
+  }
+
+  function refreshControls() {
+    const tabBar = document.getElementById('scoresTabBar');
+    if (tabBar) {
+      tabBar.innerHTML = TABS.map(t => {
+        const count = t.id === 'summary' ? (computed.summary || []).length : (computed[t.id] || []).length;
+        return `<button type="button" class="tab-btn${t.id === currentTab ? ' active' : ''}" data-tab="${t.id}">${t.label} (${count})</button>`;
       }).join('');
+      tabBar.querySelectorAll('[data-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentTab = btn.dataset.tab;
+          selectedOriginalTeacher = 'all';
+          selectedResourceTeacher = 'all';
+          studentSearch = '';
+          const si = document.getElementById('studentSearchInput');
+          if (si) si.value = '';
+          refreshControls();
+          renderPreview();
+        });
+      });
     }
-    const onBtn = document.getElementById('btnArrowOn');
-    const offBtn = document.getElementById('btnArrowOff');
-    if (onBtn && offBtn) {
-      onBtn.className = showArrows
-        ? 'px-2 py-0.5 rounded font-bold bg-indigo-600 text-white'
-        : 'px-2 py-0.5 rounded font-medium text-slate-600 hover:bg-slate-100';
-      offBtn.className = !showArrows
-        ? 'px-2 py-0.5 rounded font-bold bg-slate-800 text-white'
-        : 'px-2 py-0.5 rounded font-medium text-slate-600 hover:bg-slate-100';
-    }
-  }
 
-  function getTabMeta(tabId) {
-    const term = meta.termCode || '115-1';
-    const sem = meta.semester || termCodeToSemester(term);
-    const school = meta.schoolName || '臺南市立新市國民中學';
-    if (tabId === 'summary') {
-      return {
-        title: `${school} ${sem} 異想教室成績評量比例總表`,
-        fileTitle: `${term}_特教成績比例總表`,
-        subtitle: '即時運算規則：國文(5節)抽離≥3節100%、數學(4節)抽離≥3節100%、英文(3節)抽離≥2節100%，其餘未過半皆為50%。'
-      };
+    const isSummary = currentTab === 'summary';
+    const slipCard = document.getElementById('slipSettingsCard');
+    const sumCard = document.getElementById('summarySettingsCard');
+    const filterCard = document.getElementById('studentFilterCard');
+    const viewField = document.getElementById('viewModeField');
+    if (slipCard) slipCard.style.display = isSummary ? 'none' : '';
+    if (sumCard) sumCard.style.display = isSummary ? '' : 'none';
+    if (filterCard) filterCard.style.display = isSummary ? 'none' : '';
+    if (viewField) viewField.style.display = (currentTab === 'noncore') ? 'none' : '';
+
+    const examSel = document.getElementById('examSelect');
+    if (examSel) examSel.value = examValue;
+    const vmSel = document.getElementById('viewModeSelect');
+    if (vmSel) vmSel.value = viewMode;
+
+    const topSub = document.getElementById('topSub');
+    if (topSub) {
+      topSub.textContent = `${meta.yearNum}學年度｜Word 原稿標楷體版面｜A4 直向單面列印${meta.version ? '｜' + meta.version : ''}`;
     }
-    if (tabId === 'chinese' || tabId === 'english' || tabId === 'math') {
-      const rule = CORE_RULES[tabId];
-      return {
-        title: `${school} ${sem} 異想教室【${rule.label}科】成績比例與登錄表`,
-        fileTitle: `${term}_${rule.label}科成績比例與登錄表`,
-        subtitle: `${rule.label}科原班每週 ${rule.total} 節：抽離 ≥ ${rule.fullThreshold} 節為 100%，未過半為 50%。`
-      };
+
+    if (isSummary) {
+      document.getElementById('teacherCount').textContent = '—';
+      document.getElementById('studentCount').textContent = (computed.summary || []).length;
+      document.getElementById('previewHeading').textContent = '👁️ 成績比例總表預覽（特教老師內部核對）';
+      return;
     }
-    return {
-      title: `${school} ${sem} 異想教室【其他科／巡迴】平時表現登記表`,
-      fileTitle: `${term}_其他科與巡迴平時表現登記表`,
-      subtitle: '列出所有非國英數之原班抽離科目與巡迴課程，並提供三次段考平時表現空白登記格。'
+
+    // 更新異想教室授課老師選單
+    const tabRecs = computed[currentTab] || [];
+    const resTeachers = [...new Set(tabRecs.flatMap(r => String(r.resourceTeacher || '').split('、')).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+    const resSel = document.getElementById('resourceTeacherSelect');
+    if (resSel) {
+      resSel.innerHTML = '<option value="all">全部教師</option>' +
+        resTeachers.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)} 老師</option>`).join('');
+      if (selectedResourceTeacher !== 'all' && !resTeachers.includes(selectedResourceTeacher)) {
+        selectedResourceTeacher = 'all';
+      }
+      resSel.value = selectedResourceTeacher;
+    }
+
+    // 更新收件教師（原班任課老師）選單
+    const labelMap = {
+      chinese: '收件教師（原班國師）',
+      english: '收件教師（原班英師）',
+      math: '收件教師（原班數師）',
+      noncore: '收件教師（原班任課老師）'
     };
+    const origLbl = document.getElementById('origTeacherLabel');
+    if (origLbl) origLbl.textContent = labelMap[currentTab] || '收件教師';
+
+    const groupsList = getTeacherGroups();
+    const origSel = document.getElementById('origTeacherSelect');
+    if (origSel) {
+      origSel.innerHTML = '<option value="all">全部教師</option>' +
+        groupsList.map(g => `<option value="${escapeHtml(g.teacher)}">${escapeHtml(g.teacher)} 老師 (${g.students.length}人)</option>`).join('');
+      if (selectedOriginalTeacher !== 'all' && !groupsList.some(g => g.teacher === selectedOriginalTeacher)) {
+        selectedOriginalTeacher = 'all';
+      }
+      origSel.value = selectedOriginalTeacher;
+    }
+
+    document.getElementById('teacherCount').textContent = groupsList.length;
+    document.getElementById('studentCount').textContent = getActiveTabRecords().length;
+
+    const tabObj = TABS.find(t => t.id === currentTab);
+    document.getElementById('previewHeading').textContent = `👁️ A4 紙本預覽｜${tabObj ? tabObj.label : ''}`;
+    renderStudentFilters();
   }
 
-  function renderTableContent() {
-    const rows = getFilteredRows();
-    const tMeta = getTabMeta(currentTab);
-    const ver = meta.version || formatVersionNow();
+  function renderStudentFilters() {
+    if (currentTab === 'summary') return;
+    const excluded = excludedByTab[currentTab];
+    const kw = normalizeKey(studentSearch);
+    const list = getTeacherGroups()
+      .filter(g => selectedOriginalTeacher === 'all' || g.teacher === selectedOriginalTeacher)
+      .flatMap(g => g.students.map(st => ({ ...st, recipient: g.teacher })));
 
-    const headerCard = document.getElementById('scoresHeaderCard');
-    if (headerCard) {
-      headerCard.innerHTML = `
-        <div>
-          <div class="font-bold text-base text-slate-900">${escapeHtml(tMeta.title)}</div>
-          <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(tMeta.subtitle)}</div>
-        </div>
-        <div class="text-xs text-slate-500 whitespace-nowrap">版本：${escapeHtml(ver)}</div>
-      `;
+    const filtered = list.filter(st =>
+      !kw || normalizeKey(`${st.className}${st.seat}${st.name}${st.originalSubject || st.subject}${st.recipient}${st.resourceTeacher}`).includes(kw)
+    );
+
+    const wrap = document.getElementById('studentFilters');
+    if (wrap) {
+      wrap.innerHTML = filtered.length ? filtered.map(st => {
+        const isEx = excluded.has(st.id);
+        const subText = st.originalSubject
+          ? `${st.originalSubject} → ${st.recipient}老師`
+          : `${st.subject} → ${st.recipient}老師｜抽離 ${st.pulloutCount} 節`;
+        return `<label class="student-filter-item${isEx ? ' excluded' : ''}">
+          <input type="checkbox" data-sid="${escapeHtml(st.id)}" ${isEx ? '' : 'checked'}>
+          <span>${escapeHtml(st.className)}班 ${escapeHtml(st.seat)}號 ${escapeHtml(st.name)}<br><small>${escapeHtml(subText)}</small></span>
+        </label>`;
+      }).join('') : '<div style="padding:10px;color:#64748b;font-size:12.5px;">找不到符合條件的學生。</div>';
+
+      wrap.querySelectorAll('[data-sid]').forEach(inp => {
+        inp.addEventListener('change', e => {
+          const sid = e.currentTarget.dataset.sid;
+          if (e.currentTarget.checked) excluded.delete(sid);
+          else excluded.add(sid);
+          saveExcludedSet(currentTab);
+          renderPreview();
+          renderStudentFilters();
+        });
+      });
     }
 
-    const wrap = document.getElementById('scoresTableWrap');
-    if (!wrap) return;
-
-    if (currentTab === 'summary') {
-      if (!rows.length) {
-        wrap.innerHTML = '<div class="text-center text-slate-400 py-10 text-sm">目前尚無符合條件的學生資料</div>';
-        return;
-      }
-      const trs = rows.map(r => {
-        const othersHtml = r.others.length
-          ? r.others.map(o => `<div class="leading-snug">${escapeHtml(formatOtherEntryLine(o, showArrows))}</div>`).join('')
-          : '<span class="text-slate-300">—</span>';
-        return `<tr class="hover:bg-slate-50">
-          <td class="py-2 px-2 text-center font-bold whitespace-nowrap">${escapeHtml(formatClassLabel(r.class))}</td>
-          <td class="py-2 px-1.5 text-center text-slate-600 whitespace-nowrap">${escapeHtml(r.seatNo)}</td>
-          <td class="py-2 px-2 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(r.name)}</td>
-          <td class="py-2 px-2 text-center text-slate-600 whitespace-nowrap">${escapeHtml(r.tutor)}</td>
-          <td class="py-2 px-2 text-center">${formatCorePctHtml(r.core.chinese)}</td>
-          <td class="py-2 px-2 text-center">${formatCorePctHtml(r.core.english)}</td>
-          <td class="py-2 px-2 text-center">${formatCorePctHtml(r.core.math)}</td>
-          <td class="py-2 px-2.5 text-xs text-slate-800">${othersHtml}</td>
-        </tr>`;
-      }).join('');
-
-      wrap.innerHTML = `
-        <table class="w-full text-sm text-left border-collapse min-w-[780px]">
-          <thead>
-            <tr class="bg-slate-50 border-b border-slate-200 text-slate-700 text-xs">
-              <th class="py-2.5 px-2 text-center w-16">班級</th>
-              <th class="py-2.5 px-1.5 text-center w-12">座號</th>
-              <th class="py-2.5 px-2 w-24">姓名</th>
-              <th class="py-2.5 px-2 text-center w-20">導師</th>
-              <th class="py-2.5 px-2 text-center w-24">國文 (5節)</th>
-              <th class="py-2.5 px-2 text-center w-24">英文 (3節)</th>
-              <th class="py-2.5 px-2 text-center w-24">數學 (4節)</th>
-              <th class="py-2.5 px-2.5">其他科／巡迴抽離明細</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">${trs}</tbody>
-        </table>
-      `;
-      return;
-    }
-
-    if (currentTab === 'chinese' || currentTab === 'english' || currentTab === 'math') {
-      const subRows = rows.filter(r => r.core[currentTab].count > 0);
-      if (!subRows.length) {
-        wrap.innerHTML = `<div class="text-center text-slate-400 py-10 text-sm">目前沒有學生有【${CORE_RULES[currentTab].label}】抽離紀錄</div>`;
-        return;
-      }
-      const trs = subRows.map(r => {
-        const info = r.core[currentTab];
-        const origTea = info.origTeachers.join('、') || '—';
-        const spTea = info.spTeachers.join('、') || '—';
-        const grpTxt = info.groups.join('、') || '—';
-        const transferCol = showArrows
-          ? `<span class="text-slate-700">${escapeHtml(spTea)}</span> <span class="text-indigo-600 font-bold">➜</span> <span class="text-slate-700">${escapeHtml(origTea)}</span>`
-          : `<span>${escapeHtml(origTea)}</span>`;
-        return `<tr class="hover:bg-slate-50">
-          <td class="py-2 px-2 text-center font-bold whitespace-nowrap">${escapeHtml(formatClassLabel(r.class))}</td>
-          <td class="py-2 px-1.5 text-center text-slate-600">${escapeHtml(r.seatNo)}</td>
-          <td class="py-2 px-2 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(r.name)}</td>
-          <td class="py-2 px-2 text-center text-xs">${escapeHtml(grpTxt)}</td>
-          <td class="py-2 px-2 text-center text-xs">${showArrows ? transferCol : escapeHtml(spTea)}</td>
-          ${showArrows ? '' : `<td class="py-2 px-2 text-center text-xs">${escapeHtml(origTea)}</td>`}
-          <td class="py-2 px-2 text-center">${formatCorePctHtml(info)}</td>
-          <td class="py-2 px-2 border-l border-slate-100"></td>
-          <td class="py-2 px-2 border-l border-slate-100"></td>
-          <td class="py-2 px-2 border-l border-slate-100"></td>
-        </tr>`;
-      }).join('');
-
-      wrap.innerHTML = `
-        <table class="w-full text-sm text-left border-collapse min-w-[780px]">
-          <thead>
-            <tr class="bg-slate-50 border-b border-slate-200 text-slate-700 text-xs">
-              <th class="py-2.5 px-2 text-center w-16">班級</th>
-              <th class="py-2.5 px-1.5 text-center w-12">座號</th>
-              <th class="py-2.5 px-2 w-24">姓名</th>
-              <th class="py-2.5 px-2 text-center w-24">特教組別</th>
-              ${showArrows
-                ? `<th class="py-2.5 px-2 text-center w-40">成績交付（特教 ➜ 原班）</th>`
-                : `<th class="py-2.5 px-2 text-center w-24">特教教師</th><th class="py-2.5 px-2 text-center w-24">原班教師</th>`}
-              <th class="py-2.5 px-2 text-center w-24">特教比例</th>
-              <th class="py-2.5 px-2 text-center w-24 border-l border-slate-200">一段平時</th>
-              <th class="py-2.5 px-2 text-center w-24 border-l border-slate-200">二段平時</th>
-              <th class="py-2.5 px-2 text-center w-24 border-l border-slate-200">三段平時</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">${trs}</tbody>
-        </table>
-      `;
-      return;
-    }
-
-    // 其他科／巡迴（含 3 次段考平時表現空白登記格）
-    const otherRows = rows.filter(r => r.others.length > 0);
-    if (!otherRows.length) {
-      wrap.innerHTML = '<div class="text-center text-slate-400 py-10 text-sm">目前沒有其他科或巡迴抽離紀錄</div>';
-      return;
-    }
-    const trs = otherRows.map(r => {
-      const detailHtml = r.others
-        .map(o => `<div class="leading-snug py-0.5">${escapeHtml(formatOtherEntryLine(o, showArrows))}</div>`)
-        .join('');
-      return `<tr class="hover:bg-slate-50">
-        <td class="py-2 px-2 text-center font-bold whitespace-nowrap">${escapeHtml(formatClassLabel(r.class))}</td>
-        <td class="py-2 px-1.5 text-center text-slate-600">${escapeHtml(r.seatNo)}</td>
-        <td class="py-2 px-2 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(r.name)}</td>
-        <td class="py-2 px-2 text-center text-slate-600 whitespace-nowrap">${escapeHtml(r.tutor)}</td>
-        <td class="py-2 px-2.5 text-xs text-slate-800">${detailHtml}</td>
-        <td class="py-2 px-2 border-l border-slate-100"></td>
-        <td class="py-2 px-2 border-l border-slate-100"></td>
-        <td class="py-2 px-2 border-l border-slate-100"></td>
-      </tr>`;
-    }).join('');
-
-    wrap.innerHTML = `
-      <table class="w-full text-sm text-left border-collapse min-w-[820px]">
-        <thead>
-          <tr class="bg-slate-50 border-b border-slate-200 text-slate-700 text-xs">
-            <th class="py-2.5 px-2 text-center w-16">班級</th>
-            <th class="py-2.5 px-1.5 text-center w-12">座號</th>
-            <th class="py-2.5 px-2 w-24">姓名</th>
-            <th class="py-2.5 px-2 text-center w-20">導師</th>
-            <th class="py-2.5 px-2.5">原班科目／原班教師 (特教抽離課名)</th>
-            <th class="py-2.5 px-2 text-center w-24 border-l border-slate-200">第一次段考<br>平時表現</th>
-            <th class="py-2.5 px-2 text-center w-24 border-l border-slate-200">第二次段考<br>平時表現</th>
-            <th class="py-2.5 px-2 text-center w-24 border-l border-slate-200">第三次段考<br>平時表現</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-100">${trs}</tbody>
-      </table>
-    `;
+    const inc = list.filter(st => !excluded.has(st.id)).length;
+    const summaryEl = document.getElementById('filterSummary');
+    const toggleEl = document.getElementById('filterToggleText');
+    if (summaryEl) summaryEl.textContent = `目前保留 ${inc} 筆，排除 ${list.length - inc} 筆。`;
+    if (toggleEl) toggleEl.textContent = `✅ 學生篩選（保留 ${inc}／排除 ${list.length - inc}）`;
   }
 
-  // ---- 產生純淨 A4 公文風表格資料（供列印與匯出 .docx 共用） ----
-  function buildCurrentTabMatrix() {
-    const rows = getFilteredRows();
-    const tMeta = getTabMeta(currentTab);
+  function renderPreview() {
+    const noticeEl = document.getElementById('notice');
+    if (!noticeEl) return;
 
     if (currentTab === 'summary') {
-      const headers = ['班級', '座號', '姓名', '導師', '國文(5)', '英文(3)', '數學(4)', '其他科／巡迴抽離明細'];
-      const widths = ['9%', '6%', '11%', '10%', '10%', '10%', '10%', '34%'];
-      const dataRows = rows.map(r => [
-        formatClassLabel(r.class),
-        r.seatNo,
-        r.name,
-        r.tutor,
-        formatCorePctPrint(r.core.chinese),
-        formatCorePctPrint(r.core.english),
-        formatCorePctPrint(r.core.math),
-        r.others.map(o => formatOtherEntryLine(o, showArrows)).join('\n')
+      noticeEl.innerHTML = buildSummaryHtml();
+      return;
+    }
+
+    const excluded = excludedByTab[currentTab];
+    const visibleGroups = getTeacherGroups()
+      .filter(g => selectedOriginalTeacher === 'all' || g.teacher === selectedOriginalTeacher)
+      .map(g => ({ ...g, students: g.students.filter(s => !excluded.has(s.id)) }))
+      .filter(g => g.students.length > 0);
+
+    if (!visibleGroups.length) {
+      noticeEl.innerHTML = `<div class="empty">${
+        a4State.status === 'error'
+          ? `尚未讀取到 A4原班 資料（${escapeHtml(a4State.errorMsg)}）。`
+          : '目前篩選沒有可產出的評分單資料。'
+      }</div>`;
+      return;
+    }
+
+    if (currentTab === 'chinese') {
+      noticeEl.innerHTML = visibleGroups.map(g => buildChineseNoticeHtml(g, g.students)).join('');
+    } else if (currentTab === 'english' || currentTab === 'math') {
+      noticeEl.innerHTML = visibleGroups.map(g => buildEngMathNoticeHtml(currentTab, g, g.students)).join('');
+    } else {
+      noticeEl.innerHTML = visibleGroups.map(g => buildNonCoreNoticeHtml(g, g.students)).join('');
+    }
+  }
+
+  /* ==================== 列印與 Word (.docx) 匯出（內建 report-card-word.js 規格） ==================== */
+
+  function getExportFileName() {
+    const [semester, period] = examValue.split('|');
+    const tabLabel = (TABS.find(t => t.id === currentTab) || {}).label || '評分單';
+    const teaSuffix = (currentTab !== 'summary' && selectedOriginalTeacher !== 'all') ? `_${selectedOriginalTeacher}老師` : '';
+    return `${meta.yearNum}學年度_${semester}_${period}段考_${tabLabel}${teaSuffix}`.replace(/[\\/:*?"<>|]/g, '_');
+  }
+
+  function doPrint() {
+    const prevTitle = document.title;
+    document.title = getExportFileName();
+    const restore = () => {
+      document.title = prevTitle;
+      window.removeEventListener('afterprint', restore);
+    };
+    window.addEventListener('afterprint', restore);
+    requestAnimationFrame(() => window.print());
+  }
+
+  async function doDownloadWord() {
+    const btn = document.getElementById('downloadWordBtn');
+    const notices = [...document.querySelectorAll('#notice > article')];
+
+    // 比例總表或無 article 時走 GAS exportRealDocx
+    if (currentTab === 'summary' || !notices.length) {
+      if (currentTab !== 'summary') {
+        showToast('目前沒有可匯出的評分單。', true);
+        return;
+      }
+      return fallbackGasWordExport();
+    }
+
+    if (btn) { btn.disabled = true; btn.textContent = '正在製作 Word…'; }
+    try {
+      const {
+        AlignmentType, BorderStyle, Document, HeightRule, HighlightColor, ImageRun,
+        Packer, Paragraph, Table, TableCell, TableLayoutType, TableRow, TextRun,
+        VerticalAlign, WidthType
+      } = await import('https://cdn.jsdelivr.net/npm/docx@9.5.1/+esm');
+
+      const twips = pixels => Math.round((parseFloat(pixels) || 0) * 15);
+      const contentWidth = 10546;
+      const noBorder = { style: BorderStyle.NONE };
+      const noBorders = Object.fromEntries(
+        ['top', 'bottom', 'left', 'right', 'insideHorizontal', 'insideVertical'].map(s => [s, noBorder])
+      );
+
+      function makeRun(text, el) {
+        const css = getComputedStyle(el);
+        const isLabel = el.matches('.daily-ratio,.ratio-corner,.highlight-mark,.composition-note');
+        return new TextRun({
+          text,
+          font: css.fontFamily.split(',')[0].replace(/["']/g, ''),
+          size: Math.round(parseFloat(css.fontSize) * 1.5),
+          bold: parseInt(css.fontWeight, 10) >= 600,
+          underline: css.textDecorationLine.includes('underline') ? {} : undefined,
+          highlight: isLabel ? HighlightColor.YELLOW : undefined
+        });
+      }
+
+      function makeRuns(el) {
+        return [...el.childNodes].flatMap(node => {
+          if (node.nodeType === Node.TEXT_NODE) {
+            return node.textContent.trim() ? [makeRun(node.textContent.replace(/\s+/g, ' '), el)] : [];
+          }
+          if (node.nodeName === 'BR') return [new TextRun({ break: 1 })];
+          return node.nodeType === Node.ELEMENT_NODE ? makeRuns(node) : [];
+        });
+      }
+
+      function makePara(el, { extraBefore = 0, ...opts } = {}) {
+        const css = getComputedStyle(el);
+        const heading = el.matches('h2,h3,h4');
+        const parentSpacing = el === el.parentElement.firstElementChild &&
+          el.parentElement.matches('.notes,.ratio-note')
+          ? twips(getComputedStyle(el.parentElement).marginTop) : 0;
+        const content = makeRuns(el);
+        const lineHeight = parseFloat(css.lineHeight) || parseFloat(css.fontSize) * 1.3;
+        const corner = el.querySelector('.daily-ratio,.ratio-corner,.composition-note');
+        return new Paragraph({
+          alignment: corner ? AlignmentType.RIGHT :
+            css.textAlign === 'center' ? AlignmentType.CENTER : AlignmentType.LEFT,
+          indent: { left: twips(css.marginLeft) },
+          keepNext: heading || el.matches('.teacher-name'),
+          spacing: {
+            before: twips(css.marginTop) + parentSpacing + extraBefore,
+            after: twips(css.marginBottom),
+            line: twips(lineHeight),
+            lineRule: 'exact'
+          },
+          children: content.length ? content : [makeRun('', el)],
+          ...opts
+        });
+      }
+
+      function getColWidths(tblEl) {
+        const widths = [...tblEl.rows[0].cells].map(c => c.getBoundingClientRect().width);
+        const total = widths.reduce((s, w) => s + w, 0) || 1;
+        return widths.map(w => Math.round(contentWidth * w / total));
+      }
+
+      function makeTable(tblEl, keepWithNext) {
+        const colWidths = getColWidths(tblEl);
+        return new Table({
+          width: { size: contentWidth, type: WidthType.DXA },
+          columnWidths: colWidths,
+          layout: TableLayoutType.FIXED,
+          margins: { top: 57, bottom: 57, left: 57, right: 57 },
+          rows: [...tblEl.rows].map(row => {
+            const isHead = row.parentElement.tagName === 'THEAD';
+            return new TableRow({
+              cantSplit: true,
+              tableHeader: isHead,
+              height: isHead ? undefined : { value: twips(getComputedStyle(row.cells[0]).height), rule: HeightRule.ATLEAST },
+              children: [...row.cells].map((cell, idx) => new TableCell({
+                width: { size: colWidths[idx], type: WidthType.DXA },
+                verticalAlign: cell.querySelector('.daily-ratio,.ratio-corner,.composition-note')
+                  ? VerticalAlign.BOTTOM : VerticalAlign.CENTER,
+                children: [makePara(cell, { keepNext: keepWithNext || row.rowIndex < tblEl.rows.length - 1 })]
+              }))
+            });
+          })
+        });
+      }
+
+      function makeArrowImage(labelEl) {
+        const css = getComputedStyle(labelEl);
+        const w = Math.round(18 * 96 / 25.4);
+        const h = Math.round(14 * 96 / 25.4);
+        const canvas = document.createElement('canvas');
+        canvas.width = w * 3;
+        canvas.height = h * 3;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(3, 3);
+        ctx.beginPath();
+        ctx.moveTo(1, 1);
+        ctx.lineTo(w - 1, 1);
+        ctx.lineTo(w - 1, h * 0.68);
+        ctx.lineTo(w / 2, h - 1);
+        ctx.lineTo(1, h * 0.68);
+        ctx.closePath();
+        ctx.fillStyle = css.backgroundColor;
+        ctx.fill();
+        ctx.strokeStyle = css.color;
+        ctx.stroke();
+        ctx.fillStyle = css.color;
+        ctx.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(labelEl.textContent.trim(), w / 2, 10);
+        return new ImageRun({ type: 'png', data: canvas.toDataURL(), transformation: { width: w, height: h } });
+      }
+
+      function makeGuide(guideEl) {
+        const colWidths = getColWidths(guideEl.nextElementSibling);
+        const labels = new Map([...guideEl.querySelectorAll('.ratio-house')].map(lbl =>
+          [Number(getComputedStyle(lbl).gridColumnStart) - 1, lbl]));
+        return new Table({
+          width: { size: contentWidth, type: WidthType.DXA },
+          columnWidths: colWidths,
+          layout: TableLayoutType.FIXED,
+          borders: noBorders,
+          rows: [new TableRow({
+            cantSplit: true,
+            children: colWidths.map((w, idx) => new TableCell({
+              width: { size: w, type: WidthType.DXA },
+              children: [new Paragraph({
+                alignment: AlignmentType.CENTER,
+                keepNext: true,
+                spacing: { after: 85 },
+                children: labels.has(idx) ? [makeArrowImage(labels.get(idx))] : []
+              })]
+            }))
+          })]
+        });
+      }
+
+      const children = notices.flatMap((notice, index) => {
+        const blocks = [...notice.querySelectorAll('h2,h3,h4,p,table,.ratio-guide,.cut-line')];
+        const noticeGap = notice.matches('.notice') ? 680 : 567;
+        return blocks.map((el, pos) => {
+          const keepNext = pos < blocks.length - 1;
+          if (el.tagName === 'TABLE') return makeTable(el, keepNext);
+          if (el.matches('.ratio-guide')) return makeGuide(el);
+          if (el.matches('.cut-line')) return new Paragraph({
+            alignment: AlignmentType.CENTER,
+            keepNext,
+            spacing: { before: 110, after: 110 },
+            children: [new TextRun('✂ ────────────────────────────────')]
+          });
+          return makePara(el, { keepNext, extraBefore: index > 0 && pos === 0 ? noticeGap : 0 });
+        });
+      });
+
+      const docFile = new Document({
+        sections: [{
+          properties: {
+            page: {
+              size: { width: 11906, height: 16838 },
+              margin: { top: 907, bottom: 907, left: 680, right: 680 }
+            }
+          },
+          children
+        }]
+      });
+
+      const url = URL.createObjectURL(await Packer.toBlob(docFile));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = getExportFileName() + '.docx';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('已下載原稿版面 Word (.docx)！');
+    } catch (err) {
+      console.warn('docx CDN 失敗，嘗試 GAS 備援：', err);
+      await fallbackGasWordExport();
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '📄 下載 Word (.docx)'; }
+    }
+  }
+
+  function fallbackGasWordExport() {
+    if (!window.google || !google.script || !google.script.run || typeof google.script.run.exportRealDocx !== 'function') {
+      showToast('無法匯出 Word，請直接使用「列印評分單 (A4)」。', true);
+      return;
+    }
+    const rows = [['班級', '座號', '姓名', '導師', '國文(5)', '英文(3)', '數學(4)', '非學科抽離']];
+    (computed.summary || []).forEach(r => {
+      const fmt = c => c.count ? `${c.ratio}% (${c.count}節)` : '—';
+      rows.push([
+        r.class, r.seatNo, r.name, r.tutor,
+        fmt(r.core.chinese), fmt(r.core.english), fmt(r.core.math),
+        r.noncore.map(o => `${o.originalSubject}／${o.originalTeacher}(${o.withdrawnSubject})`).join('\n')
       ]);
-      return { tMeta, headers, widths, dataRows };
-    }
-
-    if (currentTab === 'chinese' || currentTab === 'english' || currentTab === 'math') {
-      const subRows = rows.filter(r => r.core[currentTab].count > 0);
-      const headers = showArrows
-        ? ['班級', '座號', '姓名', '特教組別', '特教 ➜ 原班教師', '特教比例', '一段平時', '二段平時', '三段平時']
-        : ['班級', '座號', '姓名', '特教組別', '特教教師', '原班教師', '特教比例', '一段平時', '二段平時', '三段平時'];
-      const widths = showArrows
-        ? ['9%', '6%', '11%', '13%', '21%', '10%', '10%', '10%', '10%']
-        : ['8%', '6%', '10%', '12%', '11%', '11%', '9%', '11%', '11%', '11%'];
-      const dataRows = subRows.map(r => {
-        const info = r.core[currentTab];
-        const sp = info.spTeachers.join('、');
-        const orig = info.origTeachers.join('、');
-        if (showArrows) {
-          return [
-            formatClassLabel(r.class),
-            r.seatNo,
-            r.name,
-            info.groups.join('、'),
-            `${sp} ➜ ${orig}`,
-            formatCorePctPrint(info),
-            '', '', ''
-          ];
-        }
-        return [
-          formatClassLabel(r.class),
-          r.seatNo,
-          r.name,
-          info.groups.join('、'),
-          sp,
-          orig,
-          formatCorePctPrint(info),
-          '', '', ''
-        ];
-      });
-      return { tMeta, headers, widths, dataRows };
-    }
-
-    const otherRows = rows.filter(r => r.others.length > 0);
-    const headers = ['班級', '座號', '姓名', '導師', '原班科目／原班教師 (特教抽離課名)', '一段平時表現', '二段平時表現', '三段平時表現'];
-    const widths = ['9%', '6%', '10%', '9%', '36%', '10%', '10%', '10%'];
-    const dataRows = otherRows.map(r => [
-      formatClassLabel(r.class),
-      r.seatNo,
-      r.name,
-      r.tutor,
-      r.others.map(o => formatOtherEntryLine(o, showArrows)).join('\n'),
-      '', '', ''
-    ]);
-    return { tMeta, headers, widths, dataRows };
+    });
+    const pagesData = [{
+      heading: `${meta.schoolName} ${meta.semester} 異想教室成績評量比例總表`,
+      rows,
+      footerNote: meta.version ? `版本：${meta.version}` : ''
+    }];
+    google.script.run
+      .withSuccessHandler(res => {
+        const link = document.createElement('a');
+        link.href = 'data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,' + res.base64;
+        link.download = res.filename || (getExportFileName() + '.docx');
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        showToast('已透過 GAS 下載 Word 檔。');
+      })
+      .withFailureHandler(err => showToast('Word 產生失敗：' + ((err && err.message) || err), true))
+      .exportRealDocx(getExportFileName(), pagesData);
   }
 
-  function buildPrintHtml(matrix) {
-    const ver = meta.version || formatVersionNow();
-    const a0Notes = getA0NotesFor(['比例', '成績']);
-    const footerNotesHtml = a0Notes.length
-      ? `<div style="margin-top:8px;font-size:9.5pt;line-height:1.4;color:#111;">` +
-        a0Notes.map(n => `<div style="margin-bottom:2px;white-space:pre-wrap;">${escapeHtml(n)}</div>`).join('') +
-        `</div>`
-      : '';
-    const ths = matrix.headers.map((h, i) => `<th style="width:${matrix.widths[i]};font-size:11pt;font-weight:bold;text-align:center;">${escapeHtml(h)}</th>`).join('');
-    const trs = matrix.dataRows.map(row => {
-      const tds = row.map((cell, idx) => {
-        const isDetail = (currentTab === 'summary' && idx === 7) || (currentTab === 'other' && idx === 4);
-        const align = isDetail ? 'left' : 'center';
-        const fontSize = isDetail ? '9.5pt' : '10.5pt';
-        const htmlVal = escapeHtml(cell).replace(/\n/g, '<br>');
-        return `<td style="text-align:${align};font-size:${fontSize};line-height:1.3;">${htmlVal || '&nbsp;'}</td>`;
-      }).join('');
-      return `<tr>${tds}</tr>`;
-    }).join('');
+  /* ==================== 資料讀取與事件綁定 ==================== */
 
-    return `
-      <div style="font-family:'DFKai-SB','BiauKai','標楷體','Microsoft JhengHei',serif;color:#000;">
-        <div style="text-align:center;font-size:16pt;font-weight:bold;letter-spacing:1px;margin-bottom:3px;">${escapeHtml(matrix.tMeta.title)}</div>
-        <div style="display:flex;justify-content:space-between;align-items:baseline;font-size:9.5pt;margin-bottom:6px;">
-          <span>${escapeHtml(matrix.tMeta.subtitle)}</span>
-          <span style="white-space:nowrap;">版本：${escapeHtml(ver)}</span>
-        </div>
-        <table class="scores-doc-table">
-          <thead><tr>${ths}</tr></thead>
-          <tbody>${trs}</tbody>
-        </table>
-        ${footerNotesHtml}
-      </div>
-    `;
+  function applyLoadedData(data) {
+    if (data && data.a0Rows) parseA0SheetRows(data.a0Rows);
+    if (data && data.updatedAt && !meta.version) meta.version = data.updatedAt;
+    rawStudents = (data && (data.students || data.a1Students)) || [];
+    rawGroups = (data && (data.groups || data.a3Groups)) || [];
+    if (data && (data.a4 || data.a4Base)) {
+      a4State = normalizeA4Data(data.a4 || data.a4Base);
+    }
+    recomputeAll();
+    refreshControls();
+    renderPreview();
+    setSyncBadge('success', `已即時同步（${meta.yearNum}學年度）`);
+    showToast(`已即時運算：國文 ${computed.chinese.length}、英文 ${computed.english.length}、數學 ${computed.math.length}、非學科 ${computed.noncore.length} 筆`);
   }
 
-  window.ScoresApp = {
-    hideToast() {
-      const el = document.getElementById('scoresToast');
-      if (el) el.classList.add('hidden');
-    },
+  function loadData() {
+    setSyncBadge('connecting', '正在讀取雲端試算表……');
+    if (!window.google || !google.script || !google.script.run) {
+      a4State = { status: 'error', errorMsg: '非 GAS 連線環境，請由 Apps Script 部署網址開啟', classes: {}, students: [] };
+      setSyncBadge('error', '非 GAS 連線環境');
+      refreshControls();
+      renderPreview();
+      return;
+    }
 
-    switchTab(tabId) {
-      currentTab = tabId;
-      this.render();
-    },
-
-    setGradeFilter(val) {
-      gradeFilter = val || 'ALL';
-      this.render();
-    },
-
-    setSearch(val) {
-      searchQuery = val || '';
-      this.render();
-    },
-
-    setArrowMode(flag) {
-      showArrows = Boolean(flag);
-      this.render();
-    },
-
-    render() {
-      renderTabBarAndToggles();
-      renderA4Banner();
-      renderTableContent();
-    },
-
-    adaptAllSheetsPayload(res) {
-      const sheets = (res && res.sheets) || {};
-      const raw = (res && res.raw) || {};
-      const names = (res && Array.isArray(res.sheetNames) && res.sheetNames.length)
-        ? res.sheetNames
-        : Object.keys(sheets);
-      const findName = (prefix, kws, fb) =>
-        names.find(n => n.toUpperCase().startsWith(prefix)) ||
-        names.find(n => kws.some(k => n.includes(k))) || fb;
-
-      const sA0 = findName('A0', ['設定'], 'A0設定');
-      const sA1 = findName('A1', ['個資', '基本資料'], 'A1個資');
-      const sA2 = findName('A2', ['配課', '需求'], 'A2配課');
-      const sA3 = findName('A3', ['授課', '分組'], 'A3授課');
-      const sA4 = findName('A4', ['原班', '班級課表'], 'A4原班');
-      const sA5 = findName('A5', ['簡介', '特殊生'], 'A5簡介');
-
-      const aliases = (cls) => {
-        const c = normalizeClassCode(cls);
-        if (!c) return [];
-        const out = [c];
-        if (/^[789]\d{2}$/.test(c)) out.push(String(Number(c[0]) - 6) + c.slice(1));
-        else if (/^[123]\d{2}$/.test(c)) out.push(String(Number(c[0]) + 6) + c.slice(1));
-        return out;
-      };
-      const guessSubj = (nm) => {
-        const s = String(nm || '');
-        if (s.includes('國')) return '國文';
-        if (s.includes('英')) return '英文';
-        if (s.includes('數')) return '數學';
-        if (s.includes('生活')) return '生活';
-        if (s.includes('社交')) return '社交';
-        if (s.includes('巡迴')) return '巡迴';
-        if (s.includes('訓練')) return '訓練';
-        return '其他';
-      };
-
-      // 解析 A4原班
-      const classes = {};
-      const a4Raw = raw[sA4] || [];
-      if (a4Raw.length) {
-        let hIdx = a4Raw.findIndex(r => Array.isArray(r) && String(r[0] || '').trim() === '班級');
-        if (hIdx < 0) hIdx = 2;
-        for (let r = hIdx + 1; r < a4Raw.length; r++) {
-          const row = a4Raw[r] || [];
-          const rawCls = normalizeClassCode(row[0]);
-          if (!rawCls) continue;
-          const orig = {};
-          for (let d = 1; d <= 5; d++) {
-            for (let p = 1; p <= 8; p++) {
-              const col = 1 + (d - 1) * 8 + (p - 1);
-              const cell = String(row[col] || '').trim();
-              if (cell) orig[`${d}${p}`] = cell.split(/\r?\n/).map(s => s.trim()).filter(Boolean).join('\n');
-            }
-          }
-          aliases(rawCls).forEach(code => { classes[code] = { class: code, tutor: '', orig }; });
-        }
-      }
-
-      // 合併 A1 + A2 + A4 + A5 學生資料
-      const a2ByKey = {};
-      (sheets[sA2] || []).forEach(r => {
-        const key = normalizeClassCode(r['班級']) + String(r['學生'] || r['姓名'] || '').trim();
-        if (key) a2ByKey[key] = r;
-      });
-      const a5ByKey = {};
-      (sheets[sA5] || []).forEach(r => {
-        const key = normalizeClassCode(r['班級']) + String(r['學生'] || r['姓名'] || '').trim();
-        if (key) a5ByKey[key] = r;
-      });
-
-      const students = [];
-      (sheets[sA1] || []).forEach(r => {
-        const cls = normalizeClassCode(r['班級']);
-        const name = String(r['姓名'] || r['學生'] || '').trim();
-        if (!cls && !name) return;
-        const label = String(r['班級姓名'] || (cls + name)).trim();
-        const tutor = String(r['導師'] || '').trim();
-        const hitCls = aliases(cls).map(k => classes[k]).find(Boolean);
-        if (tutor) {
-          aliases(cls).forEach(k => { if (classes[k] && !classes[k].tutor) classes[k].tutor = tutor; });
-        }
-        const a2 = a2ByKey[cls + name] || {};
-        const a5 = a5ByKey[cls + name] || {};
-        students.push({
-          id: label,
-          class: cls,
-          grade: inferGradeFromClass(cls),
-          seatNo: String(r['座號'] || '').trim(),
-          name,
-          label,
-          tutor: tutor || (hitCls ? hitCls.tutor : ''),
-          counselor: String(r['輔導教師'] || '').trim(),
-          cat: String(r['身心障礙類別'] || a5['障礙類別'] || '').trim(),
-          teamText: String(a2['專團'] || '').trim(),
-          specialNote: String(a5['特殊狀況'] || '').trim(),
-          orig: hitCls ? hitCls.orig : {}
-        });
-      });
-
-      const groups = [];
-      (sheets[sA3] || []).forEach((r, idx) => {
-        const name = String(r['分組'] || '').trim();
-        const teacher = String(r['特教教師'] || '').trim();
-        if (!name && !teacher) return;
-        const stuStr = String(r['學生'] || '').trim();
-        const rawP = String(r['節數'] || '').trim();
-        groups.push({
-          id: 'G_' + (idx + 1),
-          note: String(r['備註'] || '').trim(),
-          teacher,
-          name,
-          subject: guessSubj(name),
-          periods: rawP === '' ? '' : Number(rawP),
-          room: String(r['上課地點'] || '').trim(),
-          timeCode: String(r['時間代碼'] || '').trim(),
-          timeText: String(r['時間'] || '').trim(),
-          students: stuStr ? stuStr.split(/[、,，\n]+/).map(s => s.trim()).filter(Boolean) : []
-        });
-      });
-
-      return {
-        a0Rows: raw[sA0] || [],
-        students,
-        groups,
-        a4: { classes, students },
-        updatedAt: (res && res.updatedAt) || ''
-      };
-    },
-
-    applyLoadedPayload(data) {
-      if (data && data.a0Rows) {
-        parseA0SheetRows(data.a0Rows);
-      }
-      if (data && data.meta) {
-        meta = { ...meta, ...data.meta };
-      } else if (data && data.a0) {
-        meta = { ...meta, ...data.a0 };
-      }
-      if (data && data.updatedAt && !meta.version) meta.version = data.updatedAt;
-      if (data && data.version && !meta.version) meta.version = data.version;
-
-      rawStudents = (data && (data.students || data.a1Students)) || [];
-      rawGroups = (data && (data.groups || data.a3Groups)) || [];
-
-      const rawA4 = data && (data.a4 || data.a4Base || data.baseTimetable);
-      if (rawA4) {
-        a4State = normalizeA4Data(rawA4);
-      }
-
-      recomputeAll();
-      setStatus('已同步', 'ok');
-      this.render();
-      showToast('success', '讀取完成', `已即時計算 ${computedRows.length} 位學生的成績比例。`);
-    },
-
-    loadData() {
-      setStatus('讀取試算表中...', 'loading');
-      if (!window.google || !google.script || !google.script.run) {
-        a4State = { status: 'error', errorMsg: '非 GAS 連線環境（預覽模式）', classes: {}, students: [] };
-        recomputeAll();
-        setStatus('離線預覽', 'dirty');
-        this.render();
-        return;
-      }
-
-      const runner = google.script.run
-        .withSuccessHandler(data => {
-          if (data && data.sheets) {
-            this.applyLoadedPayload(this.adaptAllSheetsPayload(data));
-          } else {
-            this.applyLoadedPayload(data || {});
-            if (a4State.status !== 'loaded') {
-              this.loadA4Only();
-            }
-          }
-        })
-        .withFailureHandler(err => {
-          setStatus('讀取失敗', 'dirty');
-          a4State = { status: 'error', errorMsg: (err && err.message) || String(err), classes: {}, students: [] };
-          recomputeAll();
-          this.render();
-          showToast('danger', '讀取失敗', (err && err.message) || String(err));
-        });
-
-      if (typeof runner.getAllSheetsData === 'function') {
-        runner.getAllSheetsData();
-      } else if (typeof runner.getScoresData === 'function') {
-        runner.getScoresData();
-      } else if (typeof runner.getInitialData === 'function') {
-        runner.getInitialData();
-      } else {
-        setStatus('後端未就緒', 'dirty');
-        a4State = { status: 'error', errorMsg: 'Code.gs 尚未部署 getAllSheetsData()', classes: {}, students: [] };
-        recomputeAll();
-        this.render();
-      }
-    },
-
-    loadA4Only() {
-      if (!window.google || !google.script || !google.script.run) return;
-      a4State.status = 'loading';
-      renderA4Banner();
-      const onOk = raw => {
-        a4State = normalizeA4Data(raw);
-        recomputeAll();
-        this.render();
-      };
-      const onErr = err => {
-        a4State = { status: 'error', errorMsg: (err && err.message) || 'Code.gs 尚未部署 getAllSheetsData()', classes: {}, students: [] };
-        recomputeAll();
-        this.render();
-      };
-      try {
-        const r = google.script.run.withSuccessHandler(onOk).withFailureHandler(onErr);
-        if (typeof r.getA4BaseTimetable === 'function') {
-          r.getA4BaseTimetable();
+    const runner = google.script.run
+      .withSuccessHandler(res => {
+        if (res && res.sheets) {
+          applyLoadedData(adaptAllSheetsPayload(res));
         } else {
-          onErr(new Error('Code.gs 尚未部署 getAllSheetsData()'));
+          applyLoadedData(res || {});
         }
-      } catch (e) {
-        onErr(e);
-      }
-    },
+      })
+      .withFailureHandler(err => {
+        const msg = (err && err.message) || String(err);
+        a4State = { status: 'error', errorMsg: msg, classes: {}, students: [] };
+        setSyncBadge('error', '讀取失敗');
+        refreshControls();
+        renderPreview();
+        showToast('讀取失敗：' + msg, true);
+      });
 
-    printCurrentTab() {
-      const matrix = buildCurrentTabMatrix();
-      if (!matrix.dataRows.length) {
-        showToast('info', '目前分頁無資料可列印', '');
-        return;
-      }
-      let root = document.getElementById('scoresPrintRoot');
-      if (!root) {
-        root = document.createElement('div');
-        root.id = 'scoresPrintRoot';
-        document.body.appendChild(root);
-      }
-      const prevTitle = document.title;
-      document.title = matrix.tMeta.fileTitle;
-      root.innerHTML = buildPrintHtml(matrix);
-      document.body.classList.add('scores-printing');
-
-      let cleaned = false;
-      const cleanup = () => {
-        if (cleaned) return;
-        cleaned = true;
-        document.body.classList.remove('scores-printing');
-        if (root) root.innerHTML = '';
-        document.title = prevTitle;
-        window.removeEventListener('afterprint', cleanup);
-      };
-      window.addEventListener('afterprint', cleanup);
-      setTimeout(() => {
-        window.print();
-        setTimeout(cleanup, 1800);
-      }, 80);
-    },
-
-    exportWord() {
-      const matrix = buildCurrentTabMatrix();
-      if (!matrix.dataRows.length) {
-        showToast('info', '目前分頁無資料可匯出', '');
-        return;
-      }
-      if (!window.google || !google.script || !google.script.run || typeof google.script.run.exportRealDocx !== 'function') {
-        showToast('info', 'Word 匯出介面已預留', '確認 Code.gs 已包含 exportRealDocx(filename, pagesData) 後即可一鍵產生 .docx。');
-        return;
-      }
-      const btn = document.getElementById('btnExportWord');
-      if (btn) { btn.disabled = true; btn.textContent = '產生 .docx 中...'; }
-
-      const a0Notes = getA0NotesFor(['比例', '成績']);
-      const footerLines = [
-        `${matrix.tMeta.subtitle}（版本：${meta.version || formatVersionNow()}）`,
-        ...a0Notes
-      ];
-      const pagesData = [{
-        heading: matrix.tMeta.title,
-        rows: [matrix.headers, ...matrix.dataRows],
-        footerNote: footerLines.join('\n')
-      }];
-
-      google.script.run
-        .withSuccessHandler(res => {
-          if (btn) { btn.disabled = false; btn.textContent = '📄 匯出 Word (.docx)'; }
-          const link = document.createElement('a');
-          link.href = 'data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,' + res.base64;
-          link.download = res.filename || (matrix.tMeta.fileTitle + '.docx');
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          showToast('success', '已下載 Word 檔', '暫存 Google 文件已自動丟垃圾桶。');
-        })
-        .withFailureHandler(err => {
-          if (btn) { btn.disabled = false; btn.textContent = '📄 匯出 Word (.docx)'; }
-          showToast('danger', '匯出 Word 失敗', (err && err.message) || String(err));
-        })
-        .exportRealDocx(matrix.tMeta.fileTitle, pagesData);
+    if (typeof runner.getAllSheetsData === 'function') {
+      runner.getAllSheetsData();
+    } else if (typeof runner.getScoresData === 'function') {
+      runner.getScoresData();
+    } else if (typeof runner.getInitialData === 'function') {
+      runner.getInitialData();
+    } else {
+      setSyncBadge('error', 'Code.gs 尚未部署 getAllSheetsData()');
     }
-  };
+  }
+
+  function bindEvents() {
+    document.getElementById('examSelect').addEventListener('change', e => {
+      examValue = e.target.value;
+      renderPreview();
+    });
+    document.getElementById('origTeacherSelect').addEventListener('change', e => {
+      selectedOriginalTeacher = e.target.value;
+      renderPreview();
+      renderStudentFilters();
+    });
+    document.getElementById('resourceTeacherSelect').addEventListener('change', e => {
+      selectedResourceTeacher = e.target.value;
+      refreshControls();
+      renderPreview();
+    });
+    document.getElementById('viewModeSelect').addEventListener('change', e => {
+      viewMode = e.target.value;
+      renderPreview();
+    });
+    document.getElementById('studentSearchInput').addEventListener('input', e => {
+      studentSearch = e.target.value;
+      renderStudentFilters();
+    });
+    document.getElementById('restoreStudentsBtn').addEventListener('click', () => {
+      if (currentTab === 'summary') return;
+      const excluded = excludedByTab[currentTab];
+      getTeacherGroups()
+        .filter(g => selectedOriginalTeacher === 'all' || g.teacher === selectedOriginalTeacher)
+        .flatMap(g => g.students)
+        .forEach(s => excluded.delete(s.id));
+      saveExcludedSet(currentTab);
+      renderPreview();
+      renderStudentFilters();
+    });
+    document.getElementById('summaryGradeSelect').addEventListener('change', e => {
+      summaryGradeFilter = e.target.value;
+      renderPreview();
+    });
+    document.getElementById('summarySearchInput').addEventListener('input', e => {
+      summarySearch = e.target.value;
+      renderPreview();
+    });
+    document.getElementById('printPageBtn').addEventListener('click', doPrint);
+    document.getElementById('downloadWordBtn').addEventListener('click', doDownloadWord);
+    document.getElementById('reloadBtn').addEventListener('click', loadData);
+  }
+
+  window.ScoresApp = { loadData, doPrint, doDownloadWord };
 
   function boot() {
     mountShellIfNeeded();
-    ScoresApp.loadData();
+    bindEvents();
+    loadData();
   }
 
   if (document.readyState === 'loading') {
