@@ -143,6 +143,170 @@
     toastTimer = setTimeout(() => toast.classList.add('hidden'), type === 'danger' ? 5000 : 2500);
   }
 
+  let detectedSheets = {
+    a0: 'A0設定',
+    a1: 'A1個資',
+    a2: 'A2配課',
+    a3: 'A3授課',
+    a4: 'A4原班',
+    a5: 'A5簡介'
+  };
+
+  function findSheetName(allRes, codePrefix, keywords, fallback) {
+    const names = (allRes && Array.isArray(allRes.sheetNames) && allRes.sheetNames.length)
+      ? allRes.sheetNames
+      : Object.keys((allRes && allRes.sheets) || {});
+    const exactPrefix = names.find(n => n.toUpperCase().startsWith(codePrefix));
+    if (exactPrefix) return exactPrefix;
+    const byKw = names.find(n => (keywords || []).some(k => n.includes(k)));
+    return byKw || fallback;
+  }
+
+  function inferGrade(cls) {
+    const ch = String(cls || '').trim().replace(/班$/, '').charAt(0);
+    if (ch === '7' || ch === '1') return '1';
+    if (ch === '8' || ch === '2') return '2';
+    if (ch === '9' || ch === '3') return '3';
+    return ch;
+  }
+
+  function classAliases(cls) {
+    const c = String(cls || '').trim().replace(/班$/, '');
+    if (!c) return [];
+    const out = [c];
+    if (/^[789]\d{2}$/.test(c)) out.push(String(Number(c[0]) - 6) + c.slice(1));
+    else if (/^[123]\d{2}$/.test(c)) out.push(String(Number(c[0]) + 6) + c.slice(1));
+    return out;
+  }
+
+  function parseA4ClassesFromRaw(rawRows) {
+    const classes = {};
+    const vals = Array.isArray(rawRows) ? rawRows : [];
+    if (!vals.length) return classes;
+    let headerIdx = vals.findIndex(r => Array.isArray(r) && String(r[0] || '').trim() === '班級');
+    if (headerIdx < 0) headerIdx = 2;
+    for (let r = headerIdx + 1; r < vals.length; r++) {
+      const row = vals[r] || [];
+      const rawCls = String(row[0] || '').trim().replace(/班$/, '');
+      if (!rawCls) continue;
+      const orig = {};
+      for (let d = 1; d <= 5; d++) {
+        for (let p = 1; p <= 8; p++) {
+          const col = 1 + (d - 1) * 8 + (p - 1);
+          const cell = String(row[col] || '').trim();
+          if (cell) orig[`${d}${p}`] = cell.split(/\r?\n/).map(s => s.trim()).filter(Boolean).join('\n');
+        }
+      }
+      classAliases(rawCls).forEach(code => { classes[code] = { class: code, orig }; });
+    }
+    return classes;
+  }
+
+  function adaptAllSheetsPayload(res) {
+    const sheets = (res && res.sheets) || {};
+    const raw = (res && res.raw) || {};
+
+    detectedSheets = {
+      a0: findSheetName(res, 'A0', ['設定'], 'A0設定'),
+      a1: findSheetName(res, 'A1', ['個資', '基本資料'], 'A1個資'),
+      a2: findSheetName(res, 'A2', ['配課', '需求'], 'A2配課'),
+      a3: findSheetName(res, 'A3', ['授課', '分組'], 'A3授課'),
+      a4: findSheetName(res, 'A4', ['原班', '班級課表'], 'A4原班'),
+      a5: findSheetName(res, 'A5', ['簡介', '特殊生'], 'A5簡介')
+    };
+
+    if (raw[detectedSheets.a0]) parseA0SheetRows(raw[detectedSheets.a0]);
+
+    const a4Classes = parseA4ClassesFromRaw(raw[detectedSheets.a4]);
+
+    // 1. A1個資 -> 基礎學生清單
+    const stuList = [];
+    const stuMap = {};
+    (sheets[detectedSheets.a1] || []).forEach(r => {
+      const cls = String(r['班級'] || '').trim().replace(/班$/, '');
+      const name = String(r['姓名'] || r['學生'] || '').trim();
+      if (!cls && !name) return;
+      const label = String(r['班級姓名'] || (cls + name)).trim();
+      const hitA4 = classAliases(cls).map(k => a4Classes[k]).find(Boolean);
+      const stu = {
+        id: label,
+        class: cls,
+        grade: inferGrade(cls),
+        seatNo: String(r['座號'] || '').trim(),
+        name,
+        label,
+        cat: String(r['身心障礙類別'] || r['障礙類別'] || '').trim(),
+        counselor: String(r['輔導教師'] || '').trim(),
+        tutor: String(r['導師'] || '').trim(),
+        flags: {},
+        teamText: '',
+        specialNote: '',
+        orig: hitA4 ? hitA4.orig : {}
+      };
+      stuList.push(stu);
+      stuMap[cls + name] = stu;
+      stuMap[label] = stu;
+    });
+
+    // 2. 合併 A2配課
+    (sheets[detectedSheets.a2] || []).forEach(r => {
+      const cls = String(r['班級'] || '').trim().replace(/班$/, '');
+      const name = String(r['學生'] || r['姓名'] || '').trim();
+      if (!cls && !name) return;
+      let stu = stuMap[cls + name] || stuList.find(s => s.name === name && (!cls || classAliases(s.class).includes(cls)));
+      if (!stu) {
+        const hitA4 = classAliases(cls).map(k => a4Classes[k]).find(Boolean);
+        stu = { id: cls + name, class: cls, grade: inferGrade(cls), seatNo: '', name, label: cls + name, cat: '', counselor: '', tutor: '', flags: {}, teamText: '', specialNote: '', orig: hitA4 ? hitA4.orig : {} };
+        stuList.push(stu);
+        stuMap[cls + name] = stu;
+      }
+      BOOL_FIELDS.forEach(f => {
+        if (r[f] !== undefined) {
+          const v = String(r[f]).trim().toUpperCase();
+          stu.flags[f] = (v === 'TRUE' || v === '✓' || v === 'V' || v === '1' || v === '是');
+        }
+      });
+      if (r['專團'] !== undefined) stu.teamText = String(r['專團'] || '').trim();
+    });
+
+    // 3. 合併 A5簡介（特殊狀況）
+    (sheets[detectedSheets.a5] || []).forEach(r => {
+      const cls = String(r['班級'] || '').trim().replace(/班$/, '');
+      const name = String(r['學生'] || r['姓名'] || '').trim();
+      const note = String(r['特殊狀況'] || '').trim();
+      if (!name || !note) return;
+      const stu = stuMap[cls + name] || stuList.find(s => s.name === name && (!cls || classAliases(s.class).includes(cls)));
+      if (stu) stu.specialNote = note;
+    });
+
+    // 4. 解析 A3授課（前端判斷科目與推導教師預設教室）
+    const grpList = [];
+    const roomMap = {};
+    (sheets[detectedSheets.a3] || []).forEach((r, idx) => {
+      const name = String(r['分組'] || '').trim();
+      const teacher = String(r['特教教師'] || '').trim();
+      if (!name && !teacher) return;
+      const room = String(r['上課地點'] || '').trim();
+      const rawP = String(r['節數'] || '').trim();
+      const stuStr = String(r['學生'] || '').trim();
+      if (teacher && room && !roomMap[teacher]) roomMap[teacher] = room;
+      grpList.push({
+        id: 'G_' + (idx + 1),
+        note: String(r['備註'] || '').trim(),
+        teacher,
+        name,
+        subject: guessSubject(name),
+        periods: rawP === '' ? '' : Number(rawP),
+        room,
+        timeCode: String(r['時間代碼'] || '').trim(),
+        timeText: String(r['時間'] || '').trim(),
+        students: stuStr ? stuStr.split(/[、,，\n]+/).map(s => s.trim()).filter(Boolean) : []
+      });
+    });
+
+    return { students: stuList, groups: grpList, teacherRoomMap: roomMap };
+  }
+
   window.App = {
     hideToast() { document.getElementById('toast').classList.add('hidden'); },
 
@@ -154,40 +318,45 @@
       showToast('info', '已復原上一步', '');
     },
 
-    loadA0Settings() {
-      if (!window.google || !google.script || !google.script.run) return;
-      try {
-        const runner = google.script.run
-          .withSuccessHandler(rows => parseA0SheetRows(rows))
-          .withFailureHandler(() => {});
-        if (typeof runner.getSheetRows === 'function') {
-          runner.getSheetRows('A0設定');
-        }
-      } catch (_) {}
-    },
-
     loadData(askConfirm) {
       if (askConfirm && isDirty && !confirm('尚有未儲存的變更，確定要重新讀取並覆蓋嗎？')) return;
       setStatus('讀取試算表中...', 'loading');
-      this.loadA0Settings();
-      google.script.run
-        .withSuccessHandler(data => {
-          if (data && data.a0Rows) parseA0SheetRows(data.a0Rows);
-          students = (data.students || []).map(s => ({ ...s, flags: s.flags || {} }));
-          groups = data.groups || [];
-          teacherRoomMap = data.teacherRoomMap || {};
-          selected = null;
-          isDirty = false;
-          undoStack = [];
-          setStatus('已同步', 'ok');
-          this.renderAll();
-          showToast('success', '讀取完成', '共 ' + students.length + ' 位學生、' + groups.length + ' 個組別。');
+
+      const onApply = (parsed) => {
+        students = (parsed.students || []).map(s => ({ ...s, flags: s.flags || {} }));
+        groups = parsed.groups || [];
+        teacherRoomMap = parsed.teacherRoomMap || {};
+        selected = null;
+        isDirty = false;
+        undoStack = [];
+        setStatus('已同步', 'ok');
+        this.renderAll();
+        showToast('success', '讀取完成', '共 ' + students.length + ' 位學生、' + groups.length + ' 個組別。');
+      };
+
+      const onFail = (err) => {
+        setStatus('讀取失敗', 'dirty');
+        showToast('danger', '讀取失敗', (err && err.message) || String(err));
+      };
+
+      const runner = google.script.run
+        .withSuccessHandler(res => {
+          if (res && res.sheets) {
+            onApply(adaptAllSheetsPayload(res));
+          } else {
+            if (res && res.a0Rows) parseA0SheetRows(res.a0Rows);
+            onApply(res || {});
+          }
         })
-        .withFailureHandler(err => {
-          setStatus('讀取失敗', 'dirty');
-          showToast('danger', '讀取失敗', err.message || String(err));
-        })
-        .getInitialData();
+        .withFailureHandler(onFail);
+
+      if (typeof runner.getAllSheetsData === 'function') {
+        runner.getAllSheetsData();
+      } else if (typeof runner.getInitialData === 'function') {
+        runner.getInitialData();
+      } else {
+        onFail(new Error('Code.gs 尚未部署 getAllSheetsData()'));
+      }
     },
 
     saveCurrentTab() {
@@ -196,33 +365,68 @@
       setStatus('寫入中...', 'loading');
 
       if (currentTab === 'needs') {
-        google.script.run
-          .withSuccessHandler(() => {
-            btn.disabled = false; btn.textContent = '💾 儲存';
-            isDirty = false; setStatus('A2 已儲存', 'ok');
-            showToast('success', 'A2 需求已儲存', '僅更新勾選格與專團欄。');
-          })
-          .withFailureHandler(err => {
-            btn.disabled = false; btn.textContent = '💾 儲存';
-            setStatus('儲存失敗', 'dirty');
-            showToast('danger', '儲存失敗', err.message || String(err));
-          })
-          .saveNeedsToA2(students);
+        const onOk = () => {
+          btn.disabled = false; btn.textContent = '💾 儲存';
+          isDirty = false; setStatus('A2 已儲存', 'ok');
+          showToast('success', 'A2 需求已儲存', '僅更新勾選格與專團欄，不動到右側統計公式。');
+        };
+        const onErr = (err) => {
+          btn.disabled = false; btn.textContent = '💾 儲存';
+          setStatus('儲存失敗', 'dirty');
+          showToast('danger', '儲存失敗', (err && err.message) || String(err));
+        };
+        const runner = google.script.run.withSuccessHandler(onOk).withFailureHandler(onErr);
+        if (typeof runner.batchUpdateSheetByHeader === 'function') {
+          const items = students.map(s => {
+            const updates = { '專團': s.teamText || '' };
+            BOOL_FIELDS.forEach(f => { updates[f] = Boolean(s.flags && s.flags[f]); });
+            return { key: [s.class || '', s.name || ''], updates };
+          });
+          runner.batchUpdateSheetByHeader(detectedSheets.a2, ['班級', '學生'], items);
+        } else {
+          runner.saveNeedsToA2(students);
+        }
       } else {
         const note = prompt('請輸入這次儲存的版本備註：', '分組調整');
         if (note === null) { btn.disabled = false; btn.textContent = '💾 儲存'; setStatus(isDirty ? '有未儲存變更' : '已同步', isDirty ? 'dirty' : 'ok'); return; }
-        google.script.run
-          .withSuccessHandler(res => {
-            btn.disabled = false; btn.textContent = '💾 儲存';
-            isDirty = false; setStatus('A3 已儲存', 'ok');
-            showToast('success', '儲存成功', '已備份並更新 A3授課 ' + res.count + ' 列' + (res.overLimit ? '（超過52組）' : ''));
-          })
-          .withFailureHandler(err => {
-            btn.disabled = false; btn.textContent = '💾 儲存';
-            setStatus('儲存失敗', 'dirty');
-            showToast('danger', '儲存失敗', err.message || String(err));
-          })
-          .saveGroupsToA3(groups, note);
+        const onOk = (res) => {
+          btn.disabled = false; btn.textContent = '💾 儲存';
+          isDirty = false; setStatus('A3 已儲存', 'ok');
+          const cnt = (res && res.count !== undefined) ? res.count : groups.length;
+          const over = cnt > 52;
+          // 若 A0設定 存在「分組版本」，同步更新
+          try {
+            const r2 = google.script.run.withFailureHandler(() => {});
+            if (typeof r2.updateSheetByHeader === 'function') {
+              const verTxt = `${(res && res.savedAt) || ''} ${note}`.trim();
+              r2.updateSheetByHeader(detectedSheets.a0, '項目', '分組版本', { '內容': verTxt });
+              a0State.currentVersion = verTxt;
+            }
+          } catch (_) {}
+          showToast('success', '儲存成功', '已安全寫回 ' + detectedSheets.a3 + ' 共 ' + cnt + ' 列' + (over ? '（超過52組）' : ''));
+        };
+        const onErr = (err) => {
+          btn.disabled = false; btn.textContent = '💾 儲存';
+          setStatus('儲存失敗', 'dirty');
+          showToast('danger', '儲存失敗', (err && err.message) || String(err));
+        };
+        const runner = google.script.run.withSuccessHandler(onOk).withFailureHandler(onErr);
+        if (typeof runner.replaceSheetColumnsByHeader === 'function') {
+          const headers = ['備註', '特教教師', '分組', '節數', '上課地點', '時間代碼', '時間', '學生'];
+          const rowObjects = groups.map(g => ({
+            '備註': note || g.note || '',
+            '特教教師': g.teacher || '',
+            '分組': g.name || '',
+            '節數': (g.periods === '' || g.periods === null || g.periods === undefined) ? '' : Number(g.periods),
+            '上課地點': g.room || '',
+            '時間代碼': g.timeCode || '',
+            '時間': g.timeText || '',
+            '學生': Array.isArray(g.students) ? g.students.join('、') : (g.students || '')
+          }));
+          runner.replaceSheetColumnsByHeader(detectedSheets.a3, headers, rowObjects);
+        } else {
+          runner.saveGroupsToA3(groups, note);
+        }
       }
     },
 

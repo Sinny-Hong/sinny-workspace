@@ -184,6 +184,166 @@
     return a0State.termCode || '115-1';
   }
 
+  let detectedSheets = {
+    a0: 'A0設定',
+    a1: 'A1個資',
+    a2: 'A2配課',
+    a3: 'A3授課',
+    a4: 'A4原班',
+    a5: 'A5簡介'
+  };
+  let a0VersionKey = '排課版本';
+
+  function findSheetName(allRes, codePrefix, keywords, fallback) {
+    const names = (allRes && Array.isArray(allRes.sheetNames) && allRes.sheetNames.length)
+      ? allRes.sheetNames
+      : Object.keys((allRes && allRes.sheets) || {});
+    const byPrefix = names.find(n => n.toUpperCase().startsWith(codePrefix));
+    if (byPrefix) return byPrefix;
+    const byKw = names.find(n => (keywords || []).some(k => n.includes(k)));
+    return byKw || fallback;
+  }
+
+  function classAliases(cls) {
+    const c = String(cls || '').trim().replace(/班$/, '');
+    if (!c) return [];
+    const out = [c];
+    if (/^[789]\d{2}$/.test(c)) out.push(String(Number(c[0]) - 6) + c.slice(1));
+    else if (/^[123]\d{2}$/.test(c)) out.push(String(Number(c[0]) + 6) + c.slice(1));
+    return out;
+  }
+
+  function guessSubject(name) {
+    const s = String(name || '');
+    if (s.includes('國')) return '國文';
+    if (s.includes('英')) return '英文';
+    if (s.includes('數')) return '數學';
+    if (s.includes('生活')) return '生活';
+    if (s.includes('社交')) return '社交';
+    if (s.includes('巡迴')) return '巡迴';
+    if (s.includes('訓練')) return '訓練';
+    return '其他';
+  }
+
+  function buildUnifiedScheduleDataFromAllSheets(res) {
+    const sheets = (res && res.sheets) || {};
+    const raw = (res && res.raw) || {};
+
+    detectedSheets = {
+      a0: findSheetName(res, 'A0', ['設定'], 'A0設定'),
+      a1: findSheetName(res, 'A1', ['個資', '基本資料'], 'A1個資'),
+      a2: findSheetName(res, 'A2', ['配課', '需求'], 'A2配課'),
+      a3: findSheetName(res, 'A3', ['授課', '分組'], 'A3授課'),
+      a4: findSheetName(res, 'A4', ['原班', '班級課表'], 'A4原班'),
+      a5: findSheetName(res, 'A5', ['簡介', '特殊生'], 'A5簡介')
+    };
+
+    // 1. 解析 A0設定（並偵測版本鍵名是「排課版本」還是「當前版本」）
+    const a0Raw = raw[detectedSheets.a0] || [];
+    if (a0Raw.length) {
+      parseA0SheetRows(a0Raw);
+      const foundKeyRow = a0Raw.find(r => Array.isArray(r) && (String(r[0] || '').includes('排課版本') || String(r[0] || '').includes('當前版本')));
+      if (foundKeyRow) a0VersionKey = String(foundKeyRow[0]).trim();
+    }
+
+    // 2. 解析 A4原班（701/801/901 <-> 101/201/301 雙向相容）
+    const classes = {};
+    const a4Raw = raw[detectedSheets.a4] || [];
+    if (a4Raw.length) {
+      let headerIdx = a4Raw.findIndex(r => Array.isArray(r) && String(r[0] || '').trim() === '班級');
+      if (headerIdx < 0) headerIdx = 2;
+      for (let r = headerIdx + 1; r < a4Raw.length; r++) {
+        const row = a4Raw[r] || [];
+        const rawCls = String(row[0] || '').trim().replace(/班$/, '');
+        if (!rawCls) continue;
+        const orig = {};
+        for (let d = 1; d <= 5; d++) {
+          for (let p = 1; p <= 8; p++) {
+            const col = 1 + (d - 1) * 8 + (p - 1);
+            const cell = String(row[col] || '').trim();
+            if (cell) orig[`${d}${p}`] = cell.split(/\r?\n/).map(s => s.trim()).filter(Boolean).join('\n');
+          }
+        }
+        classAliases(rawCls).forEach(code => {
+          classes[code] = { class: code, tutor: '', orig };
+        });
+      }
+    }
+
+    // 3. 合併 A1個資 + A2配課 + A4原班 + A5簡介 為統一學生清單
+    const a2ByKey = {};
+    (sheets[detectedSheets.a2] || []).forEach(r => {
+      const cls = String(r['班級'] || '').trim().replace(/班$/, '');
+      const name = String(r['學生'] || r['姓名'] || '').trim();
+      if (name) a2ByKey[cls + name] = r;
+    });
+    const a5ByKey = {};
+    (sheets[detectedSheets.a5] || []).forEach(r => {
+      const cls = String(r['班級'] || '').trim().replace(/班$/, '');
+      const name = String(r['學生'] || r['姓名'] || '').trim();
+      if (name) a5ByKey[cls + name] = r;
+    });
+
+    const mergedStudents = [];
+    (sheets[detectedSheets.a1] || []).forEach(r => {
+      const cls = String(r['班級'] || '').trim().replace(/班$/, '');
+      const name = String(r['姓名'] || r['學生'] || '').trim();
+      if (!cls && !name) return;
+      const label = String(r['班級姓名'] || (cls + name)).trim();
+      const tutor = String(r['導師'] || '').trim();
+      const counselor = String(r['輔導教師'] || '').trim();
+      const seatNo = String(r['座號'] || '').trim();
+      const hitCls = classAliases(cls).map(k => classes[k]).find(Boolean);
+      if (tutor) {
+        classAliases(cls).forEach(k => { if (classes[k] && !classes[k].tutor) classes[k].tutor = tutor; });
+      }
+      const a2 = a2ByKey[cls + name] || {};
+      const a5 = a5ByKey[cls + name] || {};
+      mergedStudents.push({
+        class: cls,
+        seatNo,
+        name,
+        label,
+        tutor: tutor || (hitCls ? hitCls.tutor : ''),
+        counselor,
+        cat: String(r['身心障礙類別'] || a5['障礙類別'] || '').trim(),
+        teamText: String(a2['專團'] || '').trim(),
+        specialNote: String(a5['特殊狀況'] || '').trim(),
+        orig: hitCls ? hitCls.orig : {}
+      });
+    });
+
+    // 4. 解析 A3授課（前端判斷科目）
+    const parsedGroups = [];
+    (sheets[detectedSheets.a3] || []).forEach((r, idx) => {
+      const name = String(r['分組'] || '').trim();
+      const teacher = String(r['特教教師'] || '').trim();
+      if (!name && !teacher) return;
+      const rawP = String(r['節數'] || '').trim();
+      const stuStr = String(r['學生'] || '').trim();
+      const timeCode = String(r['時間代碼'] || '').trim();
+      parsedGroups.push({
+        id: 'G_' + (idx + 1),
+        note: String(r['備註'] || '').trim(),
+        teacher,
+        name,
+        subject: guessSubject(name),
+        periods: rawP === '' ? '' : Number(rawP),
+        room: String(r['上課地點'] || '').trim(),
+        timeCode,
+        timeText: String(r['時間'] || '').trim(),
+        students: stuStr ? stuStr.split(/[、,，\n]+/).map(s => s.trim()).filter(Boolean) : [],
+        _codes: parseCodes(timeCode)
+      });
+    });
+
+    return {
+      groups: parsedGroups,
+      a4RawObj: { classes, students: mergedStudents },
+      updatedAt: (res && res.updatedAt) || formatVersionNow('已同步')
+    };
+  }
+
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function pushUndo() { undoStack.push(clone(groups)); if (undoStack.length > 20) undoStack.shift(); }
 
@@ -2365,7 +2525,7 @@
             if (typeof onDone === 'function') onDone(false);
           });
         if (typeof runner.getSheetRows === 'function') {
-          runner.getSheetRows('A0設定');
+          runner.getSheetRows(detectedSheets.a0);
         } else if (typeof onDone === 'function') {
           onDone(false);
         }
@@ -2607,8 +2767,8 @@
       a4State.status = 'loading';
       renderA4NoticeBar();
 
-      const onSuccess = raw => {
-        a4State = normalizeA4Data(raw);
+      const onSuccess = rawObj => {
+        a4State = normalizeA4Data(rawObj);
         if (a4State.version && !versionCode && !a0State.currentVersion) versionCode = a4State.version;
         if (viewMode === 'class' || viewMode === 'student') this.refreshFilterOptions();
         this.render();
@@ -2635,54 +2795,80 @@
       };
 
       try {
-        const runner = google.script.run.withSuccessHandler(onSuccess).withFailureHandler(onFail);
-        if (typeof runner.getA4BaseTimetable === 'function') {
+        const runner = google.script.run
+          .withSuccessHandler(res => {
+            if (res && res.sheets) {
+              const unified = buildUnifiedScheduleDataFromAllSheets(res);
+              onSuccess(unified.a4RawObj);
+            } else {
+              onSuccess(res);
+            }
+          })
+          .withFailureHandler(onFail);
+
+        if (typeof runner.getAllSheetsData === 'function') {
+          runner.getAllSheetsData();
+        } else if (typeof runner.getA4BaseTimetable === 'function') {
           runner.getA4BaseTimetable();
-        } else if (typeof runner.getA5BaseTimetable === 'function') {
-          runner.getA5BaseTimetable();
         } else {
-          onFail(new Error('Code.gs 尚未新增 getA4BaseTimetable()'));
+          onFail(new Error('Code.gs 尚未部署 getAllSheetsData()'));
         }
       } catch (err) {
-        onFail(new Error('Code.gs 尚未新增 getA4BaseTimetable()'));
+        onFail(new Error('Code.gs 尚未部署 getAllSheetsData()'));
       }
     },
 
     loadData(askConfirm) {
       if (askConfirm && isDirty && !confirm('尚有未儲存的變更，確定要重新讀取並覆蓋嗎？')) return;
-      setStatus('讀取 A3授課中...', 'loading');
-      this.loadA0Settings();
-      google.script.run
-        .withSuccessHandler(data => {
-          groups = (data.groups || []).map(g => ({
-            ...g,
-            _codes: parseCodes(g.timeCode)
-          }));
-          if (!a0State.currentVersion) {
-            versionCode = data.updatedAt || formatVersionNow('已同步');
-          }
-          if (data.a0Rows) {
-            parseA0SheetRows(data.a0Rows);
-          }
-          if (data.a4Base || data.baseTimetable) {
-            a4State = normalizeA4Data(data.a4Base || data.baseTimetable);
-          }
-          selectedBlock = null;
-          isDirty = false;
-          undoStack = [];
-          setStatus('已同步', 'ok');
-          this.refreshFilterOptions();
-          this.render();
-          showToast('success', '讀取完成', `共 ${groups.length} 個組別。`);
-          if (a4State.status !== 'loaded') {
-            this.loadA4Base(false);
+      setStatus('讀取試算表中...', 'loading');
+
+      const onDone = (parsedGroups, a4Obj, updatedAt) => {
+        groups = parsedGroups;
+        if (!a0State.currentVersion) {
+          versionCode = updatedAt || formatVersionNow('已同步');
+        }
+        if (a4Obj) {
+          a4State = normalizeA4Data(a4Obj);
+        }
+        selectedBlock = null;
+        isDirty = false;
+        undoStack = [];
+        setStatus('已同步', 'ok');
+        this.refreshFilterOptions();
+        this.render();
+        showToast('success', '讀取完成', `共 ${groups.length} 個組別。`);
+      };
+
+      const onFail = err => {
+        setStatus('讀取失敗', 'dirty');
+        showToast('danger', '讀取失敗', (err && err.message) || String(err));
+      };
+
+      const runner = google.script.run
+        .withSuccessHandler(res => {
+          if (res && res.sheets) {
+            const unified = buildUnifiedScheduleDataFromAllSheets(res);
+            onDone(unified.groups, unified.a4RawObj, unified.updatedAt);
+          } else {
+            if (res && res.a0Rows) parseA0SheetRows(res.a0Rows);
+            const legacyGroups = ((res && res.groups) || []).map(g => ({
+              ...g,
+              _codes: parseCodes(g.timeCode)
+            }));
+            onDone(legacyGroups, res && (res.a4Base || res.baseTimetable), res && res.updatedAt);
+            if (a4State.status !== 'loaded') this.loadA4Base(false);
           }
         })
-        .withFailureHandler(err => {
-          setStatus('讀取失敗', 'dirty');
-          showToast('danger', '讀取失敗', err.message || String(err));
-        })
-        .getInitialData();
+        .withFailureHandler(onFail);
+
+      if (typeof runner.getAllSheetsData === 'function') {
+        runner.getAllSheetsData();
+      } else if (typeof runner.getInitialData === 'function') {
+        this.loadA0Settings();
+        runner.getInitialData();
+      } else {
+        onFail(new Error('Code.gs 尚未部署 getAllSheetsData()'));
+      }
     },
 
     saveToA3() {
@@ -2708,44 +2894,72 @@
         timeCode: g.timeCode || ''
       })));
 
-      google.script.run
-        .withSuccessHandler(res => {
-          if (btn) { btn.disabled = false; btn.textContent = '💾 存檔'; }
-          isDirty = false;
-          const savedAt = formatVersionNow('');
-          versionCode = note;
-          a0State.currentVersion = note;
-          a0State.versions.unshift({
-            savedAt,
-            name: note,
-            snapshotRaw: snapshotJson
-          });
-          localSnapshots.unshift({
-            note,
-            savedAt,
-            versionCode: note,
-            groups: clone(groups)
-          });
-          if (localSnapshots.length > 10) localSnapshots.pop();
+      const onOk = res => {
+        if (btn) { btn.disabled = false; btn.textContent = '💾 存檔'; }
+        isDirty = false;
+        const savedAt = (res && res.savedAt) || formatVersionNow('');
+        const verFull = `${savedAt} ${note}`.trim();
+        versionCode = verFull;
+        a0State.currentVersion = verFull;
+        a0State.versions.unshift({
+          savedAt,
+          name: note,
+          snapshotRaw: snapshotJson
+        });
+        localSnapshots.unshift({
+          note,
+          savedAt,
+          versionCode: verFull,
+          groups: clone(groups)
+        });
+        if (localSnapshots.length > 10) localSnapshots.pop();
 
-          // 同步更新 A0設定 的當前版本（B3）與 E:G 時間版本紀錄（若後端已部署）
-          try {
-            const runner = google.script.run.withFailureHandler(() => {});
-            if (typeof runner.saveScheduleVersionToA0 === 'function') {
-              runner.saveScheduleVersionToA0(note, savedAt, snapshotJson);
-            }
-          } catch (_) {}
+        // 透過萬用薄殼同步更新 A0設定 的排課版本與 E:G 時間版本快照
+        try {
+          const rA0 = google.script.run.withFailureHandler(() => {});
+          if (typeof rA0.updateSheetByHeader === 'function') {
+            rA0.updateSheetByHeader(detectedSheets.a0, '項目', a0VersionKey, { '內容': verFull });
+          }
+          const rSnap = google.script.run.withFailureHandler(() => {});
+          if (typeof rSnap.appendSheetValuesByHeader === 'function') {
+            rSnap.appendSheetValuesByHeader(detectedSheets.a0, {
+              '存檔時間': savedAt,
+              '版本名稱': note,
+              '時間代碼快照': snapshotJson
+            });
+          } else if (typeof rSnap.saveScheduleVersionToA0 === 'function') {
+            rSnap.saveScheduleVersionToA0(note, savedAt, snapshotJson);
+          }
+        } catch (_) {}
 
-          setStatus('A3 已存檔', 'ok');
-          this.render();
-          showToast('success', '存檔成功', `已備份「${note}」並寫回 ${res.count} 列。`);
-        })
-        .withFailureHandler(err => {
-          if (btn) { btn.disabled = false; btn.textContent = '💾 存檔'; }
-          setStatus('存檔失敗', 'dirty');
-          showToast('danger', '存檔失敗', err.message || String(err));
-        })
-        .saveGroupsToA3(payload, note);
+        setStatus('A3 已存檔', 'ok');
+        this.render();
+        showToast('success', '存檔成功', `已備份「${note}」並安全寫回 ${(res && res.count) ?? payload.length} 列。`);
+      };
+
+      const onErr = err => {
+        if (btn) { btn.disabled = false; btn.textContent = '💾 存檔'; }
+        setStatus('存檔失敗', 'dirty');
+        showToast('danger', '存檔失敗', (err && err.message) || String(err));
+      };
+
+      const runner = google.script.run.withSuccessHandler(onOk).withFailureHandler(onErr);
+      if (typeof runner.replaceSheetColumnsByHeader === 'function') {
+        const headers = ['備註', '特教教師', '分組', '節數', '上課地點', '時間代碼', '時間', '學生'];
+        const rowObjects = payload.map(g => ({
+          '備註': note || g.note || '',
+          '特教教師': g.teacher || '',
+          '分組': g.name || '',
+          '節數': (g.periods === '' || g.periods === null || g.periods === undefined) ? '' : Number(g.periods),
+          '上課地點': g.room || '',
+          '時間代碼': g.timeCode || '',
+          '時間': g.timeText || '',
+          '學生': Array.isArray(g.students) ? g.students.join('、') : (g.students || '')
+        }));
+        runner.replaceSheetColumnsByHeader(detectedSheets.a3, headers, rowObjects);
+      } else {
+        runner.saveGroupsToA3(payload, note);
+      }
     },
 
     setView(mode) {

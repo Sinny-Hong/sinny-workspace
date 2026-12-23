@@ -558,6 +558,82 @@
     $('pages').replaceChildren(card);
   }
 
+  function adaptAllSheetsForNotice(res) {
+    const sheets = (res && res.sheets) || {};
+    const raw = (res && res.raw) || {};
+    const names = (res && Array.isArray(res.sheetNames) && res.sheetNames.length)
+      ? res.sheetNames
+      : Object.keys(sheets);
+    const findName = (prefix, kws, fb) =>
+      names.find(n => n.toUpperCase().startsWith(prefix)) ||
+      names.find(n => kws.some(k => n.includes(k))) || fb;
+
+    const sA0 = findName('A0', ['設定'], 'A0設定');
+    const sA4 = findName('A4', ['原班', '班級課表'], 'A4原班');
+    const sA5 = findName('A5', ['簡介', '特殊生'], 'A5簡介');
+
+    // 1. 解析 A5簡介（A:D 學生特殊狀況＋E1:E6 說明欄）
+    const studentRows = (sheets[sA5] || []).map(r => ({
+      班級: String(r['班級'] || '').trim().replace(/班$/, ''),
+      學生: String(r['學生'] || r['姓名'] || '').trim(),
+      障礙類別: String(r['障礙類別'] || r['身心障礙類別'] || '').trim() || '未填',
+      特殊狀況: String(r['特殊狀況'] || '').trim()
+    })).filter(r => r['班級'] && r['學生']);
+
+    const a5Raw = raw[sA5] || [];
+    const infoLines = [];
+    for (let r = 0; r < Math.min(6, a5Raw.length); r++) {
+      infoLines.push(String((a5Raw[r] && a5Raw[r][4]) || '').trim());
+    }
+
+    // 2. 直接在前端從 A4原班 萃取「教師任課班級」（班級 / 科目 / 教師）
+    const teachingRows = [];
+    const seen = {};
+    const a4Raw = raw[sA4] || [];
+    if (a4Raw.length) {
+      let headerRowIdx = a4Raw.findIndex(r => Array.isArray(r) && String(r[0] || '').trim() === '班級');
+      if (headerRowIdx < 0) headerRowIdx = 2;
+      for (let r = headerRowIdx + 1; r < a4Raw.length; r++) {
+        const row = a4Raw[r] || [];
+        const rawCls = String(row[0] || '').trim().replace(/班$/, '');
+        if (!rawCls) continue;
+        for (let col = 1; col <= 40 && col < row.length; col++) {
+          const cell = String(row[col] || '').trim();
+          if (!cell) continue;
+          const lines = cell.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+          let subj = '';
+          let teaRaw = '';
+          if (lines.length >= 2) {
+            subj = lines[0];
+            teaRaw = lines.slice(1).join(' ');
+          } else {
+            const sp = lines[0].split(/\s+/);
+            if (sp.length >= 2) {
+              subj = sp[0];
+              teaRaw = sp.slice(1).join(' ');
+            }
+          }
+          if (!subj || !teaRaw) continue;
+          teaRaw.split(/[、,，\/]+/).map(t => t.trim()).filter(Boolean).forEach(tea => {
+            const k = `${rawCls}|${subj}|${tea}`;
+            if (!seen[k]) {
+              seen[k] = true;
+              teachingRows.push({ 班級: rawCls, 科目: subj, 教師: tea });
+            }
+          });
+        }
+      }
+    }
+
+    return {
+      teachingRows,
+      studentRows,
+      infoLines,
+      a0Rows: raw[sA0] || [],
+      updatedAt: (res && res.updatedAt) || ''
+    };
+  }
+
   function loadData() {
     [$('teacherSelect'), $('officeSelect'), $('printOneBtn'), $('printAllBtn'), $('printOfficeBtn'), $('printAllOfficesBtn')]
       .forEach(el => { if (el) el.disabled = true; });
@@ -572,9 +648,10 @@
 
     try {
       const runner = google.script.run
-        .withSuccessHandler(data => {
+        .withSuccessHandler(rawRes => {
           try {
-            if (!data) throw new Error('後端未回傳資料');
+            if (!rawRes) throw new Error('後端未回傳資料');
+            const data = rawRes.sheets ? adaptAllSheetsForNotice(rawRes) : rawRes;
             if (data.a0Rows) parseA0Rows(data.a0Rows);
             const infoRes = buildInfoFromLines(data.infoLines);
             state.info = infoRes.info;
@@ -595,10 +672,12 @@
           showLoadError((err && err.message) || String(err));
         });
 
-      if (typeof runner.getNoticeData === 'function') {
+      if (typeof runner.getAllSheetsData === 'function') {
+        runner.getAllSheetsData();
+      } else if (typeof runner.getNoticeData === 'function') {
         runner.getNoticeData();
       } else {
-        showLoadError('Code.gs 尚未包含 getNoticeData()，請貼上最新版程式碼並建立新版本部署。');
+        showLoadError('Code.gs 尚未部署 getAllSheetsData()，請貼上最新版程式碼並建立新版本部署。');
       }
     } catch (err) {
       showLoadError((err && err.message) || String(err));
