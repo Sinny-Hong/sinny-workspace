@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="description" content="臺南市立新市國民中學 3D 聖誕節校園尋寶互動網頁 — 保留完整 3D 校園配置，搭配冬季聖誕老人攀牆氣球、飄雪造景與 40 個校園禮盒尋寶收藏遊戲。">
+<meta name="description" content="臺南市立新市國民中學 3D 聖誕節校園尋寶互動網頁 — 保留完整 3D 校園配置，搭配冬季聖誕老人攀牆氣球、飄雪造景與 22 個校園禮盒尋寶收藏遊戲。">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23d62828'/><rect x='6' y='12' width='20' height='15' rx='2.5' fill='%23ffd166'/><rect x='4' y='9' width='24' height='5' rx='1.5' fill='%23ffe066'/><rect x='14' y='9' width='4' height='18' fill='%23d62828'/><circle cx='13' cy='7' r='2.8' fill='none' stroke='%23ffd166' stroke-width='2'/><circle cx='19' cy='7' r='2.8' fill='none' stroke='%23ffd166' stroke-width='2'/></svg>">
 <title>臺南市立新市國民中學｜聖誕節 3D 校園尋寶</title>
 <style>
@@ -192,7 +192,7 @@
     font-weight: 900;
   }
 
-  /* ===== Right-Side 40-Slot Game Inventory Panel ===== */
+  /* ===== Right-Side 22-Slot Game Inventory Panel ===== */
   .collection-panel {
     position: fixed;
     top: var(--panel-top, 74px);
@@ -781,7 +781,7 @@
     100% { opacity: 0; transform: translateX(-50%) translateY(-10px) scale(1); }
   }
 
-  /* ===== Modals (Reset Confirm & 40/40 Grand Celebration) ===== */
+  /* ===== Modals (Reset Confirm & 40/22 Grand Celebration) ===== */
   .modal-overlay {
     position: fixed;
     inset: 0;
@@ -1023,7 +1023,7 @@
     <div class="brand-text">
       <h1>新市國中｜聖誕節 3D 校園尋寶</h1>
       <div class="brand-sub">
-        <span>點擊校園 40 個聖誕禮盒收集圖鑑</span>
+        <span>點擊校園 22 個聖誕禮盒收集圖鑑</span>
         <span class="brand-tag">🎅 攀牆聖誕老人登場</span>
       </div>
     </div>
@@ -1033,11 +1033,11 @@
 <!-- Collapsed Right Progress Pill -->
 <button id="btn-expand-panel" class="expand-pill" type="button" hidden aria-label="展開右側禮盒收藏欄">
   <span>🎁 收藏</span>
-  <span class="expand-pill-count" id="collapsed-progress">已找到 0/40</span>
+  <span class="expand-pill-count" id="collapsed-progress">已找到 0/22</span>
   <span>◂ 展開</span>
 </button>
 
-<!-- Right-Side 40-Slot Gift Collection Panel -->
+<!-- Right-Side 22-Slot Gift Collection Panel -->
 <aside class="collection-panel" id="collection-panel" aria-label="聖誕禮盒收藏區">
   <div class="panel-header">
     <div class="panel-title-row">
@@ -1045,8 +1045,8 @@
       <button id="btn-collapse-panel" class="collapse-btn" type="button" aria-label="收折禮盒收藏區">收折 ▸</button>
     </div>
     <div class="progress-row">
-      <div class="progress-badge" id="progress-badge">已找到 0/40</div>
-      <div class="progress-sub">編號 01–40</div>
+      <div class="progress-badge" id="progress-badge">已找到 0/22</div>
+      <div class="progress-sub">編號 01–22</div>
     </div>
     <div class="progress-track" aria-hidden="true">
       <div class="progress-fill" id="progress-fill"></div>
@@ -1071,7 +1071,7 @@
   </div>
 </div>
 
-<div class="hint-pill">單指／左鍵旋轉 · 雙指／滾輪縮放 · 點擊校園裡的聖誕禮盒收集編號 01–40</div>
+<div class="hint-pill">單指／左鍵旋轉 · 雙指／滾輪縮放 · 點擊校園裡的聖誕禮盒收集編號 01–22</div>
 
 <!-- Center Screen Gift Reveal Animation Overlay -->
 <div class="hero-gift-stage" id="hero-gift-stage" aria-hidden="true">
@@ -1208,7 +1208,7 @@
   <div class="modal-card">
     <div class="modal-emoji">🎁</div>
     <h2 id="reset-modal-title">要重新開始尋寶嗎？</h2>
-    <p>確定後會清除目前的收藏進度，讓校園裡的 40 個聖誕禮盒全部重新出現。</p>
+    <p>確定後會清除目前的收藏進度，讓校園裡的 22 個聖誕禮盒全部重新出現。</p>
     <div class="modal-actions">
       <button id="btn-cancel-reset" class="modal-btn modal-btn-ghost" type="button">先不要</button>
       <button id="btn-confirm-reset" class="modal-btn modal-btn-gold" type="button">確定重新尋寶</button>
@@ -1216,13 +1216,13 @@
   </div>
 </div>
 
-<!-- Grand 40/40 Completion Celebration Modal -->
+<!-- Grand 40/22 Completion Celebration Modal -->
 <div class="modal-overlay" id="celebration-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="win-title">
   <canvas id="confetti-canvas"></canvas>
   <div class="modal-card">
     <div class="modal-emoji">🎄🎅🎁</div>
     <h2 id="win-title">聖誕尋寶大成功！</h2>
-    <p>太厲害了！全班一起找齊了校園裡全部 <strong>40 / 40</strong> 個聖誕禮盒！<br>祝大家聖誕快樂 Merry Christmas！</p>
+    <p>太厲害了！全班一起找齊了校園裡全部 <strong>22 / 22</strong> 個聖誕禮盒！<br>祝大家聖誕快樂 Merry Christmas！</p>
     <div class="modal-actions">
       <button id="btn-keep-exploring" class="modal-btn modal-btn-primary" type="button">✨ 繼續逛聖誕校園</button>
       <button id="btn-win-restart" class="modal-btn modal-btn-gold" type="button">🔄 重新開始尋寶</button>
@@ -2554,7 +2554,7 @@ const snowPoints = new THREE.Points(snowGeo, new THREE.PointsMaterial({
 scene.add(snowPoints);
 
 // ============================================================
-// 10. 40 Fixed Campus Gift Boxes (No. 01 - No. 40)
+// 10. 22 Fixed Campus Gift Boxes (No. 01 - No. 22)
 // ============================================================
 const GIFT_THEMES = {
   red:    { box: 0xe63946, lid: 0xef4444, ribbon: 0xffd166, cssBox: '#e63946', cssLid: '#ef4444', cssRibbon: '#ffd166', cssStroke: '#7f1d1d' },
@@ -2565,46 +2565,28 @@ const GIFT_THEMES = {
 };
 
 const GIFT_DATA = [
-  { id: 1,  code: '01', zone: '民族路校門迎賓大道',          x: -9.0,  y: 0.07, z: 49.5,  theme: 'red' },
-  { id: 2,  code: '02', zone: '西側門接送區前庭',            x: -44.0, y: 0.07, z: 52.2,  theme: 'blue' },
-  { id: 3,  code: '03', zone: '歐洲公園草坪',                x: -31.0, y: 0.15, z: 41.5,  theme: 'red' },
-  { id: 4,  code: '04', zone: '中廊（川堂）南側廣場',        x: -9.0,  y: 0.07, z: 39.2,  theme: 'gold' },
-  { id: 5,  code: '05', zone: '前棟總務處走廊外空地',        x: 1.0,   y: 0.04, z: 41.5,  theme: 'green' },
-  { id: 6,  code: '06', zone: '亞洲公園中央草坪',            x: 22.0,  y: 0.15, z: 44.2,  theme: 'purple' },
-  { id: 7,  code: '07', zone: '東側門迎賓空地',              x: 37.0,  y: 0.04, z: 50.5,  theme: 'red' },
-  { id: 8,  code: '08', zone: '前棟合作社走廊外廣場',        x: 42.5,  y: 0.04, z: 39.8,  theme: 'blue' },
-  { id: 9,  code: '09', zone: '前棟西側走廊外空地',          x: -48.5, y: 0.04, z: 31.8,  theme: 'gold' },
-  { id: 10, code: '10', zone: '游泳池東側走廊步道',          x: -54.8, y: 0.04, z: 8.0,   theme: 'red' },
-  { id: 11, code: '11', zone: '前棟與美洲花園走廊交會口',    x: -18.5, y: 0.04, z: 12.8,  theme: 'green' },
-  { id: 12, code: '12', zone: '美洲花園西側（資訊棟走廊外）', x: -25.0, y: 0.15, z: -18.0, theme: 'purple' },
-  { id: 13, code: '13', zone: '美洲花園北口（靜思棟走廊前）', x: -22.0, y: 0.15, z: -26.8, theme: 'gold' },
-  { id: 14, code: '14', zone: '非洲花園南口紅磚道',          x: 9.6,   y: 0.12, z: 19.2,  theme: 'blue' },
-  { id: 15, code: '15', zone: '非洲花園中央步道',            x: 9.6,   y: 0.19, z: -1.5,  theme: 'red' },
-  { id: 16, code: '16', zone: '非洲花園北段（勤毅樓東側）',  x: 9.6,   y: 0.19, z: -26.5, theme: 'purple' },
-  { id: 17, code: '17', zone: '大洋洲公園（魚菜共生南側）',  x: 42.5,  y: 0.15, z: 21.8,  theme: 'red' },
-  { id: 18, code: '18', zone: '育樂堂西側正門廣場',          x: 48.0,  y: 0.04, z: 14.0,  theme: 'gold' },
-  { id: 19, code: '19', zone: '育樂堂南側迎賓廣場',          x: 66.5,  y: 0.04, z: 41.5,  theme: 'green' },
-  { id: 20, code: '20', zone: '東側實驗棟外空地',            x: 43.5,  y: 0.04, z: -24.0, theme: 'blue' },
-  { id: 21, code: '21', zone: '東北藝能大樓與餐廳前廣場',    x: 57.5,  y: 0.04, z: -37.5, theme: 'red' },
-  { id: 22, code: '22', zone: '花架北側庭園空地',            x: -31.5, y: 0.04, z: -56.5, theme: 'purple' },
-  { id: 23, code: '23', zone: '游泳池北側與單車場前廣場',    x: -71.8, y: 0.04, z: -6.8,  theme: 'gold' },
-  { id: 24, code: '24', zone: '西側綜合球場場邊廣場',        x: -62.0, y: 0.04, z: -55.0, theme: 'blue' },
-  { id: 25, code: '25', zone: '司令台西側升旗廣場',          x: -16.5, y: 0.04, z: -64.5, theme: 'red' },
-  { id: 26, code: '26', zone: '童軍野炊區北側草地',          x: 65.0,  y: 0.12, z: -69.2, theme: 'gold' },
-  { id: 27, code: '27', zone: '百米直線跑道起點',            x: -56.0, y: 0.14, z: -74.5, theme: 'blue' },
-  { id: 28, code: '28', zone: '操場中央草坪（西側）',        x: -24.0, y: 0.11, z: -88.0, theme: 'red' },
-  { id: 29, code: '29', zone: '操場中央草坪（東側）',        x: 14.0,  y: 0.11, z: -88.0, theme: 'purple' },
-  { id: 30, code: '30', zone: '紅色 PU 跑道北側直道',        x: -4.0,  y: 0.14, z: -101.5,theme: 'gold' },
-  { id: 31, code: '31', zone: '東側車棚前廣場', x: 57.5, y: 0.04, z: 46.0, theme: 'green' },
-  { id: 32, code: '32', zone: '光電球場', x: -59.5, y: 0.04, z: -26.0, theme: 'purple' },
-  { id: 33, code: '33', zone: '綜合球場北端', x: -76.0, y: 0.04, z: -40.0, theme: 'red' },
-  { id: 34, code: '34', zone: '司令台東側升旗廣場', x: 10.0, y: 0.04, z: -64.0, theme: 'gold' },
-  { id: 35, code: '35', zone: '司令台前集合場', x: -1.5, y: 0.04, z: -72.0, theme: 'blue' },
-  { id: 36, code: '36', zone: '童軍野炊區西側', x: 54.0, y: 0.12, z: -64.0, theme: 'green' },
-  { id: 37, code: '37', zone: '操場東側彎道', x: 55.0, y: 0.14, z: -95.0, theme: 'red' },
-  { id: 38, code: '38', zone: '操場西側彎道', x: -55.0, y: 0.14, z: -95.0, theme: 'purple' },
-  { id: 39, code: '39', zone: '育樂堂北側空地', x: 66.0, y: 0.04, z: -22.0, theme: 'gold' },
-  { id: 40, code: '40', zone: '操場中央草坪（中間）', x: -5.0, y: 0.11, z: -88.0, theme: 'blue' }
+  { id: 1, code: '01', zone: '西側門接送區前庭', x: -44.0, y: 0.07, z: 52.2, theme: 'blue' },
+  { id: 2, code: '02', zone: '前棟總務處走廊外空地', x: 1.0, y: 0.04, z: 41.5, theme: 'green' },
+  { id: 3, code: '03', zone: '東側門迎賓空地', x: 37.0, y: 0.04, z: 50.5, theme: 'red' },
+  { id: 4, code: '04', zone: '前棟西側走廊外空地', x: -48.5, y: 0.04, z: 31.8, theme: 'gold' },
+  { id: 5, code: '05', zone: '游泳池東側走廊步道', x: -54.8, y: 0.04, z: 8.0, theme: 'red' },
+  { id: 6, code: '06', zone: '前棟與美洲花園走廊交會口', x: -18.5, y: 0.04, z: 12.8, theme: 'green' },
+  { id: 7, code: '07', zone: '美洲花園西側（資訊棟走廊外）', x: -25.0, y: 0.15, z: -18.0, theme: 'purple' },
+  { id: 8, code: '08', zone: '非洲花園南口紅磚道', x: 9.6, y: 0.12, z: 19.2, theme: 'blue' },
+  { id: 9, code: '09', zone: '非洲花園中央步道', x: 9.6, y: 0.19, z: -1.5, theme: 'red' },
+  { id: 10, code: '10', zone: '非洲花園北段（勤毅樓東側）', x: 9.6, y: 0.19, z: -26.5, theme: 'purple' },
+  { id: 11, code: '11', zone: '育樂堂西側正門廣場', x: 48.0, y: 0.04, z: 14.0, theme: 'gold' },
+  { id: 12, code: '12', zone: '育樂堂南側迎賓廣場', x: 66.5, y: 0.04, z: 41.5, theme: 'green' },
+  { id: 13, code: '13', zone: '東側實驗棟外空地', x: 43.5, y: 0.04, z: -24.0, theme: 'blue' },
+  { id: 14, code: '14', zone: '東北藝能大樓與餐廳前廣場', x: 57.5, y: 0.04, z: -37.5, theme: 'red' },
+  { id: 15, code: '15', zone: '游泳池北側與單車場前廣場', x: -71.8, y: 0.04, z: -6.8, theme: 'gold' },
+  { id: 16, code: '16', zone: '西側綜合球場場邊廣場', x: -62.0, y: 0.04, z: -55.0, theme: 'blue' },
+  { id: 17, code: '17', zone: '司令台西側升旗廣場', x: -16.5, y: 0.04, z: -64.5, theme: 'red' },
+  { id: 18, code: '18', zone: '童軍野炊區北側草地', x: 65.0, y: 0.12, z: -69.2, theme: 'gold' },
+  { id: 19, code: '19', zone: '百米直線跑道起點', x: -56.0, y: 0.14, z: -74.5, theme: 'blue' },
+  { id: 20, code: '20', zone: '操場中央草坪（西側）', x: -24.0, y: 0.11, z: -88.0, theme: 'red' },
+  { id: 21, code: '21', zone: '操場中央草坪（東側）', x: 14.0, y: 0.11, z: -88.0, theme: 'purple' },
+  { id: 22, code: '22', zone: '紅色 PU 跑道北側直道', x: -4.0, y: 0.14, z: -101.5, theme: 'gold' }
 ];
 
 // Shared geometries for all 30 gift boxes
@@ -2878,15 +2860,15 @@ function updateLabelCollisions() {
 }
 
 // ============================================================
-// 12. Right-Side 40-Slot Inventory, LocalStorage & Sound Effects
+// 12. Right-Side 22-Slot Inventory, LocalStorage & Sound Effects
 // ============================================================
-const STORAGE_KEY = 'ssjhs_christmas_hunt_v1';
-const TOTAL_GIFTS = GIFT_DATA.length; // 40
+const STORAGE_KEY = 'ssjhs_christmas_hunt_v2'; // 22 個禮盒重新編號，舊進度不沿用
+const TOTAL_GIFTS = GIFT_DATA.length; // 22
 const foundIds = new Set();
 const slotElements = new Map();
 
 // 可「再抽一次」的 5 個禮盒（編號）：開箱時吊牌會多一行「再抽一次」，可自行修改編號
-const BONUS_IDS = new Set([4, 10, 16, 22, 28]);
+const BONUS_IDS = new Set([1, 9, 12, 18, 19]);
 
 const giftGridEl = document.getElementById('gift-grid');
 const progressBadgeEl = document.getElementById('progress-badge');
@@ -3242,7 +3224,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ============================================================
-// 13. 5-Phase Gift Click Animation & 40/40 Grand Celebration
+// 13. 5-Phase Gift Click Animation & 40/22 Grand Celebration
 // ============================================================
 const heroStage = document.getElementById('hero-gift-stage');
 const heroMover = document.getElementById('hero-gift-mover');
@@ -3366,7 +3348,7 @@ function collectGift(item) {
       { duration: 460, easing: 'cubic-bezier(0.42, 0, 0.2, 1)', fill: 'forwards' }
     );
     animRecord.waapiAnim = flyOut;
-    // Phase 4: Light up slot & check 40/40 completion
+    // Phase 4: Light up slot & check 40/22 completion
     animRecord.timers.push(setTimeout(() => {
       if (activeAnim !== animRecord) return;
       finalizeActiveAnimation();
@@ -3378,7 +3360,7 @@ function collectGift(item) {
   animRecord.timers.push(setTimeout(startFlyOut, holdMs));
 }
 
-// Grand 40/40 Completion Celebration
+// Grand 40/22 Completion Celebration
 const celebrationOverlay = document.getElementById('celebration-overlay');
 const confettiCanvas = document.getElementById('confetti-canvas');
 const confettiCtx = confettiCanvas.getContext('2d');
