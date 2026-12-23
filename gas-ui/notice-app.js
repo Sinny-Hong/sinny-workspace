@@ -148,6 +148,7 @@
         .notice-page:last-child { break-after:auto; page-break-after:auto; }
         .title-row { display:grid; grid-template-columns:45mm minmax(0,1fr) 34mm; align-items:center; gap:2mm; padding-bottom:2mm; border-bottom:2px solid var(--ink); }
         .notice-page h1 { margin:0; text-align:center; font-size:19px; font-weight:900; letter-spacing:.025em; white-space:nowrap; }
+        .office-mark { padding:1px 4px 2px; text-decoration:underline; text-underline-offset:3px; text-decoration-thickness:2px; background:linear-gradient(transparent 38%,#fbcfe8 38%,#fbcfe8 90%,transparent 90%); -webkit-print-color-adjust:exact; print-color-adjust:exact; }
         .teacher-greeting { justify-self:start; padding:1px 4px 2px; font-size:19px; font-weight:950; white-space:nowrap; background:linear-gradient(transparent 38%,#fbcfe8 38%,#fbcfe8 90%,transparent 90%); -webkit-print-color-adjust:exact; print-color-adjust:exact; }
         .admin-office { justify-self:start; font-size:18px; font-weight:950; white-space:nowrap; }
         .header-actions { justify-self:end; display:flex; flex-direction:column; align-items:flex-end; gap:1mm; }
@@ -168,7 +169,8 @@
         .student-list { border-top:1.5px solid #94a3b8; }
         .student-item { display:grid; grid-template-columns:52mm minmax(0,1fr); align-items:start; gap:1mm; padding:1.45mm .7mm; border-bottom:1px solid #b9c4d0; line-height:1.3; break-inside:avoid; page-break-inside:avoid; }
         .student-meta { font-size:14.2px; font-weight:800; white-space:nowrap; }
-        .student-staff { margin-top:.6mm; color:#334155; font-size:12px; font-weight:700; }
+        .student-meta.with-staff { display:grid; justify-content:start; font-variant-numeric:tabular-nums; }
+        .student-staff { grid-column:3; margin-top:.3mm; margin-left:-.45em; color:#475569; font-size:11.5px; font-weight:500; }
         .admin-body .intro-block { margin:0 0 3mm; }
         .student-note { font-size:14.2px; overflow-wrap:anywhere; white-space:pre-line; }
         .continuation-header { display:grid; grid-template-columns:minmax(0,1fr) 34mm; align-items:start; gap:4mm; padding-bottom:2mm; border-bottom:2px solid var(--ink); }
@@ -335,9 +337,18 @@
 
   function makeStudentItem(student, showStaff) {
     const item = text('article', 'student-item', '');
-    const meta = text('div', 'student-meta', `${student.className}｜${student.name}｜${student.disability}`);
+    const meta = text('div', 'student-meta', showStaff ? '' : `${student.className}｜${student.name}｜${student.disability}`);
     if (showStaff) {
-      meta.append(text('div', 'student-staff', `導師：${student.tutor || '—'}　輔導教師：${student.resource || '—'}`));
+      // 行政總表：班級、姓名固定欄寬，導師行與障礙類別第一個字對齊
+      const nameEm = Math.max(3, ...state.allStudents.map((s) => [...String(s.name)].length));
+      meta.classList.add('with-staff');
+      meta.style.gridTemplateColumns = `max-content ${nameEm + 1}em max-content`;
+      meta.append(
+        text('span', '', `${student.className}｜`),
+        text('span', '', `${student.name}｜`),
+        text('span', '', student.disability),
+        text('div', 'student-staff', `（${student.tutor || '—'}／${student.resource || '—'}）`)
+      );
     }
     item.append(meta, text('div', 'student-note', student.note || '—'));
     return item;
@@ -412,7 +423,9 @@
   function makeAdminFirstPage(office, total) {
     const page = text('section', 'notice-page', '');
     const header = text('header', 'title-row', '');
-    header.append(text('div', 'admin-office', `${office} 留存`), text('h1', '', adminTitle()), makeHeaderActions());
+    const officeLabel = text('div', 'admin-office', '');
+    officeLabel.append(text('span', 'office-mark', `${office} 留存`));
+    header.append(officeLabel, text('h1', '', adminTitle()), makeHeaderActions());
     page.append(header);
 
     const body = text('section', 'admin-body', '');
@@ -431,7 +444,9 @@
   function makeAdminContinuationPage(office) {
     const page = text('section', 'notice-page', '');
     const header = text('header', 'continuation-header', '');
-    header.append(text('div', 'continuation-title', `${office}｜特殊需求學生總表（續）`), makeHeaderActions());
+    const title = text('div', 'continuation-title', '');
+    title.append(text('span', 'office-mark', office), text('span', '', '｜特殊需求學生總表（續）'));
+    header.append(title, makeHeaderActions());
     page.append(header);
 
     const body = text('section', 'continuation-body', '');
@@ -497,7 +512,7 @@
       box.append(item);
     };
     return paginate(students, index => index === 0
-      ? makeNoticeFirstPage('社團老師您好：', '社團', fillClub, students.length)
+      ? makeNoticeFirstPage(`${club}老師好：`, '社團', fillClub, students.length)
       : makeNoticeContinuationPage(`${club}老師｜特殊需求學生簡介（續）`));
   }
 
