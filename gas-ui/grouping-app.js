@@ -871,11 +871,13 @@
       this.doPrint(target);
     },
 
-    formatStuListHtml(list) {
-      const items = (list || []).filter(Boolean);
+    formatStuListHtml(list, withCat) {
+      let items = (list || []).filter(Boolean);
       if (!items.length) return '';
+      const showCat = withCat && document.getElementById('showCat')?.checked;
+      const catHtml = st => { const c = showCat ? getStudentCat(st) : ''; return c ? `<span class="grp-cat">${escapeHtml(c)}</span>` : ''; };
       return `<div class="grp-stu-grid">` +
-        items.map(st => `<span class="grp-stu-item">${escapeHtml(st)}</span>`).join('') +
+        items.map(st => `<span class="grp-stu-item">${escapeHtml(st)}${catHtml(st)}</span>`).join('') +
         `</div>`;
     },
     formatStuListPlain(list) {
@@ -964,7 +966,7 @@
           if (!g) return '<td></td>';
           return `<td class="grp-matrix-cell">` +
             `<div class="grp-cell-head"><b>${escapeHtml(g.name)}</b>（${g.periods || 0}節）</div>` +
-            `${this.formatStuListHtml(g.students)}` +
+            `${this.formatStuListHtml(g.students, true)}` +
             `</td>`;
         }).join('') + '</tr>';
       }
@@ -973,13 +975,12 @@
       return `<h2 class="grp-print-title">${escapeHtml(title)}</h2>${verLine}<table class="${tblCls}"><thead>${head}</thead><tbody>${body}</tbody></table>${this.buildFooterHtml(footLines)}`;
     },
     buildSupportSummaryHtml() {
-      const rows = SUPPORT_FIELDS.map(f => {
-        const list = students.filter(s => s.flags && s.flags[f]).map(s => s.label);
-        return `<tr><th style="width:18%;">${escapeHtml(f)}</th><td>${list.length ? this.formatStuListHtml(list) : '（無）'}</td></tr>`;
-      }).join('');
-      const teamList = students.filter(s => s.teamText).map(s => `${s.label}(${s.teamText})`);
-      const teamRow = `<tr><th style="width:18%;">專業團隊</th><td>${teamList.length ? this.formatStuListHtml(teamList) : '（無）'}</td></tr>`;
-      return `<h3 class="grp-print-sub">支持性服務名單彙整</h3><table class="grp-print-table grp-support-table"><tbody>${rows}${teamRow}</tbody></table>`;
+      // 直式：每個服務項目一欄，名字由上往下排
+      const cols = SUPPORT_FIELDS.map(f => ({ title: f, list: students.filter(s => s.flags && s.flags[f]).map(s => s.label) }));
+      cols.push({ title: '專業團隊', list: students.filter(s => s.teamText).map(s => `${s.label}(${s.teamText})`) });
+      const head = cols.map(c => `<th>${escapeHtml(c.title)}（${c.list.length}人）</th>`).join('');
+      const body = cols.map(c => `<td>${c.list.length ? c.list.map(n => `<div class="grp-support-name">${escapeHtml(n)}</div>`).join('') : '（無）'}</td>`).join('');
+      return `<h3 class="grp-print-sub">支持性服務名單彙整</h3><table class="grp-print-table grp-support-table"><thead><tr>${head}</tr></thead><tbody><tr>${body}</tr></tbody></table>`;
     },
     buildGroupingPageHtml(sem) {
       const mainGroups = groups.filter(g => !isSupportOrItinerantGroup(g));
@@ -1151,16 +1152,18 @@
         .grp-needs-table td { padding: 0 2px; line-height: 1.08; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
         .grp-needs-left { text-align: left; }
         .grp-needs-chk { text-align: center; font-weight: 700; }
-        .grp-matrix-table { font-size: 9.2pt; line-height: 1.25; }
-        .grp-matrix-compact { font-size: 8.5pt; line-height: 1.18; }
+        .grp-matrix-table { font-size: 11pt; line-height: 1.3; }
+        .grp-matrix-compact { font-size: 10.5pt; line-height: 1.22; }
         .grp-matrix-cell { vertical-align: top; padding: 3px 4px; }
         .grp-matrix-compact .grp-matrix-cell { padding: 2px 3.5px; }
         .grp-cell-head { margin-bottom: 1.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .grp-stu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 4px; row-gap: 0.5px; }
-        .grp-stu-item { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .grp-support-table { font-size: 8.8pt; line-height: 1.22; }
+        .grp-stu-grid { display: flex; flex-wrap: wrap; column-gap: 4px; row-gap: 0.5px; }
+        .grp-stu-item { flex: 1 0 46%; white-space: nowrap; }
+        .grp-support-table { font-size: 11pt; line-height: 1.35; }
+        .grp-support-name { white-space: nowrap; }
+        .grp-cat { font-size: 0.72em; margin-left: 1px; vertical-align: top; border: 0.5px solid #555; border-radius: 2px; padding: 0 0.5px; line-height: 1.15; display: inline-block; }
         .grp-support-table th { background: #f1f5f9 !important; text-align: center; padding: 3px 4px; }
-        .grp-support-table td { padding: 3px 5px; vertical-align: middle; }
+        .grp-support-table td { padding: 3px 5px; vertical-align: top; }
         .grp-print-footer { margin-top: 4px; font-size: 8.8pt; line-height: 1.3; color: #111; text-align: left; }
         .grp-print-footer-line { text-align: left; padding-left: 0; margin-bottom: 1px; }
 

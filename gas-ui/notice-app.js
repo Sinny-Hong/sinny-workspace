@@ -37,6 +37,7 @@
 
   const state = {
     teachers: new Map(),
+    clubs: new Map(),
     studentsByClass: new Map(),
     allStudents: [],
     eligibleTeachers: [],
@@ -91,24 +92,23 @@
     });
   }
 
-  function buildInfoFromLines(infoLines) {
-    const vals = Array.isArray(infoLines) ? infoLines.map(v => String(v || '').trim()) : [];
-    const hasAny = vals.some(Boolean);
-    const defaultTitle = `${a0Meta.schoolShort} ${a0Meta.yearNum}學年度 特殊需求學生簡介`;
-    if (!hasAny) {
-      return {
-        info: { ...FALLBACK_INFO, title: defaultTitle },
-        fallback: true
-      };
-    }
+  // 說明文字取自 A0設定「通用備註」列（C 欄套用報表空白或指定特殊生介紹）
+  function buildInfo(a0Rows) {
+    const paragraphs = [];
+    (a0Rows || []).forEach(row => {
+      if (!row) return;
+      const key = String(row[0] || '').trim();
+      const scope = String(row[2] || '').trim();
+      if (!key.startsWith('通用備註') || (scope && !/特殊生|介紹|簡介/.test(scope))) return;
+      String(row[1] || '').split(/\r?\n/).map(v => v.trim()).filter(Boolean).forEach(v => paragraphs.push(v));
+    });
     return {
       info: {
-        title: vals[0] || defaultTitle,
-        greeting: vals[1] || FALLBACK_INFO.greeting,
-        paragraphs: [vals[2], vals[3], vals[4]].map((v, i) => v || FALLBACK_INFO.paragraphs[i]),
-        signoff: vals[5] || FALLBACK_INFO.signoff
+        ...FALLBACK_INFO,
+        title: `${a0Meta.schoolShort} ${a0Meta.yearNum}學年度 特殊需求學生簡介`,
+        paragraphs: paragraphs.length ? paragraphs : FALLBACK_INFO.paragraphs
       },
-      fallback: vals.filter(Boolean).length < 6
+      fallback: !paragraphs.length
     };
   }
 
@@ -168,6 +168,8 @@
         .student-list { border-top:1.5px solid #94a3b8; }
         .student-item { display:grid; grid-template-columns:52mm minmax(0,1fr); align-items:start; gap:1mm; padding:1.45mm .7mm; border-bottom:1px solid #b9c4d0; line-height:1.3; break-inside:avoid; page-break-inside:avoid; }
         .student-meta { font-size:14.2px; font-weight:800; white-space:nowrap; }
+        .student-staff { margin-top:.6mm; color:#334155; font-size:12px; font-weight:700; }
+        .admin-body .intro-block { margin:0 0 3mm; }
         .student-note { font-size:14.2px; overflow-wrap:anywhere; white-space:pre-line; }
         .continuation-header { display:grid; grid-template-columns:minmax(0,1fr) 34mm; align-items:start; gap:4mm; padding-bottom:2mm; border-bottom:2px solid var(--ink); }
         .continuation-title { align-self:center; font-size:18px; font-weight:950; }
@@ -208,15 +210,20 @@
           <div class="xbar-actions">
             <div class="xbar-tabs" aria-label="呈現模式">
               <button id="teacherModeBtn" class="active" type="button">教師通知單</button>
+              <button id="clubModeBtn" type="button">社團通知單</button>
               <button id="adminModeBtn" type="button">行政總表</button>
             </div>
             <button id="refreshBtn" class="xbar-btn" type="button">🔄 重新讀取</button>
-            <details class="xbar-menu"><summary class="xbar-btn print">🖨️ 列印 ▾</summary><div class="xbar-list"><button id="printOneBtn" type="button" disabled>列印本頁</button><hr><button id="printAllBtn" type="button" disabled>列印全部教師通知單</button><button id="printAllOfficesBtn" type="button" disabled>列印全部處室總表</button><button id="printEverythingBtn" type="button" disabled>全部列印</button></div></details>
+            <details class="xbar-menu"><summary class="xbar-btn print">🖨️ 列印 ▾</summary><div class="xbar-list"><button id="printOneBtn" type="button" disabled>列印本頁</button><hr><button id="printAllBtn" type="button" disabled>列印全部教師通知單</button><button id="printAllClubsBtn" type="button" disabled>列印全部社團通知單</button><button id="printAllOfficesBtn" type="button" disabled>列印全部處室總表</button><button id="printEverythingBtn" type="button" disabled>全部列印</button></div></details>
           </div>
         </header>
         <div id="teacherControls" class="toolbar">
           <label for="teacherSelect">授課教師</label>
           <select id="teacherSelect" disabled><option>資料載入中…</option></select>
+        </div>
+        <div id="clubControls" class="toolbar" hidden>
+          <label for="clubSelect">社團</label>
+          <select id="clubSelect" disabled></select>
         </div>
         <div id="adminControls" class="toolbar" hidden>
           <label for="officeSelect">留存處室</label>
@@ -250,6 +257,9 @@
         name: name,
         disability: String(r['障礙類別'] || '').trim() || '未填',
         note: String(r['特殊狀況'] || '').trim(),
+        tutor: String(r['導師'] || '').trim(),
+        resource: String(r['輔導教師'] || '').trim(),
+        club: String(r['社團選擇'] || '').trim(),
         order: index
       };
       if (!state.studentsByClass.has(student.className)) state.studentsByClass.set(student.className, []);
@@ -259,6 +269,13 @@
     state.allStudents = [...state.studentsByClass.values()]
       .flat()
       .sort((a, b) => classSort(a.className, b.className) || a.order - b.order);
+
+    state.clubs.clear();
+    for (const student of state.allStudents) {
+      if (!student.club || !/^[12]/.test(student.className)) continue;
+      if (!state.clubs.has(student.club)) state.clubs.set(student.club, []);
+      state.clubs.get(student.club).push(student);
+    }
 
     for (const r of (teachingRows || [])) {
       const teacher = String(r['教師'] || '').trim();
@@ -316,12 +333,13 @@
     return actions;
   }
 
-  function makeStudentItem(student) {
+  function makeStudentItem(student, showStaff) {
     const item = text('article', 'student-item', '');
-    item.append(
-      text('div', 'student-meta', `${student.className}｜${student.name}｜${student.disability}`),
-      text('div', 'student-note', student.note || '—')
-    );
+    const meta = text('div', 'student-meta', `${student.className}｜${student.name}｜${student.disability}`);
+    if (showStaff) {
+      meta.append(text('div', 'student-staff', `導師：${student.tutor || '—'}　輔導教師：${student.resource || '—'}`));
+    }
+    item.append(meta, text('div', 'student-note', student.note || '—'));
     return item;
   }
 
@@ -336,27 +354,29 @@
     }
   }
 
-  function makeTeacherFirstPage(data) {
-    const page = text('section', 'notice-page', '');
-    const header = text('header', 'title-row', '');
-    header.append(text('div', 'teacher-greeting', greetingFor(data.name)), text('h1', '', state.info.title), makeHeaderActions());
-    page.append(header);
-
+  function makeIntro() {
     const intro = text('section', 'intro-block', '');
     const list = text('ul', 'intro-list', '');
     state.info.paragraphs.forEach(p => list.append(text('li', '', p)));
     intro.append(list, text('p', 'signoff', state.info.signoff));
-    page.append(intro);
+    return intro;
+  }
+
+  function makeNoticeFirstPage(greeting, leftTitle, fillLeft, studentCount) {
+    const page = text('section', 'notice-page', '');
+    const header = text('header', 'title-row', '');
+    header.append(text('div', 'teacher-greeting', greeting), text('h1', '', state.info.title), makeHeaderActions());
+    page.append(header, makeIntro());
 
     const grid = text('div', 'content-grid', '');
     const left = text('aside', '', '');
     const classes = text('div', 'class-list', '');
-    left.append(text('h2', 'section-title', '任教班級｜科目'));
-    fillClasses(classes, data.classes);
+    left.append(text('h2', 'section-title', leftTitle));
+    fillLeft(classes);
     left.append(classes);
 
     const right = text('section', '', '');
-    right.append(text('h2', 'section-title', `相關特殊生（${data.students.length}人）`));
+    right.append(text('h2', 'section-title', `相關特殊生（${studentCount}人）`));
     const students = text('div', 'student-list', '');
     students.dataset.studentList = '';
     right.append(students);
@@ -366,10 +386,10 @@
     return page;
   }
 
-  function makeTeacherContinuationPage(data) {
+  function makeNoticeContinuationPage(title) {
     const page = text('section', 'notice-page', '');
     const header = text('header', 'continuation-header', '');
-    header.append(text('div', 'continuation-title', `${data.name}老師｜特殊需求學生簡介（續）`), makeHeaderActions());
+    header.append(text('div', 'continuation-title', title), makeHeaderActions());
     page.append(header);
 
     const body = text('section', 'continuation-body', '');
@@ -397,6 +417,7 @@
 
     const body = text('section', 'admin-body', '');
     body.append(
+      makeIntro(),
       text('p', 'admin-filter-note', `篩選：${gradeLabel()}`),
       text('h2', 'section-title', `特殊需求學生（${total}人）`)
     );
@@ -426,7 +447,7 @@
     return page.scrollHeight <= page.clientHeight + 1;
   }
 
-  function paginate(students, pageFactory) {
+  function paginate(students, pageFactory, showStaff) {
     const measure = $('measureRoot');
     const pages = [];
     let index = 0;
@@ -437,7 +458,7 @@
     if (!students.length) list.append(text('div', 'empty', '查無符合條件的特殊生'));
 
     for (const student of students) {
-      const item = makeStudentItem(student);
+      const item = makeStudentItem(student, showStaff);
       list.append(item);
       if (!pageFits(page) && list.children.length > 1) {
         item.remove();
@@ -463,12 +484,30 @@
 
   function teacherPages(name) {
     const data = teacherData(name);
-    return paginate(data.students, index => index === 0 ? makeTeacherFirstPage(data) : makeTeacherContinuationPage(data));
+    return paginate(data.students, index => index === 0
+      ? makeNoticeFirstPage(greetingFor(name), '任教班級｜科目', box => fillClasses(box, data.classes), data.students.length)
+      : makeNoticeContinuationPage(`${name}老師｜特殊需求學生簡介（續）`));
+  }
+
+  function clubPages(club) {
+    const students = state.clubs.get(club) || [];
+    const fillClub = box => {
+      const item = text('div', 'class-item', '');
+      item.append(text('span', 'class-code', club));
+      box.append(item);
+    };
+    return paginate(students, index => index === 0
+      ? makeNoticeFirstPage('社團老師您好：', '社團', fillClub, students.length)
+      : makeNoticeContinuationPage(`${club}老師｜特殊需求學生簡介（續）`));
   }
 
   function adminPages(office) {
     const students = adminStudents();
-    return paginate(students, index => index === 0 ? makeAdminFirstPage(office, students.length) : makeAdminContinuationPage(office));
+    return paginate(students, index => index === 0 ? makeAdminFirstPage(office, students.length) : makeAdminContinuationPage(office), true);
+  }
+
+  function clubNames() {
+    return [...state.clubs.keys()].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
   }
 
   function renderTeacher(names) {
@@ -479,9 +518,17 @@
     $('pages').replaceChildren(...offices.flatMap(adminPages));
   }
 
+  function renderClub(names) {
+    $('pages').replaceChildren(...names.flatMap(clubPages));
+  }
+
   function renderCurrent() {
     if (!state.loaded) return;
-    if (state.activeView === 'teacher') {
+    if (state.activeView === 'club') {
+      const club = $('clubSelect').value;
+      if (club) renderClub([club]);
+      else $('pages').innerHTML = '<div class="loading-card">A5簡介的「社團選擇」欄目前沒有一、二年級學生資料。</div>';
+    } else if (state.activeView === 'teacher') {
       const target = $('teacherSelect').value;
       if (target) renderTeacher([target]);
       else $('pages').innerHTML = '<div class="loading-card">目前查無可對應到特殊生的任課教師，請確認 A4原班 與 A5簡介 內容。</div>';
@@ -494,10 +541,12 @@
     state.activeView = view;
     $('teacherModeBtn').classList.toggle('active', view === 'teacher');
     $('adminModeBtn').classList.toggle('active', view === 'admin');
+    $('clubModeBtn').classList.toggle('active', view === 'club');
+    $('clubControls').hidden = view !== 'club';
     $('teacherControls').hidden = view !== 'teacher';
     $('adminControls').hidden = view !== 'admin';
-    $('screenNote').textContent = view === 'teacher'
-      ? '列印時請選 A4、直向、縮放 100%，並關閉頁首與頁尾。整疊列印採全部單面，每一頁都有教師姓名及頁碼。'
+    $('screenNote').textContent = view !== 'admin'
+      ? '列印時請選 A4、直向、縮放 100%，並關閉頁首與頁尾。整疊列印採全部單面，每一頁都有頁碼。'
       : '行政總表使用同一份已載入資料；可依年級篩選，列印採全部單面，每頁都有留存處室及頁碼。';
     renderCurrent();
   }
@@ -522,6 +571,12 @@
     printPages(() => renderTeacher(all ? state.eligibleTeachers : [teacher]), fileTitle);
   }
 
+  function printClubs(all) {
+    const club = $('clubSelect').value;
+    const fileTitle = `${a0Meta.termCode}_特殊需求學生簡介_社團_${all ? '全部' : club}`;
+    printPages(() => renderClub(all ? clubNames() : [club]), fileTitle);
+  }
+
   function printOffices(all) {
     const office = $('officeSelect').value;
     const gTxt = gradeLabel();
@@ -541,6 +596,18 @@
     }));
     if (state.eligibleTeachers.includes(prior)) teacherSelect.value = prior;
 
+    const clubSelect = $('clubSelect');
+    const priorClub = clubSelect.value;
+    const clubs = clubNames();
+    clubSelect.replaceChildren(...clubs.map(name => {
+      const option = text('option', '', `${name}（${state.clubs.get(name).length}人）`);
+      option.value = name;
+      return option;
+    }));
+    if (clubs.includes(priorClub)) clubSelect.value = priorClub;
+    clubSelect.disabled = !clubs.length;
+    $('printAllClubsBtn').disabled = !clubs.length;
+
     const officeSelect = $('officeSelect');
     const priorOffice = officeSelect.value;
     officeSelect.replaceChildren(...OFFICES.map(name => {
@@ -552,8 +619,8 @@
 
     const hasTeachers = state.eligibleTeachers.length > 0;
     $('teacherSelect').disabled = !hasTeachers;
-    $('printOneBtn').disabled = !hasTeachers;
-    $('printEverythingBtn').disabled = !hasTeachers;
+    $('printOneBtn').disabled = false;
+    $('printEverythingBtn').disabled = false;
     $('printAllBtn').disabled = !hasTeachers;
     $('officeSelect').disabled = false;
     $('printAllOfficesBtn').disabled = false;
@@ -574,6 +641,18 @@
     $('pages').replaceChildren(card);
   }
 
+  // 一格可能有多組「科目＋教師」：分行成對（水墨/郭子維/造構/劉宛青）或每行一組（(單)選數 蔡益明）
+  function parseCell(cell) {
+    const lines = String(cell).split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    const pairs = [];
+    for (let i = 0; i < lines.length; i++) {
+      const parts = lines[i].split(/\s+/);
+      if (parts.length >= 2) pairs.push({ subj: parts[0], teaRaw: parts.slice(1).join(' ') });
+      else if (i + 1 < lines.length) pairs.push({ subj: lines[i], teaRaw: lines[++i] });
+    }
+    return pairs;
+  }
+
   function adaptAllSheetsForNotice(res) {
     const sheets = (res && res.sheets) || {};
     const raw = (res && res.raw) || {};
@@ -588,19 +667,16 @@
     const sA4 = findName('A4', ['原班', '班級課表'], 'A4原班');
     const sA5 = findName('A5', ['簡介', '特殊生'], 'A5簡介');
 
-    // 1. 解析 A5簡介（A:D 學生特殊狀況＋E1:E6 說明欄）
+    // 1. 解析 A5簡介學生資料
     const studentRows = (sheets[sA5] || []).map(r => ({
       班級: String(r['班級'] || '').trim().replace(/班$/, ''),
       學生: String(r['學生'] || r['姓名'] || '').trim(),
       障礙類別: String(r['障礙類別'] || r['身心障礙類別'] || '').trim() || '未填',
-      特殊狀況: String(r['特殊狀況'] || '').trim()
+      特殊狀況: String(r['特殊狀況'] || '').trim(),
+      導師: String(r['導師'] || '').trim(),
+      輔導教師: String(r['輔導教師'] || '').trim(),
+      社團選擇: String(r['社團選擇'] || '').trim()
     })).filter(r => r['班級'] && r['學生']);
-
-    const a5Raw = raw[sA5] || [];
-    const infoLines = [];
-    for (let r = 0; r < Math.min(6, a5Raw.length); r++) {
-      infoLines.push(String((a5Raw[r] && a5Raw[r][4]) || '').trim());
-    }
 
     // 2. 直接在前端從 A4原班 萃取「教師任課班級」（班級 / 科目 / 教師）
     const teachingRows = [];
@@ -616,26 +692,16 @@
         for (let col = 1; col <= 40 && col < row.length; col++) {
           const cell = String(row[col] || '').trim();
           if (!cell) continue;
-          const lines = cell.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-          let subj = '';
-          let teaRaw = '';
-          if (lines.length >= 2) {
-            subj = lines[0];
-            teaRaw = lines.slice(1).join(' ');
-          } else {
-            const sp = lines[0].split(/\s+/);
-            if (sp.length >= 2) {
-              subj = sp[0];
-              teaRaw = sp.slice(1).join(' ');
-            }
-          }
-          if (!subj || !teaRaw) continue;
-          teaRaw.split(/[、,，\/]+/).map(t => t.trim()).filter(Boolean).forEach(tea => {
-            const k = `${rawCls}|${subj}|${tea}`;
-            if (!seen[k]) {
-              seen[k] = true;
-              teachingRows.push({ 班級: rawCls, 科目: subj, 教師: tea });
-            }
+          parseCell(cell).forEach(({ subj, teaRaw }) => {
+            // 一、二年級課表上的「社團」不是實際社團老師，改由社團通知單發送
+            if (/社團/.test(subj) && /^[78]/.test(rawCls)) return;
+            teaRaw.split(/[、,，\/]+/).map(t => t.trim()).filter(Boolean).forEach(tea => {
+              const k = `${rawCls}|${subj}|${tea}`;
+              if (!seen[k]) {
+                seen[k] = true;
+                teachingRows.push({ 班級: rawCls, 科目: subj, 教師: tea });
+              }
+            });
           });
         }
       }
@@ -644,14 +710,13 @@
     return {
       teachingRows,
       studentRows,
-      infoLines,
       a0Rows: raw[sA0] || [],
       updatedAt: (res && res.updatedAt) || ''
     };
   }
 
   function loadData() {
-    [$('teacherSelect'), $('officeSelect'), $('printOneBtn'), $('printAllBtn'), $('printAllOfficesBtn'), $('printEverythingBtn')]
+    [$('teacherSelect'), $('clubSelect'), $('officeSelect'), $('printAllClubsBtn'), $('printOneBtn'), $('printAllBtn'), $('printAllOfficesBtn'), $('printEverythingBtn')]
       .forEach(el => { if (el) el.disabled = true; });
     $('status').className = 'status';
     $('status').textContent = '正在讀取試算表（A5簡介＋A4原班）…';
@@ -669,7 +734,7 @@
             if (!rawRes) throw new Error('後端未回傳資料');
             const data = rawRes.sheets ? adaptAllSheetsForNotice(rawRes) : rawRes;
             if (data.a0Rows) parseA0Rows(data.a0Rows);
-            const infoRes = buildInfoFromLines(data.infoLines);
+            const infoRes = buildInfo(data.a0Rows);
             state.info = infoRes.info;
             buildState(data.teachingRows || [], data.studentRows || []);
             if (!state.allStudents.length) {
@@ -679,7 +744,7 @@
             populateControls();
             renderCurrent();
             const warnNoTea = state.eligibleTeachers.length === 0 ? '（A4原班尚未對應到教師，可先切換至行政總表）' : '';
-            $('status').textContent = `已載入 ${state.eligibleTeachers.length} 位相關教師、${state.allStudents.length} 位特殊生${infoRes.fallback ? '；說明欄部分採用預設文字' : ''}${warnNoTea}；更新時間 ${data.updatedAt || new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })}`;
+            $('status').textContent = `已載入 ${state.eligibleTeachers.length} 位相關教師、${state.allStudents.length} 位特殊生${infoRes.fallback ? '；A0 無通用備註，說明採預設文字' : ''}${warnNoTea}；更新時間 ${data.updatedAt || new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })}`;
           } catch (err) {
             showLoadError(err.message || String(err));
           }
@@ -703,14 +768,21 @@
   function bindEvents() {
     $('teacherModeBtn').addEventListener('click', () => setView('teacher'));
     $('adminModeBtn').addEventListener('click', () => setView('admin'));
+    $('clubModeBtn').addEventListener('click', () => setView('club'));
     $('teacherSelect').addEventListener('change', renderCurrent);
+    $('clubSelect').addEventListener('change', renderCurrent);
     $('officeSelect').addEventListener('change', renderCurrent);
     $('refreshBtn').addEventListener('click', loadData);
-    $('printOneBtn').addEventListener('click', () => (state.activeView === 'teacher' ? printTeachers(false) : printOffices(false)));
+    $('printOneBtn').addEventListener('click', () => {
+      if (state.activeView === 'teacher') printTeachers(false);
+      else if (state.activeView === 'club') printClubs(false);
+      else printOffices(false);
+    });
+    $('printAllClubsBtn').addEventListener('click', () => printClubs(true));
     $('printAllBtn').addEventListener('click', () => printTeachers(true));
     $('printAllOfficesBtn').addEventListener('click', () => printOffices(true));
     $('printEverythingBtn').addEventListener('click', () => printPages(
-      () => $('pages').replaceChildren(...state.eligibleTeachers.flatMap(teacherPages), ...OFFICES.flatMap(adminPages)),
+      () => $('pages').replaceChildren(...state.eligibleTeachers.flatMap(teacherPages), ...clubNames().flatMap(clubPages), ...OFFICES.flatMap(adminPages)),
       `${a0Meta.termCode}_特殊需求學生簡介_全部`));
     document.querySelectorAll('.grade-btn').forEach(button => {
       button.addEventListener('click', () => {

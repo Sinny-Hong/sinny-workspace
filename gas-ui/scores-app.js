@@ -522,9 +522,9 @@
     allStudents.forEach(stu => {
       const origMap = findStudentOrigMap(stu);
       const coreBucket = {
-        chinese: { slots: new Set(), origTeachers: new Set(), spTeachers: new Set(), groups: new Set() },
-        english: { slots: new Set(), origTeachers: new Set(), spTeachers: new Set(), groups: new Set() },
-        math:    { slots: new Set(), origTeachers: new Set(), spTeachers: new Set(), groups: new Set() }
+        chinese: { slots: new Set(), origTeachers: new Set(), spTeachers: new Set(), mainTeachers: new Set(), groups: new Set() },
+        english: { slots: new Set(), origTeachers: new Set(), spTeachers: new Set(), mainTeachers: new Set(), groups: new Set() },
+        math:    { slots: new Set(), origTeachers: new Set(), spTeachers: new Set(), mainTeachers: new Set(), groups: new Set() }
       };
       // 非學科以 (原班科目|原班教師) 彙整，避免同班同科多節重複出現在同一位老師紙本上
       const noncoreMap = new Map();
@@ -547,6 +547,7 @@
               b.slots.add(code);
               if (parsedOrig.teacher) b.origTeachers.add(parsedOrig.teacher);
               if (spTea) b.spTeachers.add(spTea);
+              if (spTea && grpSubKey === origCoreKey) b.mainTeachers.add(spTea);
               if (grpName) b.groups.add(grpName);
             } else if (parsedOrig.subject) {
               // 非國英數 -> 非學科評分單（依原班科目＋原班教師分組）
@@ -557,10 +558,12 @@
                   originalSubject: parsedOrig.subject,
                   originalTeacher: origTea,
                   withdrawnSubjects: new Set(),
-                  resourceTeachers: new Set()
+                  resourceTeachers: new Set(),
+                  slots: new Set()
                 });
               }
               const entry = noncoreMap.get(ncKey);
+              entry.slots.add(code);
               if (grpName) entry.withdrawnSubjects.add(grpName);
               if (spTea) entry.resourceTeachers.add(spTea);
             } else if (grpSubKey) {
@@ -617,7 +620,8 @@
           originalSubject: entry.originalSubject,
           withdrawnSubject: [...entry.withdrawnSubjects].join('、'),
           resourceTeacher: [...entry.resourceTeachers].join('、'),
-          originalTeacher: entry.originalTeacher
+          originalTeacher: entry.originalTeacher,
+          pulloutCount: entry.slots.size
         };
         noncoreRecs.push(rec);
         noncoreList.push(rec);
@@ -636,19 +640,22 @@
               count: coreBucket.chinese.slots.size,
               ratio: coreBucket.chinese.slots.size ? dailyScoreRatio('chinese', coreBucket.chinese.slots.size) : 0,
               origTea: [...coreBucket.chinese.origTeachers].join('、') || findClassCoreTeacherFromA4(origMap, 'chinese'),
-              spTea: [...coreBucket.chinese.spTeachers].join('、')
+              spTea: [...coreBucket.chinese.spTeachers].join('、'),
+              mainTea: [...coreBucket.chinese.mainTeachers].join('、')
             },
             english: {
               count: coreBucket.english.slots.size,
               ratio: coreBucket.english.slots.size ? dailyScoreRatio('english', coreBucket.english.slots.size) : 0,
               origTea: [...coreBucket.english.origTeachers].join('、') || findClassCoreTeacherFromA4(origMap, 'english'),
-              spTea: [...coreBucket.english.spTeachers].join('、')
+              spTea: [...coreBucket.english.spTeachers].join('、'),
+              mainTea: [...coreBucket.english.mainTeachers].join('、')
             },
             math: {
               count: coreBucket.math.slots.size,
               ratio: coreBucket.math.slots.size ? dailyScoreRatio('math', coreBucket.math.slots.size) : 0,
               origTea: [...coreBucket.math.origTeachers].join('、') || findClassCoreTeacherFromA4(origMap, 'math'),
-              spTea: [...coreBucket.math.spTeachers].join('、')
+              spTea: [...coreBucket.math.spTeachers].join('、'),
+              mainTea: [...coreBucket.math.mainTeachers].join('、')
             }
           },
           noncore: noncoreList
@@ -931,41 +938,90 @@
       return '<div class="empty">目前沒有符合篩選條件的學生比例資料。</div>';
     }
 
-    const fmtCore = (c) => {
-      if (!c.count) return '<span style="color:#94a3b8;">—</span>';
-      const bg = c.ratio === 100 ? 'background:#dcfce7;color:#166534;' : 'background:#fef08a;color:#854d0e;';
-      return `<span style="display:inline-block;padding:1px 6px;border-radius:4px;font-weight:700;${bg}">${c.ratio}%</span><div style="font-size:11px;color:#475569;">(${c.count}節) ${escapeHtml(c.origTea || '')}</div>`;
-    };
+    const coreCell = (c) => c.count
+      ? `<td${c.ratio === 100 ? ' class="full"' : ''}>${c.count}</td>`
+      : '<td></td>';
 
     const trs = rows.map(r => {
-      const ncHtml = r.noncore.length
-        ? r.noncore.map(o => `<div>${escapeHtml(o.originalSubject)}／${escapeHtml(o.originalTeacher)} <span style="color:#475569;">(${escapeHtml(o.withdrawnSubject)}｜${escapeHtml(o.resourceTeacher)})</span></div>`).join('')
-        : '<span style="color:#94a3b8;">—</span>';
+      const { total, other } = summaryCounts(r);
+      const ncHtml = r.noncore.map(o => `<div>${escapeHtml(o.originalSubject)}／${escapeHtml(o.originalTeacher)}（${escapeHtml(o.withdrawnSubject)}）</div>`).join('');
       return `<tr>
         <td>${escapeHtml(r.class)}</td>
         <td>${escapeHtml(r.seatNo)}</td>
-        <td style="font-weight:700;">${escapeHtml(r.name)}</td>
-        <td>${escapeHtml(r.tutor)}</td>
-        <td>${fmtCore(r.core.chinese)}</td>
-        <td>${fmtCore(r.core.english)}</td>
-        <td>${fmtCore(r.core.math)}</td>
-        <td style="text-align:left;font-size:12.5px;">${ncHtml}</td>
+        <td class="stu">${escapeHtml(r.name)}</td>
+        <td>${total}</td>
+        ${coreCell(r.core.chinese)}
+        ${coreCell(r.core.math)}
+        ${coreCell(r.core.english)}
+        <td>${other || ''}</td>
+        <td class="nc">${ncHtml}</td>
       </tr>`;
     }).join('');
 
     return `<div class="summary-wrap">
-      <h2 class="summary-title">${escapeHtml(meta.schoolName)} ${escapeHtml(meta.semester)} 異想教室成績評量比例總表</h2>
-      <p class="summary-sub">規則：國文(5節)≥3節100%、英文(3節)≥2節100%、數學(4節)≥3節100%，其餘未過半皆50%｜版本：${escapeHtml(meta.version || '即時運算')}</p>
+      <h2 class="summary-title">${escapeHtml(meta.schoolName)} ${escapeHtml(meta.semester)}<br>異想教室成績評量比例總表</h2>
       <table class="summary-table">
         <thead><tr>
-          <th style="width:7%;">班級</th>
-          <th style="width:6%;">座號</th>
-          <th style="width:10%;">姓名</th>
-          <th style="width:9%;">導師</th>
-          <th style="width:12%;">國文(5)</th>
-          <th style="width:12%;">英文(3)</th>
-          <th style="width:12%;">數學(4)</th>
-          <th style="width:32%;">非學科抽離明細</th>
+          <th style="width:8%;">原班</th>
+          <th style="width:7%;">座號</th>
+          <th style="width:13%;">學生</th>
+          <th style="width:7%;">抽離</th>
+          <th style="width:7%;">國文</th>
+          <th style="width:7%;">數學</th>
+          <th style="width:7%;">英文</th>
+          <th style="width:7%;">其他</th>
+          <th style="width:37%;">其他科目</th>
+        </tr></thead>
+        <tbody>${trs}</tbody>
+      </table>
+      <div class="summary-rules">
+        <p>數字為每週抽離節數。<span class="full-key">底色</span>表示該科日常評分由異想班老師評 100%；無底色為原班老師及異想班老師各評 50%。</p>
+        <p>規則：國文(5節)≥3節、英文(3節)≥2節、數學(4節)≥3節為 100%，其餘未過半皆 50%。</p>
+        <p>版本：${escapeHtml(meta.version || '即時運算')}</p>
+      </div>
+    </div>` + SUBJECT_SHEETS.map(sheet => buildSubjectSheetHtml(sheet, rows)).join('');
+  }
+
+  const SUBJECT_SHEETS = [
+    { key: 'chinese', label: '國文', short: '國' },
+    { key: 'english', label: '英文', short: '英' },
+    { key: 'math', label: '數學', short: '數' }
+  ];
+  const SUBJECT_SHEET_NOTE = '以下學生的段考在異想教室考試，成績會在段考後送達各位任課老師桌上，再麻煩任課老師和班上同學的成績一起上傳，其中幾位同學因抽課節數較少(未達半數)，日常評分為原班老師及異想班老師各評 50%，謝謝。';
+
+  function summaryCounts(r) {
+    const other = r.noncore.reduce((n, o) => n + (o.pulloutCount || 0), 0);
+    return { other, total: other + r.core.chinese.count + r.core.math.count + r.core.english.count };
+  }
+
+  // 國英數單科抽離說明（各一張）
+  function buildSubjectSheetHtml(sheet, rows) {
+    const list = rows.filter(r => r.core[sheet.key].count);
+    if (!list.length) return '';
+    const trs = list.map(r => {
+      const c = r.core[sheet.key];
+      return `<tr>
+        <td>${escapeHtml(r.class)}</td>
+        <td>${escapeHtml(r.seatNo)}</td>
+        <td class="stu">${escapeHtml(r.name)}</td>
+        <td>${c.count}</td>
+        <td${c.ratio === 100 ? ' class="full"' : ''}>${c.ratio}%</td>
+        <td>${escapeHtml(c.origTea || '')}</td>
+        <td>${escapeHtml(c.mainTea || c.spTea || '')}</td>
+      </tr>`;
+    }).join('');
+    return `<div class="summary-wrap subject-sheet">
+      <h2 class="summary-title">學生抽課節數和日常評分比例(${sheet.label})</h2>
+      <p class="summary-note">${SUBJECT_SHEET_NOTE}</p>
+      <table class="summary-table">
+        <thead><tr>
+          <th style="width:9%;">原班</th>
+          <th style="width:8%;">座號</th>
+          <th style="width:15%;">學生</th>
+          <th style="width:13%;">${sheet.label}抽離</th>
+          <th style="width:14%;">日常評分<br>比例</th>
+          <th style="width:17%;">原班${sheet.short}師</th>
+          <th style="width:24%;">特教${sheet.short}師</th>
         </tr></thead>
         <tbody>${trs}</tbody>
       </table>
@@ -1173,11 +1229,17 @@
 
         /* 比例總表 */
         .summary-wrap { font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; color: #000; }
-        .summary-title { margin: 0 0 4px; text-align: center; font-size: 16pt; font-weight: 800; }
-        .summary-sub { margin: 0 0 10px; text-align: center; font-size: 10pt; color: #475569; }
-        .summary-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12.5px; }
-        .summary-table th, .summary-table td { border: 1px solid #334155; padding: 5px 4px; text-align: center; vertical-align: middle; overflow-wrap: anywhere; }
+        .summary-title { margin: 0 0 10px; text-align: center; font-size: 19pt; font-weight: 800; line-height: 1.35; }
+        .summary-note { margin: 0 0 10px; font-size: 13pt; line-height: 1.6; text-align: justify; }
+        .summary-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13pt; }
+        .summary-table th, .summary-table td { border: 1px solid #000; padding: 4px 3px; text-align: center; vertical-align: middle; overflow-wrap: anywhere; }
         .summary-table th { background: #e2e8f0; font-weight: 800; }
+        .summary-table td.stu { font-weight: 700; }
+        .summary-table td.nc { text-align: left; font-size: 11pt; line-height: 1.25; }
+        .summary-table td.full, .full-key { background: #fff176; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .summary-rules { margin-top: 8px; font-size: 11.5pt; line-height: 1.5; }
+        .summary-rules p { margin: 0; }
+        .subject-sheet { margin-top: 14mm; }
 
         .empty { padding: 50mm 10mm; color: #64748b; text-align: center; font-family: "Microsoft JhengHei", sans-serif; font-size: 15px; }
         .toast {
@@ -1197,11 +1259,16 @@
           html, body { width: auto; max-width: 100%; min-height: auto; background: #fff !important; }
           .no-print { display: none !important; }
           .print-section + .print-section { break-before: page; page-break-before: always; }
-          .summary-title { font-size: 14pt; }
-          .summary-sub { margin-bottom: 2mm; }
-          .summary-table { font-size: 10pt; line-height: 1.2; }
-          .summary-table th, .summary-table td { padding: 0.6mm 0.8mm; }
-          .summary-table td, .summary-table td * { font-size: 10pt !important; }
+          .summary-title { font-size: 18pt; margin-bottom: 3mm; }
+          .summary-table { font-size: 12.5pt; line-height: 1.2; }
+          .summary-table th, .summary-table td { padding: 0.8mm 0.6mm; }
+          .summary-table td.nc { font-size: 10.5pt; }
+          .summary-rules { break-inside: avoid; }
+          .subject-sheet { break-before: page; page-break-before: always; margin-top: 0; }
+          .subject-sheet .summary-table { font-size: 11.5pt; line-height: 1.15; }
+          .subject-sheet .summary-table th, .subject-sheet .summary-table td { padding: 0.45mm 0.6mm; }
+          .subject-sheet .summary-title { font-size: 16pt; }
+          .subject-sheet .summary-note { font-size: 12pt; line-height: 1.45; margin-bottom: 2.5mm; }
           .summary-table tr { break-inside: avoid; page-break-inside: avoid; }
           .summary-table thead { display: table-header-group; }
           .layout { display: block; width: auto; margin: 0; padding: 0; }
@@ -1769,20 +1836,31 @@
       showToast('無法匯出 Word，請直接使用「列印評分單 (A4)」。', true);
       return;
     }
-    const rows = [['班級', '座號', '姓名', '導師', '國文(5)', '英文(3)', '數學(4)', '非學科抽離']];
+    const rows = [['原班', '座號', '學生', '抽離', '國文', '數學', '英文', '其他', '其他科目']];
+    const fmt = c => c.count ? `${c.count}${c.ratio === 100 ? '★' : ''}` : '';
     (computed.summary || []).forEach(r => {
-      const fmt = c => c.count ? `${c.ratio}% (${c.count}節)` : '—';
+      const { total, other } = summaryCounts(r);
       rows.push([
-        r.class, r.seatNo, r.name, r.tutor,
-        fmt(r.core.chinese), fmt(r.core.english), fmt(r.core.math),
+        r.class, r.seatNo, r.name, String(total),
+        fmt(r.core.chinese), fmt(r.core.math), fmt(r.core.english), other ? String(other) : '',
         r.noncore.map(o => `${o.originalSubject}／${o.originalTeacher}(${o.withdrawnSubject})`).join('\n')
       ]);
     });
     const pagesData = [{
       heading: `${meta.schoolName} ${meta.semester} 異想教室成績評量比例總表`,
       rows,
-      footerNote: meta.version ? `版本：${meta.version}` : ''
+      footerNote: `★＝日常評分由異想班老師評 100%，其餘各評 50%。${meta.version ? `版本：${meta.version}` : ''}`
     }];
+    SUBJECT_SHEETS.forEach(sheet => {
+      const list = (computed.summary || []).filter(r => r.core[sheet.key].count);
+      if (!list.length) return;
+      pagesData.push({
+        heading: `學生抽課節數和日常評分比例(${sheet.label})`,
+        rows: [['原班', '座號', '學生', `${sheet.label}抽離`, '日常評分比例', `原班${sheet.short}師`, `特教${sheet.short}師`],
+          ...list.map(r => { const c = r.core[sheet.key]; return [r.class, r.seatNo, r.name, String(c.count), `${c.ratio}%`, c.origTea || '', c.mainTea || c.spTea || '']; })],
+        footerNote: SUBJECT_SHEET_NOTE
+      });
+    });
     google.script.run
       .withSuccessHandler(res => {
         const link = document.createElement('a');
