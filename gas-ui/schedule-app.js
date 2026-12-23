@@ -225,6 +225,38 @@
     return '其他';
   }
 
+  /* 存檔防呆：只比對網頁會寫回的欄位，偵測讀取後試算表是否被別人改過 */
+  let a3Signature = null;
+  function a3SignatureOf(rows) {
+    if (!Array.isArray(rows) || !rows.length) return null;
+    const head = rows[0].map(h => String(h || '').trim());
+    const idx = ['特教教師', '分組', '節數', '上課地點', '時間代碼', '學生'].map(k => head.indexOf(k));
+    return JSON.stringify(rows.slice(1)
+      .map(r => idx.map(i => (i < 0 ? '' : String(r[i] === undefined || r[i] === null ? '' : r[i]).trim())))
+      .filter(v => v[0] || v[1]));
+  }
+  function refreshA3Signature() {
+    a3Signature = null;
+    google.script.run
+      .withSuccessHandler(rows => { a3Signature = a3SignatureOf(rows); })
+      .getSheetRows(detectedSheets.a3);
+  }
+  function writeA3IfUnchanged(headers, rowObjects, onOk, onErr) {
+    google.script.run
+      .withFailureHandler(onErr)
+      .withSuccessHandler(rows => {
+        if (!a3Signature || a3SignatureOf(rows) !== a3Signature) {
+          onErr(new Error('試算表的分組資料在您讀取後已被更改。為避免蓋掉，這次沒有存檔；請按重新讀取後再修改。'));
+          return;
+        }
+        google.script.run
+          .withFailureHandler(onErr)
+          .withSuccessHandler(res => { refreshA3Signature(); onOk(res); })
+          .replaceSheetColumnsByHeader(detectedSheets.a3, headers, rowObjects);
+      })
+      .getSheetRows(detectedSheets.a3);
+  }
+
   function buildUnifiedScheduleDataFromAllSheets(res) {
     const sheets = (res && res.sheets) || {};
     const raw = (res && res.raw) || {};
@@ -2849,6 +2881,7 @@
           if (res && res.sheets) {
             const unified = buildUnifiedScheduleDataFromAllSheets(res);
             onDone(unified.groups, unified.a4RawObj, unified.updatedAt);
+            a3Signature = a3SignatureOf((res.raw || {})[detectedSheets.a3]);
           } else {
             if (res && res.a0Rows) parseA0SheetRows(res.a0Rows);
             const legacyGroups = ((res && res.groups) || []).map(g => ({
@@ -2945,18 +2978,16 @@
 
       const runner = google.script.run.withSuccessHandler(onOk).withFailureHandler(onErr);
       if (typeof runner.replaceSheetColumnsByHeader === 'function') {
-        const headers = ['備註', '特教教師', '分組', '節數', '上課地點', '時間代碼', '時間', '學生'];
+        const headers = ['特教教師', '分組', '節數', '上課地點', '時間代碼', '學生']; // 不寫「備註」與「時間」(公式)
         const rowObjects = payload.map(g => ({
-          '備註': note || g.note || '',
           '特教教師': g.teacher || '',
           '分組': g.name || '',
           '節數': (g.periods === '' || g.periods === null || g.periods === undefined) ? '' : Number(g.periods),
           '上課地點': g.room || '',
           '時間代碼': g.timeCode || '',
-          '時間': g.timeText || '',
           '學生': Array.isArray(g.students) ? g.students.join('、') : (g.students || '')
         }));
-        runner.replaceSheetColumnsByHeader(detectedSheets.a3, headers, rowObjects);
+        writeA3IfUnchanged(headers, rowObjects, onOk, onErr);
       } else {
         runner.saveGroupsToA3(payload, note);
       }

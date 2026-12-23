@@ -2,11 +2,11 @@
   'use strict';
 
   const TABS = [
-    { id: 'chinese', label: '國文評分單' },
-    { id: 'english', label: '英文評分單' },
-    { id: 'math', label: '數學評分單' },
-    { id: 'noncore', label: '非學科評分單' },
-    { id: 'summary', label: '比例總表' }
+    { id: 'summary', label: '評分比例' },
+    { id: 'chinese', label: '國文成績' },
+    { id: 'english', label: '英文成績' },
+    { id: 'math', label: '數學成績' },
+    { id: 'noncore', label: '其他成績' }
   ];
 
   // 核心三科每週原班基準節數與「超過半數」門檻（104.1.7 特推會決議）
@@ -19,7 +19,7 @@
     math: { label: '數學', total: 4, fullThreshold: 3 }
   };
 
-  let currentTab = 'chinese';
+  let currentTab = 'summary';
   let examValue = '上學期|第一次';
   let selectedOriginalTeacher = 'all';
   let selectedResourceTeacher = 'all';
@@ -1170,6 +1170,18 @@
         .receipt-table.mixed-teachers .col-seat { width: 10%; } .receipt-table.mixed-teachers .col-subject { width: 11%; }
         .receipt-table.mixed-teachers .col-composition { width: 16%; } .receipt-table.mixed-teachers .col-score { width: 18%; }
 
+        .tool-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; background: #fff; border-bottom: 1px solid #dbe2ea; padding: 0 20px; }
+        .tool-strip .tab-strip { border-bottom: 0; padding-left: 0; padding-right: 0; }
+        .tool-actions { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
+        .tool-actions > .button, .print-menu > summary { width: auto; margin: 0; white-space: nowrap; }
+        .print-menu { position: relative; }
+        .print-menu > summary { list-style: none; cursor: pointer; }
+        .print-menu > summary::-webkit-details-marker { display: none; }
+        .print-list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 40; width: 200px; padding: 4px 0; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 8px 20px #0f172a26; }
+        .print-list button { display: block; width: 100%; padding: 8px 14px; text-align: left; background: none; border: 0; cursor: pointer; font-size: 14px; }
+        .print-list button:hover { background: #eef2ff; }
+        .print-list hr { border: 0; border-top: 1px solid #e2e8f0; margin: 4px 0; }
+
         /* 比例總表 */
         .summary-wrap { font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; color: #000; }
         .summary-title { margin: 0 0 4px; text-align: center; font-size: 16pt; font-weight: 800; }
@@ -1189,12 +1201,22 @@
         @media (max-width: 960px) {
           .layout { display: flex; flex-direction: column; width: 100%; padding: 14px; }
           .sidebar { position: static; width: 100%; }
+          .print-list { right: auto; left: 0; }
+          .tool-strip { padding: 0 14px; }
           .preview { width: 100%; overflow-x: auto; }
         }
         @page { size: A4 portrait; margin: 16mm 12mm; }
         @media print {
           html, body { width: auto; max-width: 100%; min-height: auto; background: #fff !important; }
           .no-print { display: none !important; }
+          .print-section + .print-section { break-before: page; page-break-before: always; }
+          .summary-title { font-size: 14pt; }
+          .summary-sub { margin-bottom: 2mm; }
+          .summary-table { font-size: 10pt; line-height: 1.2; }
+          .summary-table th, .summary-table td { padding: 0.6mm 0.8mm; }
+          .summary-table td, .summary-table td * { font-size: 10pt !important; }
+          .summary-table tr { break-inside: avoid; page-break-inside: avoid; }
+          .summary-table thead { display: table-header-group; }
           .layout { display: block; width: auto; margin: 0; padding: 0; }
           .preview { overflow: visible; }
           .paper { width: 100%; max-width: 100%; min-height: 0; margin: 0; padding: 0 0.7mm; box-shadow: none; }
@@ -1229,7 +1251,27 @@
           </div>
         </header>
 
-        <nav id="scoresTabBar" class="tab-strip no-print" aria-label="評分單類型"></nav>
+        <div class="tool-strip no-print">
+          <nav id="scoresTabBar" class="tab-strip" aria-label="評分單類型"></nav>
+          <div class="tool-actions">
+            <button id="reloadBtn" class="button slate" type="button">🔄 重新讀取</button>
+            <details id="printMenu" class="print-menu">
+              <summary class="button green">🖨️ 列印 ▾</summary>
+              <div class="print-list">
+                <button type="button" data-print="page">列印本頁</button>
+                <hr>
+                <button type="button" data-print="summary">列印評分比例</button>
+                <button type="button" data-print="chinese">列印國文成績</button>
+                <button type="button" data-print="english">列印英文成績</button>
+                <button type="button" data-print="math">列印數學成績</button>
+                <button type="button" data-print="noncore">列印其他成績</button>
+                <button type="button" data-print="all">全部列印</button>
+                <hr>
+                <button id="downloadWordBtn" type="button">下載 Word（本頁）</button>
+              </div>
+            </details>
+          </div>
+        </div>
 
         <main class="layout">
           <aside class="sidebar no-print">
@@ -1281,13 +1323,7 @@
             </section>
 
             <section class="card">
-              <h2>🖨️ 列印與 Word 輸出</h2>
-              <div class="button-stack">
-                <button id="printPageBtn" class="button green" type="button">🖨️ 列印評分單 (A4)</button>
-                <button id="downloadWordBtn" class="button word" type="button">📄 下載 Word (.docx)</button>
-                <button id="reloadBtn" class="button slate" type="button">🔄 即時同步試算表</button>
-              </div>
-              <p class="tip"><strong>請使用單面列印。</strong><br>A4、直向、比例 100%、關閉頁首頁尾。畫面預覽什麼就印出什麼，功能列自動隱藏。</p>
+              <p class="tip"><strong>請使用單面列印。</strong><br>A4、直向、比例 100%、關閉頁首頁尾。「列印本頁」照畫面篩選；其他列印項目一律印全部老師與學生。</p>
             </section>
 
             <details class="card filter-card" id="studentFilterCard">
@@ -1518,6 +1554,47 @@
     document.title = getExportFileName();
     const restore = () => {
       document.title = prevTitle;
+      window.removeEventListener('afterprint', restore);
+    };
+    window.addEventListener('afterprint', restore);
+    requestAnimationFrame(() => window.print());
+  }
+
+  // 整批列印：暫時清掉畫面篩選產生內容，再還原使用者原本的設定
+  function buildFullTabHtml(tab) {
+    const keep = { currentTab, selectedOriginalTeacher, selectedResourceTeacher, summaryGradeFilter, summarySearch };
+    const keptExcluded = excludedByTab[tab];
+    currentTab = tab;
+    selectedOriginalTeacher = 'all';
+    selectedResourceTeacher = 'all';
+    summaryGradeFilter = 'ALL';
+    summarySearch = '';
+    if (tab !== 'summary') excludedByTab[tab] = new Set();
+    const holder = document.getElementById('notice');
+    renderPreview();
+    const html = holder.querySelector(':scope > .empty') ? '' : holder.innerHTML;
+    if (tab !== 'summary') excludedByTab[tab] = keptExcluded;
+    ({ currentTab, selectedOriginalTeacher, selectedResourceTeacher, summaryGradeFilter, summarySearch } = keep);
+    return html;
+  }
+
+  function printBatch(kind) {
+    if (kind === 'page') return doPrint();
+    const ids = kind === 'all' ? TABS.map(x => x.id) : [kind];
+    const parts = ids.map(buildFullTabHtml).filter(Boolean);
+    if (!parts.length) {
+      renderPreview();
+      showToast('目前沒有可列印的資料。', true);
+      return;
+    }
+    document.getElementById('notice').innerHTML = parts.map(p => `<div class="print-section">${p}</div>`).join('');
+    const prevTitle = document.title;
+    const [semester, period] = examValue.split('|');
+    const label = kind === 'all' ? '全部' : TABS.find(x => x.id === kind).label;
+    document.title = `${meta.yearNum}學年度_${semester}_${period}段考_${label}`;
+    const restore = () => {
+      document.title = prevTitle;
+      renderPreview();
       window.removeEventListener('afterprint', restore);
     };
     window.addEventListener('afterprint', restore);
@@ -1858,8 +1935,13 @@
       summarySearch = e.target.value;
       renderPreview();
     });
-    document.getElementById('printPageBtn').addEventListener('click', doPrint);
-    document.getElementById('downloadWordBtn').addEventListener('click', doDownloadWord);
+    const menu = document.getElementById('printMenu');
+    menu.querySelectorAll('[data-print]').forEach(btn => btn.addEventListener('click', () => {
+      menu.open = false;
+      printBatch(btn.dataset.print);
+    }));
+    document.addEventListener('click', e => { if (!menu.contains(e.target)) menu.open = false; });
+    document.getElementById('downloadWordBtn').addEventListener('click', () => { menu.open = false; doDownloadWord(); });
     document.getElementById('reloadBtn').addEventListener('click', loadData);
   }
 
