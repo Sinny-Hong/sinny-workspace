@@ -1,5 +1,5 @@
 (function () {
-  const JUNE_SUBJECTS = ['國文', '英文', '數學', '生活', '社交'];
+  const MAIN_SUBJECTS = ['國文', '英文', '數學', '生活', '社交'];
   const BOOL_FIELDS = ['國文', '英文', '數學', '生活', '社交', '巡迴', '訓練', '交通費', '教助員', '不入班'];
   const SUPPORT_FIELDS = ['交通費', '教助員', '不入班'];
 
@@ -96,16 +96,29 @@
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function pushUndo() { undoStack.push(clone(groups)); if (undoStack.length > 15) undoStack.shift(); }
 
-  function guessSubject(name) {
-    if (!name) return '其他';
-    if (name.includes('國')) return '國文';
-    if (name.includes('英')) return '英文';
-    if (name.includes('數')) return '數學';
-    if (name.includes('生活')) return '生活';
-    if (name.includes('社交')) return '社交';
-    if (name.includes('巡迴')) return '巡迴';
-    if (name.includes('訓練')) return '訓練';
+  function guessSubject(name, teacher) {
+    const n = String(name || '');
+    const t = String(teacher || '');
+    if (!n && !t) return '其他';
+    if (n.includes('巡迴')) return '巡迴';
+    if (n.includes('訓練') || t.includes('支持')) return '訓練';
+    if (n.includes('國')) return '國文';
+    if (n.includes('英')) return '英文';
+    if (n.includes('數')) return '數學';
+    if (n.includes('生活')) return '生活';
+    if (n.includes('社交')) return '社交';
     return '其他';
+  }
+
+  function isSupportOrItinerantGroup(g) {
+    if (!g) return false;
+    const sub = String(g.subject || '');
+    const name = String(g.name || '');
+    const teacher = String(g.teacher || '');
+    if (sub === '訓練' || sub === '巡迴') return true;
+    if (name.includes('訓練') || name.includes('巡迴')) return true;
+    if (teacher.includes('支持')) return true;
+    return !MAIN_SUBJECTS.includes(sub);
   }
 
   function getStudentCat(label) {
@@ -327,7 +340,7 @@
         note: String(r['備註'] || '').trim(),
         teacher,
         name,
-        subject: guessSubject(name),
+        subject: guessSubject(name, teacher),
         periods: rawP === '' ? '' : Number(rawP),
         room,
         timeCode: String(r['時間代碼'] || '').trim(),
@@ -583,7 +596,7 @@
       pushUndo();
       const mapped = previewRows.map((r, i) => ({
         id: 'G_' + Date.now() + '_' + i,
-        note: '', teacher: r.teacher, name: r.name, subject: guessSubject(r.name),
+        note: '', teacher: r.teacher, name: r.name, subject: guessSubject(r.name, r.teacher),
         periods: r.periods, room: r.room || teacherRoomMap[r.teacher] || '',
         timeCode: '', timeText: '', students: r.students || []
       }));
@@ -810,20 +823,50 @@
       if (e.target.id === 'boardContainer' || e.target.tagName === 'MAIN') this.handlePoolBackgroundClick();
     },
 
-    openExportModal() { document.getElementById('exportModal').classList.remove('hidden'); document.getElementById('exportModal').classList.add('flex'); },
-    closeExportModal() { document.getElementById('exportModal').classList.add('hidden'); document.getElementById('exportModal').classList.remove('flex'); },
-
-    formatStuListHtml(list, perRow) {
-      const wrapped = (list || []).map(st => `<span style="white-space:nowrap;">${st}</span>`);
-      if (perRow === 1) return wrapped.join('<br>');
-      const lines = [];
-      for (let i = 0; i < wrapped.length; i += 2) lines.push(wrapped.slice(i, i + 2).join('　'));
-      return lines.join('<br>');
+    togglePrintMenu(e) {
+      if (e && e.stopPropagation) e.stopPropagation();
+      const dd = document.getElementById('grpPrintDropdown');
+      if (dd) dd.classList.toggle('hidden');
     },
-    formatStuListPlain(list, perRow) {
-      if (perRow === 1) return (list || []).join('\n');
+    closePrintMenu() {
+      const dd = document.getElementById('grpPrintDropdown');
+      if (dd) dd.classList.add('hidden');
+    },
+    openExportModal() { this.togglePrintMenu(); },
+    closeExportModal() { this.closePrintMenu(); },
+
+    runPrintAction(action) {
+      this.closePrintMenu();
+      if (action === 'docx') {
+        this.doRealDocx();
+        return;
+      }
+      let target = action;
+      if (target === 'current') {
+        if (currentTab === 'needs') {
+          target = 'needs';
+        } else if (currentTab === 'board') {
+          const fSubEl = document.getElementById('boardFilterSubject');
+          const fSub = fSubEl ? fSubEl.value : 'ALL';
+          target = (fSub === '巡迴' || fSub === '訓練') ? 'support' : 'grouping';
+        } else {
+          target = 'grouping';
+        }
+      }
+      this.doPrint(target);
+    },
+
+    formatStuListHtml(list) {
+      const items = (list || []).filter(Boolean);
+      if (!items.length) return '';
+      return `<div class="grp-stu-grid">` +
+        items.map(st => `<span class="grp-stu-item">${escapeHtml(st)}</span>`).join('') +
+        `</div>`;
+    },
+    formatStuListPlain(list) {
+      const items = (list || []).filter(Boolean);
       const lines = [];
-      for (let i = 0; i < (list || []).length; i += 2) lines.push(list.slice(i, i + 2).join('　'));
+      for (let i = 0; i < items.length; i += 2) lines.push(items.slice(i, i + 2).join('　'));
       return lines.join('\n');
     },
     buildGroupMatrix(targetGroups) {
@@ -844,87 +887,164 @@
         ? ['排課原則：1.以國英數為主，社會及輔導課不抽。2.三年級不抽輔導課。3.特殊抽課請依個別需求協調。']
         : [];
     },
-    buildPageHtml(title, targetGroups, perRow, includePrinciples) {
+    buildFooterHtml(lines) {
+      if (!lines || !lines.length) return '';
+      return `<div class="grp-print-footer">` + lines.map(line => {
+        const parts = String(line).replace(/\r\n?/g, '\n').split('\n').map(s => s.trim()).filter(Boolean);
+        return parts.map(p => `<div class="grp-print-footer-line">${escapeHtml(p)}</div>`).join('');
+      }).join('') + `</div>`;
+    },
+    buildNeedsPageHtml(sem) {
+      const count = Math.max(1, students.length);
+      const verLine = a0State.currentVersion
+        ? `<div class="grp-print-ver">版本：${escapeHtml(a0State.currentVersion)}</div>`
+        : '';
+      // A4 296mm - 上下安全邊界 13mm - 標題/版本 - 表頭 6.5mm - 底部緩衝 2mm，動態壓縮為剛好 1 頁
+      const headerMm = verLine ? 12.5 : 9;
+      const availBodyMm = Math.max(180, 296 - 13 - headerMm - 6.5 - 2);
+      const rowHMm = Math.min(6.4, availBodyMm / count).toFixed(2);
+      const fontPt = count <= 36 ? 9 : (count <= 44 ? 8.2 : (count <= 54 ? 7.5 : 6.9));
+      const thFontPt = count <= 44 ? 8.3 : 7.6;
+
+      const th = `<tr style="height:6.5mm;font-size:${thFontPt}pt;">` +
+        `<th style="width:12.5%;">班級姓名</th>` +
+        `<th style="width:12.5%;">障礙類別</th>` +
+        BOOL_FIELDS.map(f => `<th style="width:5.6%;">${escapeHtml(f)}</th>`).join('') +
+        `<th style="width:19%;">專團</th>` +
+        `</tr>`;
+
+      const tb = students.map(s =>
+        `<tr style="height:${rowHMm}mm;">` +
+        `<td class="grp-needs-left">${escapeHtml(s.label)}</td>` +
+        `<td class="grp-needs-left">${escapeHtml(s.cat || '')}</td>` +
+        BOOL_FIELDS.map(f => `<td class="grp-needs-chk">${s.flags && s.flags[f] ? '✓' : ''}</td>`).join('') +
+        `<td class="grp-needs-left">${escapeHtml(s.teamText || '')}</td>` +
+        `</tr>`
+      ).join('');
+
+      return `<div class="grp-print-page grp-print-needs">` +
+        `<h2 class="grp-print-title">${escapeHtml(sem)} 學生需求與特教服務總表</h2>` +
+        verLine +
+        `<table class="grp-print-table grp-needs-table" style="font-size:${fontPt}pt;">` +
+        `<thead>${th}</thead><tbody>${tb}</tbody>` +
+        `</table>` +
+        `</div>`;
+    },
+    buildGroupMatrixHtml(title, targetGroups, includePrinciples, compact) {
       const { teachers, byT, maxR } = this.buildGroupMatrix(targetGroups);
-      if (teachers.length === 0) return '';
+      const verLine = a0State.currentVersion
+        ? `<div class="grp-print-ver">版本：${escapeHtml(a0State.currentVersion)}</div>`
+        : '';
+      if (teachers.length === 0) {
+        return `<h2 class="grp-print-title">${escapeHtml(title)}</h2>${verLine}<div style="text-align:center;font-size:10pt;color:#555;padding:12px 0;">（目前無組別資料）</div>`;
+      }
       const tWidth = (100 / teachers.length).toFixed(2);
-      let head = '<tr>' + teachers.map(t => `<th style="width:${tWidth}%; background:#e2e8f0; text-align:center;">${t}（${byT[t].total}節）</th>`).join('') + '</tr>';
+      const head = '<tr>' + teachers.map(t =>
+        `<th style="width:${tWidth}%;">${escapeHtml(t)}（${byT[t].total}節）</th>`
+      ).join('') + '</tr>';
       let body = '';
       for (let r = 0; r < maxR; r++) {
         body += '<tr>' + teachers.map(t => {
           const g = byT[t].gs[r];
           if (!g) return '<td></td>';
-          return `<td style="vertical-align:top;"><b>${g.name}</b>（${g.periods || 0}節）<br>${this.formatStuListHtml(g.students, perRow)}</td>`;
+          return `<td class="grp-matrix-cell">` +
+            `<div class="grp-cell-head"><b>${escapeHtml(g.name)}</b>（${g.periods || 0}節）</div>` +
+            `${this.formatStuListHtml(g.students)}` +
+            `</td>`;
         }).join('') + '</tr>';
       }
       const footLines = includePrinciples ? this.getGroupingFooterLines(true) : [];
-      const pHtml = footLines.length
-        ? footLines.map(line => `<p style="font-size:10pt; margin:6px 0 0 0; white-space:pre-wrap;">${escapeHtml(line)}</p>`).join('')
-        : '';
-      const verLine = a0State.currentVersion
-        ? `<div style="text-align:right; font-size:9pt; color:#444; margin-bottom:4px;">版本：${escapeHtml(a0State.currentVersion)}</div>`
-        : '';
-      return `<h2 style="text-align:center; font-size:15pt; margin:0 0 4px 0;">${escapeHtml(title)}</h2>${verLine}<table style="width:100%; border-collapse:collapse; table-layout:fixed; font-size:10pt;"><thead>${head}</thead><tbody>${body}</tbody></table>${pHtml}`;
+      const tblCls = compact ? 'grp-print-table grp-matrix-table grp-matrix-compact' : 'grp-print-table grp-matrix-table';
+      return `<h2 class="grp-print-title">${escapeHtml(title)}</h2>${verLine}<table class="${tblCls}"><thead>${head}</thead><tbody>${body}</tbody></table>${this.buildFooterHtml(footLines)}`;
     },
-    buildSupportSummaryHtml(perRow) {
+    buildSupportSummaryHtml() {
       const rows = SUPPORT_FIELDS.map(f => {
         const list = students.filter(s => s.flags && s.flags[f]).map(s => s.label);
-        return `<tr><th style="width:20%; background:#f1f5f9;">${f}</th><td>${list.length ? this.formatStuListHtml(list, perRow) : '（無）'}</td></tr>`;
+        return `<tr><th style="width:18%;">${escapeHtml(f)}</th><td>${list.length ? this.formatStuListHtml(list) : '（無）'}</td></tr>`;
       }).join('');
       const teamList = students.filter(s => s.teamText).map(s => `${s.label}(${s.teamText})`);
-      const teamRow = `<tr><th style="width:20%; background:#f1f5f9;">專業團隊</th><td>${teamList.length ? this.formatStuListHtml(teamList, perRow) : '（無）'}</td></tr>`;
-      return `<h3 style="font-size:12pt; margin:14px 0 6px 0;">支持性服務名單彙整</h3><table style="width:100%; border-collapse:collapse; font-size:10pt;"><tbody>${rows}${teamRow}</tbody></table>`;
+      const teamRow = `<tr><th style="width:18%;">專業團隊</th><td>${teamList.length ? this.formatStuListHtml(teamList) : '（無）'}</td></tr>`;
+      return `<h3 class="grp-print-sub">支持性服務名單彙整</h3><table class="grp-print-table grp-support-table"><tbody>${rows}${teamRow}</tbody></table>`;
+    },
+    buildGroupingPageHtml(sem) {
+      const mainGroups = groups.filter(g => !isSupportOrItinerantGroup(g));
+      return `<div class="grp-print-page grp-print-grouping">${this.buildGroupMatrixHtml(`${sem} 異想教室課程分組表`, mainGroups, true, false)}</div>`;
+    },
+    buildSupportPageHtml(sem) {
+      const supportGroups = groups.filter(g => isSupportOrItinerantGroup(g));
+      const p3Foot = this.buildFooterHtml(this.getGroupingFooterLines(false));
+      return `<div class="grp-print-page grp-print-support">${this.buildGroupMatrixHtml(`${sem} 支持服務與巡迴輔導表`, supportGroups, false, true)}${this.buildSupportSummaryHtml()}${p3Foot}</div>`;
     },
 
-    doPrint() {
-      const p1 = document.getElementById('expP1').checked;
-      const p2 = document.getElementById('expP2').checked;
-      const p3 = document.getElementById('expP3').checked;
-      const perRow = Number(document.querySelector('input[name="stuPerRow"]:checked').value);
+    triggerInPlacePrint(pagesHtml, printDocTitle) {
+      let root = document.getElementById('grpPrintRoot');
+      if (!root) {
+        root = document.createElement('div');
+        root.id = 'grpPrintRoot';
+        document.body.appendChild(root);
+      }
+      const prevTitle = document.title;
+      if (printDocTitle) document.title = printDocTitle;
+      root.innerHTML = pagesHtml;
+      document.body.classList.add('grp-printing');
+
+      let cleaned = false;
+      const cleanup = () => {
+        if (cleaned) return;
+        cleaned = true;
+        document.body.classList.remove('grp-printing');
+        root.innerHTML = '';
+        document.title = prevTitle;
+        window.removeEventListener('afterprint', cleanup);
+      };
+      window.addEventListener('afterprint', cleanup);
+      setTimeout(() => {
+        window.print();
+        setTimeout(cleanup, 1200);
+      }, 120);
+    },
+
+    doPrint(mode) {
       const term = a0State.termCode || '115-1';
       const sem = a0State.semesterText || termCodeToSemester(term);
-      const verLine = a0State.currentVersion
-        ? `<div style="text-align:right; font-size:9pt; color:#444; margin-bottom:4px;">版本：${escapeHtml(a0State.currentVersion)}</div>`
-        : '';
       let html = '';
-      if (p1) {
-        const th = '<tr><th>班級姓名</th><th>障礙類別</th>' + BOOL_FIELDS.map(f => `<th>${f}</th>`).join('') + '<th>專團</th></tr>';
-        const tb = students.map(s => '<tr><td style="white-space:nowrap;">' + s.label + '</td><td style="white-space:nowrap;">' + (s.cat || '') + '</td>' + BOOL_FIELDS.map(f => `<td style="text-align:center;">${s.flags && s.flags[f] ? '✓' : ''}</td>`).join('') + '<td>' + (s.teamText || '') + '</td></tr>').join('');
-        html += `<div class="page-block"><h2 style="text-align:center; font-size:15pt; margin:0 0 4px 0;">${escapeHtml(sem)} 學生需求與特教服務總表</h2>${verLine}<table style="width:100%; border-collapse:collapse; font-size:9pt;"><thead>${th}</thead><tbody>${tb}</tbody></table></div>`;
+      let docTitle = `${term}_異想教室分組與需求總表`;
+
+      if (mode === 'needs') {
+        html = this.buildNeedsPageHtml(sem);
+        docTitle = `${term}_學生需求總表`;
+      } else if (mode === 'grouping') {
+        html = this.buildGroupingPageHtml(sem);
+        docTitle = `${term}_異想教室課程分組表`;
+      } else if (mode === 'support') {
+        html = this.buildSupportPageHtml(sem);
+        docTitle = `${term}_支持服務與巡迴輔導表`;
+      } else {
+        html = this.buildNeedsPageHtml(sem) + this.buildGroupingPageHtml(sem) + this.buildSupportPageHtml(sem);
       }
-      if (p2) html += `<div class="page-block">${this.buildPageHtml(`${sem} 異想教室課程分組表（六月主科）`, groups.filter(g => JUNE_SUBJECTS.includes(g.subject)), perRow, true)}</div>`;
-      if (p3) {
-        const septGroups = groups.filter(g => !JUNE_SUBJECTS.includes(g.subject));
-        const p3Foot = this.getGroupingFooterLines(false);
-        const p3FootHtml = p3Foot.length
-          ? p3Foot.map(line => `<p style="font-size:10pt; margin:6px 0 0 0; white-space:pre-wrap;">${escapeHtml(line)}</p>`).join('')
-          : '';
-        html += `<div class="page-block">${this.buildPageHtml(`${sem} 支持性服務（訓練）與巡迴輔導`, septGroups, perRow, false)}${this.buildSupportSummaryHtml(perRow)}${p3FootHtml}</div>`;
-      }
-      this.closeExportModal();
-      const win = window.open('', '_blank', 'width=850,height=1000');
-      if (!win) return showToast('danger', '瀏覽器擋住彈出視窗', '請允許彈出視窗後再試一次。');
-      const docTitle = `${term}_異想教室分組與需求表`;
-      win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${escapeHtml(docTitle)}</title><style>@page{size:A4 portrait;margin:8mm;}body{font-family:"Microsoft JhengHei",sans-serif;color:#000;}table,th,td{border:1px solid #333;}th,td{padding:4px 5px;}.page-block{page-break-after:always;}.page-block:last-child{page-break-after:auto;}</style></head><body>${html}</body></html>`);
-      win.document.close(); win.focus();
-      setTimeout(() => win.print(), 300);
+
+      this.triggerInPlacePrint(html, docTitle);
     },
 
     doRealDocx() {
-      const p1 = document.getElementById('expP1').checked;
-      const p2 = document.getElementById('expP2').checked;
-      const p3 = document.getElementById('expP3').checked;
-      const perRow = Number(document.querySelector('input[name="stuPerRow"]:checked').value);
       const term = a0State.termCode || '115-1';
       const sem = a0State.semesterText || termCodeToSemester(term);
       const verSuffix = a0State.currentVersion ? `\n版本：${a0State.currentVersion}` : '';
       const pagesData = [];
 
-      if (p1) {
-        const rows = [['班級姓名', '障礙類別', ...BOOL_FIELDS, '專團']];
-        students.forEach(s => rows.push([s.label, s.cat || '', ...BOOL_FIELDS.map(f => s.flags && s.flags[f] ? '✓' : ''), s.teamText || '']));
-        pagesData.push({ heading: `${sem} 學生需求與特教服務總表`, rows, footerNote: a0State.currentVersion ? `版本：${a0State.currentVersion}` : '' });
-      }
+      // 第 1 頁：學生需求與特教服務總表
+      const needsRows = [['班級姓名', '障礙類別', ...BOOL_FIELDS, '專團']];
+      students.forEach(s => needsRows.push([
+        s.label, s.cat || '',
+        ...BOOL_FIELDS.map(f => s.flags && s.flags[f] ? '✓' : ''),
+        s.teamText || ''
+      ]));
+      pagesData.push({
+        heading: `${sem} 學生需求與特教服務總表`,
+        rows: needsRows,
+        footerNote: a0State.currentVersion ? `版本：${a0State.currentVersion}` : ''
+      });
+
       const addGroupPage = (title, gs, foot) => {
         const { teachers, byT, maxR } = this.buildGroupMatrix(gs);
         if (teachers.length === 0) return null;
@@ -932,48 +1052,50 @@
         for (let r = 0; r < maxR; r++) {
           rows.push(teachers.map(t => {
             const g = byT[t].gs[r];
-            return g ? `${g.name}（${g.periods || 0}節）\n${this.formatStuListPlain(g.students, perRow)}` : '';
+            return g ? `${g.name}（${g.periods || 0}節）\n${this.formatStuListPlain(g.students)}` : '';
           }));
         }
         return { heading: title, rows, footerNote: foot };
       };
-      if (p2) {
-        const p2Foot = this.getGroupingFooterLines(true).join('\n') + verSuffix;
-        const pg = addGroupPage(`${sem} 異想教室課程分組表（六月主科）`, groups.filter(g => JUNE_SUBJECTS.includes(g.subject)), p2Foot.trim());
-        if (pg) pagesData.push(pg);
-      }
-      if (p3) {
-        const septGroups = groups.filter(g => !JUNE_SUBJECTS.includes(g.subject));
-        const pg = addGroupPage(`${sem} 支持性服務（訓練）與巡迴輔導`, septGroups, '');
-        if (pg) pagesData.push(pg);
-        const sRows = [['支持性服務項目', '學生名單']];
-        SUPPORT_FIELDS.forEach(f => {
-          const list = students.filter(s => s.flags && s.flags[f]).map(s => s.label);
-          sRows.push([f, list.length ? this.formatStuListPlain(list, perRow) : '（無）']);
-        });
-        const teamList = students.filter(s => s.teamText).map(s => `${s.label}(${s.teamText})`);
-        sRows.push(['專業團隊', teamList.length ? this.formatStuListPlain(teamList, perRow) : '（無）']);
-        const p3Foot = (this.getGroupingFooterLines(false).join('\n') + verSuffix).trim();
-        pagesData.push({ heading: `${sem} 支持性服務名單彙整`, rows: sRows, footerNote: p3Foot });
-      }
+
+      // 第 2 頁：異想教室課程分組表（僅國英數、生活管理、社交技巧）
+      const mainGroups = groups.filter(g => !isSupportOrItinerantGroup(g));
+      const p2Foot = (this.getGroupingFooterLines(true).join('\n') + verSuffix).trim();
+      const pg2 = addGroupPage(`${sem} 異想教室課程分組表`, mainGroups, p2Foot);
+      if (pg2) pagesData.push(pg2);
+
+      // 第 3 頁：支持服務（含生活訓練、社交訓練）與巡迴輔導 ＋ 支持性服務名單彙整
+      const supportGroups = groups.filter(g => isSupportOrItinerantGroup(g));
+      const pg3 = addGroupPage(`${sem} 支持服務與巡迴輔導表`, supportGroups, '');
+      if (pg3) pagesData.push(pg3);
+
+      const sRows = [['支持性服務項目', '學生名單']];
+      SUPPORT_FIELDS.forEach(f => {
+        const list = students.filter(s => s.flags && s.flags[f]).map(s => s.label);
+        sRows.push([f, list.length ? this.formatStuListPlain(list) : '（無）']);
+      });
+      const teamList = students.filter(s => s.teamText).map(s => `${s.label}(${s.teamText})`);
+      sRows.push(['專業團隊', teamList.length ? this.formatStuListPlain(teamList) : '（無）']);
+      const p3Foot = (this.getGroupingFooterLines(false).join('\n') + verSuffix).trim();
+      pagesData.push({ heading: `${sem} 支持性服務名單彙整`, rows: sRows, footerNote: p3Foot });
 
       const btn = document.getElementById('btnDocx');
-      btn.disabled = true; btn.textContent = '產生中...';
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ 產生 Word 檔中...'; }
+      showToast('info', '正在產生 Word 檔', '請稍候數秒...');
       google.script.run
         .withSuccessHandler(res => {
-          btn.disabled = false; btn.textContent = '📄 下載真 .docx';
+          if (btn) { btn.disabled = false; btn.textContent = '📄 下載 Word 檔'; }
           const link = document.createElement('a');
           link.href = 'data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,' + res.base64;
           link.download = res.filename;
           document.body.appendChild(link); link.click(); document.body.removeChild(link);
-          this.closeExportModal();
           showToast('success', '已下載 Word 檔', '暫存 Google 文件已自動丟垃圾桶。');
         })
         .withFailureHandler(err => {
-          btn.disabled = false; btn.textContent = '📄 下載真 .docx';
-          showToast('danger', '產生失敗', err.message || String(err));
+          if (btn) { btn.disabled = false; btn.textContent = '📄 下載 Word 檔'; }
+          showToast('danger', '產生失敗', (err && err.message) || String(err));
         })
-        .exportRealDocx(`${term}_異想教室分組與需求表`, pagesData);
+        .exportRealDocx(`${term}_異想教室分組與需求總表`, pagesData);
     }
   };
 
@@ -988,10 +1110,103 @@
         .pool-return-ready { background-color: #fef3c7 !important; border-color: #f59e0b !important; cursor: pointer; }
         .scrollbar-thin::-webkit-scrollbar { width: 5px; height: 5px; }
         .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+
+        #grpPrintRoot { display: none; }
+        .grp-print-page {
+          width: 210mm;
+          box-sizing: border-box;
+          padding: 6.5mm 7mm;
+          background: #fff;
+          color: #000;
+          font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+          display: flex;
+          flex-direction: column;
+          justify-content: flex-start;
+          page-break-after: always;
+          break-after: page;
+        }
+        .grp-print-page:last-child { page-break-after: auto; break-after: auto; }
+        .grp-print-needs { height: 296mm; overflow: hidden; }
+        .grp-print-title { text-align: center; font-size: 14pt; font-weight: 700; line-height: 1.2; margin: 0 0 2px 0; color: #000; }
+        .grp-print-sub { font-size: 11pt; font-weight: 700; line-height: 1.2; margin: 8px 0 3px 0; color: #000; }
+        .grp-print-ver { text-align: right; font-size: 8.5pt; line-height: 1.2; color: #333; margin-bottom: 2.5px; }
+        .grp-print-table { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1.5px solid #000; }
+        .grp-print-table th, .grp-print-table td { border: 1px solid #000; box-sizing: border-box; color: #000; }
+        .grp-print-table th { background: #e2e8f0 !important; font-weight: 700; text-align: center; padding: 2px 3px; line-height: 1.15; }
+        .grp-needs-table td { padding: 0 2px; line-height: 1.08; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+        .grp-needs-left { text-align: left; }
+        .grp-needs-chk { text-align: center; font-weight: 700; }
+        .grp-matrix-table { font-size: 9.2pt; line-height: 1.25; }
+        .grp-matrix-compact { font-size: 8.5pt; line-height: 1.18; }
+        .grp-matrix-cell { vertical-align: top; padding: 3px 4px; }
+        .grp-matrix-compact .grp-matrix-cell { padding: 2px 3.5px; }
+        .grp-cell-head { margin-bottom: 1.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .grp-stu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 4px; row-gap: 0.5px; }
+        .grp-stu-item { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .grp-support-table { font-size: 8.8pt; line-height: 1.22; }
+        .grp-support-table th { background: #f1f5f9 !important; text-align: center; padding: 3px 4px; }
+        .grp-support-table td { padding: 3px 5px; vertical-align: middle; }
+        .grp-print-footer { margin-top: 4px; font-size: 8.8pt; line-height: 1.3; color: #111; text-align: left; }
+        .grp-print-footer-line { text-align: left; padding-left: 0; margin-bottom: 1px; }
+
+        @media print {
+          @page { size: A4 portrait; margin: 0; }
+          html, body {
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #fff !important;
+            height: auto !important;
+            overflow: visible !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          body.grp-printing > *:not(#grpPrintRoot) { display: none !important; }
+          body.grp-printing > #grpPrintRoot { display: block !important; }
+        }
       `;
       document.head.appendChild(style);
     }
-    if (document.getElementById('panelBoard')) return;
+
+    if (!window._grpPrintOutsideBound) {
+      window._grpPrintOutsideBound = true;
+      document.addEventListener('click', (e) => {
+        const wrap = document.getElementById('grpPrintMenuWrap');
+        if (wrap && !wrap.contains(e.target)) App.closePrintMenu();
+      });
+    }
+
+    const buildPrintMenuHtml = () => `
+      <div id="grpPrintMenuWrap" class="relative inline-block">
+        <button id="btnGrpPrintMenu" type="button" onclick="App.togglePrintMenu(event)" class="px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold whitespace-nowrap">🖨️ 列印 ▾</button>
+        <div id="grpPrintDropdown" class="hidden absolute right-0 mt-1.5 w-48 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-50 text-sm text-slate-800">
+          <button type="button" onclick="App.runPrintAction('current')" class="w-full text-left px-3.5 py-2 hover:bg-indigo-50 hover:text-indigo-700 font-medium flex items-center gap-2">🖨️ 列印本頁</button>
+          <div class="my-1 border-t border-slate-100"></div>
+          <button type="button" onclick="App.runPrintAction('needs')" class="w-full text-left px-3.5 py-2 hover:bg-indigo-50 hover:text-indigo-700 font-medium flex items-center gap-2">📋 列印需求總表</button>
+          <button type="button" onclick="App.runPrintAction('grouping')" class="w-full text-left px-3.5 py-2 hover:bg-indigo-50 hover:text-indigo-700 font-medium flex items-center gap-2">👥 列印分組表</button>
+          <button type="button" onclick="App.runPrintAction('support')" class="w-full text-left px-3.5 py-2 hover:bg-indigo-50 hover:text-indigo-700 font-medium flex items-center gap-2">🧩 列印支持服務表</button>
+          <div class="my-1 border-t border-slate-100"></div>
+          <button id="btnDocx" type="button" onclick="App.runPrintAction('docx')" class="w-full text-left px-3.5 py-2 hover:bg-blue-50 hover:text-blue-700 font-semibold text-blue-700 flex items-center gap-2">📄 下載 Word 檔</button>
+        </div>
+      </div>
+    `;
+
+    if (document.getElementById('panelBoard')) {
+      const oldModal = document.getElementById('exportModal');
+      if (oldModal) oldModal.remove();
+      if (!document.getElementById('grpPrintMenuWrap')) {
+        const oldBtn = document.querySelector('button[onclick*="openExportModal"]');
+        if (oldBtn) {
+          const tmp = document.createElement('div');
+          tmp.innerHTML = buildPrintMenuHtml().trim();
+          oldBtn.replaceWith(tmp.firstElementChild);
+        }
+      }
+      return;
+    }
 
     document.body.className = 'bg-slate-100 text-slate-800 h-screen flex flex-col overflow-hidden text-sm';
     const host = document.getElementById('app') || document.getElementById('groupingApp') || document.body;
@@ -1015,7 +1230,7 @@
             <button onclick="App.undoLast()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700" title="復原上一步">↩</button>
             <button onclick="App.loadData(true)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700">🔄</button>
             <button id="btnSave" onclick="App.saveCurrentTab()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm">💾 儲存</button>
-            <button onclick="App.openExportModal()" class="px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold">🖨️ 輸出</button>
+            ${buildPrintMenuHtml()}
           </div>
         </div>
       </header>
@@ -1155,33 +1370,6 @@
           </main>
         </div>
       </section>
-
-      <div id="exportModal" class="fixed inset-0 bg-slate-900/40 z-40 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-md p-4 space-y-3 text-sm">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-            <h3 class="font-bold text-base text-slate-900">🖨️ 輸出（A4 直式）</h3>
-            <button onclick="App.closeExportModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
-          </div>
-          <div class="space-y-2">
-            <div class="font-semibold text-slate-700">勾選要輸出的頁面：</div>
-            <label class="flex items-center gap-2"><input id="expP1" type="checkbox" checked class="rounded text-indigo-600" /> 第 1 頁：A2 學生需求總表</label>
-            <label class="flex items-center gap-2"><input id="expP2" type="checkbox" checked class="rounded text-indigo-600" /> 第 2 頁：六月分組表（國英數／生活／社交）</label>
-            <label class="flex items-center gap-2"><input id="expP3" type="checkbox" checked class="rounded text-indigo-600" /> 第 3 頁：支持性服務（訓練）／巡迴／服務名單</label>
-          </div>
-          <div class="space-y-1.5 pt-2 border-t border-slate-100">
-            <div class="font-semibold text-slate-700">學生名單排版：</div>
-            <div class="flex gap-4">
-              <label class="flex items-center gap-1.5"><input type="radio" name="stuPerRow" value="1" /> 一列 1 人</label>
-              <label class="flex items-center gap-1.5"><input type="radio" name="stuPerRow" value="2" checked /> 一列 2 人</label>
-            </div>
-          </div>
-          <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-            <button onclick="App.closeExportModal()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-600">取消</button>
-            <button onclick="App.doPrint()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white font-bold">🖨️ 列印</button>
-            <button id="btnDocx" onclick="App.doRealDocx()" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-bold">📄 下載 .docx</button>
-          </div>
-        </div>
-      </div>
 
       <div id="toast" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-50 hidden">
         <div id="toastBox" class="rounded-xl shadow-lg border px-4 py-3 text-sm flex items-start gap-2.5">
