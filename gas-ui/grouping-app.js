@@ -15,7 +15,7 @@
   });
 
   const MAIN_SUBJECTS = ['國文', '英文', '數學', '生活', '社交'];
-  const BOOL_FIELDS = ['國文', '英文', '數學', '生活', '社交', '巡迴', '訓練', '交通費', '教助員', '不入班'];
+  const BOOL_FIELDS = ['國文', '英文', '數學', '生活', '社交', '巡迴', '訓練', '交通費', '教助員', '專團', '不入班'];
   const SUPPORT_FIELDS = ['交通費', '教助員', '不入班'];
 
   let currentTab = 'board';
@@ -134,6 +134,10 @@
     if (name.includes('訓練') || name.includes('巡迴')) return true;
     if (teacher.includes('支持')) return true;
     return !MAIN_SUBJECTS.includes(sub);
+  }
+
+  function teamLabel(s) {
+    return s.remark ? `${s.label}(${s.remark})` : s.label;
   }
 
   function getStudentCat(label) {
@@ -299,7 +303,7 @@
         counselor: String(r['輔導教師'] || '').trim(),
         tutor: String(r['導師'] || '').trim(),
         flags: {},
-        teamText: '',
+        remark: '',
         specialNote: '',
         orig: hitA4 ? hitA4.orig : {}
       };
@@ -316,7 +320,7 @@
       let stu = stuMap[cls + name] || stuList.find(s => s.name === name && (!cls || classAliases(s.class).includes(cls)));
       if (!stu) {
         const hitA4 = classAliases(cls).map(k => a4Classes[k]).find(Boolean);
-        stu = { id: cls + name, class: cls, grade: inferGrade(cls), seatNo: '', name, label: cls + name, cat: '', counselor: '', tutor: '', flags: {}, teamText: '', specialNote: '', orig: hitA4 ? hitA4.orig : {} };
+        stu = { id: cls + name, class: cls, grade: inferGrade(cls), seatNo: '', name, label: cls + name, cat: '', counselor: '', tutor: '', flags: {}, remark: '', specialNote: '', orig: hitA4 ? hitA4.orig : {} };
         stuList.push(stu);
         stuMap[cls + name] = stu;
       }
@@ -326,7 +330,7 @@
           stu.flags[f] = (v === 'TRUE' || v === '✓' || v === 'V' || v === '1' || v === '是');
         }
       });
-      if (r['專團'] !== undefined) stu.teamText = String(r['專團'] || '').trim();
+      if (r['備註'] !== undefined) stu.remark = String(r['備註'] || '').trim();
     });
 
     // 3. 合併 A5簡介（特殊狀況）
@@ -429,7 +433,7 @@
         const onOk = () => {
           btn.disabled = false; btn.textContent = '💾 儲存';
           isDirty = false; setStatus('A2 已儲存', 'ok');
-          showToast('success', 'A2 需求已儲存', '僅更新勾選格與專團欄，不動到右側統計公式。');
+          showToast('success', 'A2 需求已儲存', '僅更新勾選格與備註欄，不動到右側統計公式。');
         };
         const onErr = (err) => {
           btn.disabled = false; btn.textContent = '💾 儲存';
@@ -439,7 +443,7 @@
         const runner = google.script.run.withSuccessHandler(onOk).withFailureHandler(onErr);
         if (typeof runner.batchUpdateSheetByHeader === 'function') {
           const items = students.map(s => {
-            const updates = { '專團': s.teamText || '' };
+            const updates = { '備註': s.remark || '' };
             BOOL_FIELDS.forEach(f => { updates[f] = Boolean(s.flags && s.flags[f]); });
             return { key: [s.class || '', s.name || ''], updates };
           });
@@ -516,19 +520,19 @@
           <td class="py-2 px-3 font-bold whitespace-nowrap text-sm">${s.label}</td>
           <td class="py-2 px-2 text-center text-slate-500 whitespace-nowrap text-sm">${s.cat || ''}</td>
           ${checks}
-          <td class="py-2 px-2 min-w-[120px]"><input value="${s.teamText || ''}" onchange="App.updateTeamText('${s.id}',this.value)" placeholder="文字" class="w-full border border-slate-200 rounded px-2 py-1 text-xs" /></td>
+          <td class="py-2 px-2 min-w-[120px]"><input value="${escapeHtml(s.remark || '')}" onchange="App.updateRemark('${s.id}',this.value)" placeholder="備註" class="w-full border border-slate-200 rounded px-2 py-1 text-xs" /></td>
         </tr>`;
       }).join('');
-      document.getElementById('needsTableWrap').innerHTML = `<table class="w-full text-sm text-left border-collapse min-w-[860px]"><thead><tr class="bg-slate-50 border-b border-slate-200 text-slate-700"><th class="py-2.5 px-3">班級姓名</th><th class="py-2.5 px-2 text-center">障礙類別</th>${cols}<th class="py-2.5 px-2">專團(文字)</th></tr></thead><tbody class="divide-y divide-slate-100">${rows}</tbody></table>`;
+      document.getElementById('needsTableWrap').innerHTML = `<table class="w-full text-sm text-left border-collapse min-w-[860px]"><thead><tr class="bg-slate-50 border-b border-slate-200 text-slate-700"><th class="py-2.5 px-3">班級姓名</th><th class="py-2.5 px-2 text-center">障礙類別</th>${cols}<th class="py-2.5 px-2">備註</th></tr></thead><tbody class="divide-y divide-slate-100">${rows}</tbody></table>`;
     },
 
     toggleNeed(id, field, val) {
       const s = students.find(x => x.id === id);
       if (s) { s.flags = s.flags || {}; s.flags[field] = val; markDirty(); }
     },
-    updateTeamText(id, val) {
+    updateRemark(id, val) {
       const s = students.find(x => x.id === id);
-      if (s) { s.teamText = val; markDirty(); }
+      if (s) { s.remark = val; markDirty(); }
     },
 
     togglePasteBox() { document.getElementById('pasteBox').classList.toggle('hidden'); },
@@ -920,14 +924,14 @@
       const headerMm = verLine ? 12.5 : 9;
       const availBodyMm = Math.max(180, 296 - 13 - headerMm - 6.5 - 2);
       const rowHMm = Math.min(6.4, availBodyMm / count).toFixed(2);
-      const fontPt = count <= 36 ? 9 : (count <= 44 ? 8.2 : (count <= 54 ? 7.5 : 6.9));
-      const thFontPt = count <= 44 ? 8.3 : 7.6;
+      const fontPt = count <= 44 ? 10.5 : (count <= 54 ? 9 : 7.8);
+      const thFontPt = count <= 44 ? 10 : 8.5;
 
       const th = `<tr style="height:6.5mm;font-size:${thFontPt}pt;">` +
-        `<th style="width:12.5%;">班級姓名</th>` +
-        `<th style="width:12.5%;">障礙類別</th>` +
-        BOOL_FIELDS.map(f => `<th style="width:5.6%;">${escapeHtml(f)}</th>`).join('') +
-        `<th style="width:19%;">專團</th>` +
+        `<th style="width:12%;">班級姓名</th>` +
+        `<th style="width:12%;">障礙類別</th>` +
+        BOOL_FIELDS.map(f => `<th style="width:5.3%;">${escapeHtml(f)}</th>`).join('') +
+        `<th style="width:17.7%;">備註</th>` +
         `</tr>`;
 
       const tb = students.map(s =>
@@ -935,7 +939,7 @@
         `<td class="grp-needs-left">${escapeHtml(s.label)}</td>` +
         `<td class="grp-needs-left">${escapeHtml(s.cat || '')}</td>` +
         BOOL_FIELDS.map(f => `<td class="grp-needs-chk">${s.flags && s.flags[f] ? '✓' : ''}</td>`).join('') +
-        `<td class="grp-needs-left">${escapeHtml(s.teamText || '')}</td>` +
+        `<td class="grp-needs-left grp-needs-remark">${escapeHtml(s.remark || '')}</td>` +
         `</tr>`
       ).join('');
 
@@ -977,7 +981,7 @@
     buildSupportSummaryHtml() {
       // 直式：每個服務項目一欄，名字由上往下排
       const cols = SUPPORT_FIELDS.map(f => ({ title: f, list: students.filter(s => s.flags && s.flags[f]).map(s => s.label) }));
-      cols.push({ title: '專業團隊', list: students.filter(s => s.teamText).map(s => `${s.label}(${s.teamText})`) });
+      cols.push({ title: '專業團隊', list: students.filter(s => s.flags && s.flags['專團']).map(teamLabel) });
       const head = cols.map(c => `<th>${escapeHtml(c.title)}（${c.list.length}人）</th>`).join('');
       const body = cols.map(c => `<td>${c.list.length ? c.list.map(n => `<div class="grp-support-name">${escapeHtml(n)}</div>`).join('') : '（無）'}</td>`).join('');
       return `<h3 class="grp-print-sub">支持性服務名單彙整</h3><table class="grp-print-table grp-support-table"><thead><tr>${head}</tr></thead><tbody><tr>${body}</tr></tbody></table>`;
@@ -1049,11 +1053,11 @@
       const pagesData = [];
 
       // 第 1 頁：學生需求與特教服務總表
-      const needsRows = [['班級姓名', '障礙類別', ...BOOL_FIELDS, '專團']];
+      const needsRows = [['班級姓名', '障礙類別', ...BOOL_FIELDS, '備註']];
       students.forEach(s => needsRows.push([
         s.label, s.cat || '',
         ...BOOL_FIELDS.map(f => s.flags && s.flags[f] ? '✓' : ''),
-        s.teamText || ''
+        s.remark || ''
       ]));
       pagesData.push({
         heading: `${sem} 學生需求與特教服務總表`,
@@ -1090,7 +1094,7 @@
         const list = students.filter(s => s.flags && s.flags[f]).map(s => s.label);
         sRows.push([f, list.length ? this.formatStuListPlain(list) : '（無）']);
       });
-      const teamList = students.filter(s => s.teamText).map(s => `${s.label}(${s.teamText})`);
+      const teamList = students.filter(s => s.flags && s.flags['專團']).map(teamLabel);
       sRows.push(['專業團隊', teamList.length ? this.formatStuListPlain(teamList) : '（無）']);
       const p3Foot = (this.getGroupingFooterLines(false).join('\n') + verSuffix).trim();
       pagesData.push({ heading: `${sem} 支持性服務名單彙整`, rows: sRows, footerNote: p3Foot });
@@ -1151,6 +1155,7 @@
         .grp-print-table th { background: #e2e8f0 !important; font-weight: 700; text-align: center; padding: 2px 3px; line-height: 1.15; }
         .grp-needs-table td { padding: 0 2px; line-height: 1.08; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
         .grp-needs-left { text-align: left; }
+        .grp-needs-table td.grp-needs-remark { white-space: normal; overflow-wrap: anywhere; }
         .grp-needs-chk { text-align: center; font-weight: 700; }
         .grp-matrix-table { font-size: 11pt; line-height: 1.3; }
         .grp-matrix-compact { font-size: 10.5pt; line-height: 1.22; }
@@ -1244,7 +1249,7 @@
           <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="font-bold text-slate-900 text-base">A2 學生需求與特教服務</h2>
-              <p class="text-xs text-slate-500">儲存時僅依表頭寫入勾選欄與「專團」文字欄，不動到公式與統計區。</p>
+              <p class="text-xs text-slate-500">儲存時僅依表頭寫入勾選欄與「備註」文字欄，不動到公式與統計區。</p>
             </div>
             <select id="needsGradeFilter" onchange="App.renderNeedsTab()" class="text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
               <option value="ALL">全部年級</option>
