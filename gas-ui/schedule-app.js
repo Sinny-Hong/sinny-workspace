@@ -1046,19 +1046,19 @@
           box-sizing: border-box;
           display: flex;
           flex-direction: column;
-          justify-content: space-between;
+          justify-content: flex-start;
         }
         .sch-preview-paper {
           width: 210mm;
           min-height: 296mm;
-          padding: 12mm 15mm;
+          padding: 10mm 13mm;
           margin: 10px auto;
           box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
           border: 1px solid #cbd5e1;
         }
         .sch-doc-title {
           text-align: center;
-          font-size: 27px;
+          font-size: 26px;
           font-weight: bold;
           line-height: 1.1;
           letter-spacing: 2.5px;
@@ -1067,16 +1067,16 @@
         }
         .sch-doc-subtitle {
           text-align: center;
-          font-size: 18.5px;
+          font-size: 18px;
           line-height: 1.15;
-          margin-bottom: 6px;
+          margin-bottom: 4px;
           font-weight: bold;
           letter-spacing: 1px;
         }
         .sch-doc-receipt-stamp {
           position: absolute;
-          top: 12mm;
-          right: 15mm;
+          top: 10mm;
+          right: 13mm;
           border: 1.5px dashed #475569;
           padding: 5px 8px;
           font-size: 13px;
@@ -1089,8 +1089,8 @@
         }
         .sch-student-info-line {
           width: 100%;
-          margin-bottom: 10px;
-          font-size: 17px;
+          margin-bottom: 5px;
+          font-size: 16.5px;
           font-weight: bold;
           display: flex;
           box-sizing: border-box;
@@ -1114,7 +1114,6 @@
           width: 100%;
           border-collapse: collapse;
           table-layout: fixed;
-          margin-bottom: auto;
         }
         .sch-official-table th, .sch-official-table td {
           border: 2px solid #000;
@@ -1124,9 +1123,9 @@
           padding: 0;
         }
         .sch-official-table th {
-          height: 38px;
+          height: 34px;
           background-color: #f8fafc !important;
-          font-size: 16.5px;
+          font-size: 16px;
           font-weight: bold;
         }
         .sch-time-cell {
@@ -1147,9 +1146,9 @@
           line-height: 1.15;
         }
         .sch-class-cell-wrap {
-          height: 93px;
+          height: 97px;
           display: grid;
-          grid-template-rows: 25px 17px 51px;
+          grid-template-rows: 26px 18px 53px;
           align-items: center;
           justify-items: center;
           padding: 1px;
@@ -1178,7 +1177,7 @@
         }
         .sch-ext-list {
           width: 96%;
-          height: 51px;
+          height: 52px;
           padding-top: 1px;
           display: flex;
           flex-direction: column;
@@ -1228,9 +1227,9 @@
         }
         .sch-ext-loc { font-size: 11px; letter-spacing: -0.25px; }
         .sch-stu-cell-wrap {
-          height: 84px;
+          height: 92px;
           display: grid;
-          grid-template-rows: 24px 18px 32px;
+          grid-template-rows: 25px 19px 36px;
           align-items: center;
           justify-items: center;
           padding: 4px 2px;
@@ -1259,36 +1258,36 @@
           flex-direction: column;
           align-items: flex-start;
           width: 100%;
-          font-size: 13.5px;
-          line-height: 1.18;
-          margin-top: 4px;
+          font-size: 13px;
+          line-height: 1.3;
+          margin-top: 6px;
           text-align: left;
         }
-        .sch-footer-ver { font-size: 14px; font-weight: bold; margin-bottom: 2px; }
-        .sch-footer-line { width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
-        .sch-footer-cont { box-sizing: border-box; padding-left: 5em; }
+        .sch-footer-ver { font-size: 13.5px; font-weight: bold; margin-bottom: 2px; text-align: left; }
+        .sch-footer-line { width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+        .sch-footer-cont { box-sizing: border-box; padding-left: 0; text-align: left; }
 
         /* 點名表與教室日誌：復刻 table-check.html / table-diary.html */
-        .sch-att-title { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: 4px; line-height: 1.25; text-align: center; }
-        .sch-att-subtitle { margin: 3px 0 0; font-size: 19.5px; font-weight: 700; letter-spacing: 2px; line-height: 1.25; text-align: center; }
-        .sch-att-meta { display: flex; justify-content: space-between; align-items: baseline; margin: 10px 6px 4px; font-size: 15px; font-weight: 700; }
+        .sch-att-title { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: 4px; line-height: 1.2; text-align: center; }
+        .sch-att-subtitle { margin: 2px 0 0; font-size: 19px; font-weight: 700; letter-spacing: 2px; line-height: 1.2; text-align: center; }
+        .sch-att-meta { display: flex; justify-content: space-between; align-items: baseline; margin: 5px 4px 3px; font-size: 15px; font-weight: 700; }
         .sch-att-meta-val { display: inline-block; min-width: 80px; padding: 0 8px 1px; border-bottom: 1.5px solid #000; text-align: center; }
         .sch-att-week-val { display: inline-block; min-width: 56px; padding: 0 4px 1px; border-bottom: 1.5px solid #000; text-align: center; }
-        .sch-diary-title-row { display: flex; justify-content: flex-end; align-items: baseline; gap: 14px; margin: 0 4px 5px; font-size: 18px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+        .sch-diary-title-row { display: flex; justify-content: flex-end; align-items: baseline; gap: 14px; margin: 0 4px 4px; font-size: 18px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
         .sch-diary-title { font-size: 20px; letter-spacing: 2px; }
         .sch-att-table { width: 100%; border: 2.5px solid #000; border-collapse: collapse; table-layout: fixed; }
         .sch-att-table th, .sch-att-table td { border: 1px solid #000; }
-        .sch-att-table th { height: 27px; padding: 2px; background: #fff !important; font-size: 14.5px; font-weight: 700; line-height: 1.15; text-align: center; }
+        .sch-att-table th { height: 25px; padding: 1.5px 2px; background: #fff !important; font-size: 14px; font-weight: 700; line-height: 1.15; text-align: center; }
         .sch-att-table thead tr:last-child th { border-bottom-width: 2px; }
         .sch-att-table tbody td { padding: 1px 2px; overflow: hidden; vertical-align: middle; font-size: 11.5px; line-height: 1.05; }
         .sch-att-period-cell { width: 15%; padding: 2px 1px !important; vertical-align: middle !important; font-size: 14.5px !important; font-weight: 700; line-height: 1.15; text-align: center; }
         .sch-att-period-time { margin-top: 2px; color: #374151; font-size: 12px; font-weight: 400; line-height: 1.08; }
-        .sch-check-course-row td { height: 85px; }
+        .sch-check-course-row td { height: 90px; }
         .sch-diary-course-row td { height: 97px; padding-top: 5px; }
         .sch-diary-course-row td:not(.sch-att-period-cell) { vertical-align: top !important; }
         .sch-att-abs-row td { height: 26px; padding: 1px 3px; vertical-align: middle; font-size: 14px; line-height: 1; }
         .sch-att-abs-label { font-size: 14px; font-weight: 700; text-align: center; }
-        .sch-att-sig-row { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 5px; font-size: 15px; font-weight: 700; line-height: 1.2; margin-top: 4px; }
+        .sch-att-sig-row { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 5px; font-size: 15px; font-weight: 700; line-height: 1.2; margin-top: 6px; }
 
         @media print {
           @page { size: A4 portrait; margin: 0; }
@@ -1315,17 +1314,18 @@
             box-sizing: border-box;
             display: flex;
             flex-direction: column;
+            justify-content: flex-start;
             background: #fff;
             color: #000;
             page-break-after: always;
             break-after: page;
           }
-          .sch-print-master { padding: 4mm; }
-          .sch-print-spacious { padding: 10mm 12mm; }
-          .sch-print-doc { padding: 11mm 14mm; justify-content: space-between; }
-          .sch-print-doc .sch-doc-receipt-stamp { top: 11mm; right: 14mm; }
-          .sch-print-sheet { padding: 12mm 15mm; justify-content: space-between; }
-          .sch-print-diary { padding: 12mm 15mm; justify-content: flex-start; }
+          .sch-print-master { padding: 7mm 6.5mm; justify-content: flex-start; }
+          .sch-print-spacious { padding: 9mm 11mm; justify-content: flex-start; }
+          .sch-print-doc { padding: 10mm 13mm; justify-content: flex-start; }
+          .sch-print-doc .sch-doc-receipt-stamp { top: 10mm; right: 13mm; }
+          .sch-print-sheet { padding: 10mm 13mm; justify-content: flex-start; }
+          .sch-print-diary { padding: 10mm 13mm; justify-content: flex-start; }
           .sch-print-page:last-child { page-break-after: auto; break-after: auto; }
         }
       `;
@@ -1339,8 +1339,8 @@
       scheduleTable.style.tableLayout = 'fixed';
       const ths = scheduleTable.querySelectorAll('thead th');
       if (ths.length === 6) {
-        ths[0].style.width = '8%';
-        for (let i = 1; i <= 5; i++) ths[i].style.width = '18.4%';
+        ths[0].style.width = '6%';
+        for (let i = 1; i <= 5; i++) ths[i].style.width = '18.8%';
       }
       if (!document.getElementById('schA4NoticeBar')) {
         const notice = document.createElement('div');
@@ -1709,8 +1709,8 @@
       <div class="sch-doc-footer">
         <div class="sch-footer-ver">版本代號：${escapeHtml(ver)}</div>
         ${lines.map(line => {
-          const parts = String(line).replace(/\r\n?/g, '\n').split('\n');
-          return `<div class="sch-footer-line">${parts.map((part, idx) => `<div${idx ? ' class="sch-footer-cont"' : ''}>${escapeHtml(part)}</div>`).join('')}</div>`;
+          const parts = String(line).replace(/\r\n?/g, '\n').split('\n').map(s => s.trim()).filter(Boolean);
+          return `<div class="sch-footer-line">${parts.map(part => `<div style="text-align:left;padding-left:0;">${escapeHtml(part)}</div>`).join('')}</div>`;
         }).join('')}
       </div>
     `;
@@ -1720,11 +1720,11 @@
     const notes = getA0NotesFor(reportKeywords);
     if (!notes.length) return { html: '', heightMm: 0 };
     const lineCount = notes.reduce((sum, txt) => sum + String(txt).replace(/\r\n?/g, '\n').split('\n').length, 0);
-    const heightMm = Math.min(26, lineCount * (fontSizePx <= 9.5 ? 3.8 : 4.6) + 2.5);
-    const html = `<div style="margin-top:1.5mm;font-size:${fontSizePx}px;line-height:1.3;color:#111;">` +
+    const heightMm = Math.min(24, lineCount * (fontSizePx <= 9.5 ? 3.8 : 4.5) + 2.5);
+    const html = `<div style="margin-top:1.5mm;font-size:${fontSizePx}px;line-height:1.3;color:#111;text-align:left;padding-left:0;">` +
       notes.map(txt => {
-        const parts = String(txt).replace(/\r\n?/g, '\n').split('\n');
-        return `<div style="margin-bottom:0.5mm;">${parts.map(p => escapeHtml(p)).join('<br>')}</div>`;
+        const parts = String(txt).replace(/\r\n?/g, '\n').split('\n').map(s => s.trim()).filter(Boolean);
+        return parts.map(p => `<div style="margin-bottom:0.5mm;text-align:left;padding-left:0;">${escapeHtml(p)}</div>`).join('');
       }).join('') +
       `</div>`;
     return { html, heightMm };
@@ -1761,11 +1761,12 @@
       `</div>`;
   }
 
-  // 1. 總課表列印（A4 直式 1 頁、第 1～7 節）
+  // 1. 總課表列印（A4 直式 1 頁、安全邊界 7mm×6.5mm、縮小節次寬度 6% 與星期高度 5.5mm）
   function buildMasterPrintPageHtml(title, activeHighlight) {
-    const masterFooter = buildCompactA0FooterHtml(['總課表'], 9);
-    const AVAILABLE_BODY_MM = Math.max(240, 269.5 - masterFooter.heightMm);
-    const TABLE_HEIGHT_MM = (AVAILABLE_BODY_MM + 7.5).toFixed(2);
+    const masterFooter = buildCompactA0FooterHtml(['總課表'], 8.8);
+    // 296mm - 14mm(上下安全邊界) = 282mm；標題 7mm + 星期列 5.5mm + 底部緩衝 2mm = 14.5mm
+    const AVAILABLE_BODY_MM = Math.max(225, 282 - 7 - 5.5 - 2 - masterFooter.heightMm);
+    const TABLE_HEIGHT_MM = (AVAILABLE_BODY_MM + 5.5).toFixed(2);
     const rowWeights = PERIODS.map(p => {
       let maxLines = 2.2;
       for (let d = 1; d <= 5; d++) {
@@ -1787,9 +1788,9 @@
     let tbodyHtml = '';
     PERIODS.forEach((p, idx) => {
       const hMm = rowHeightsMm[idx].toFixed(2);
-      let rowCells = `<td style="border:1px solid #000;text-align:center;vertical-align:middle;width:8%;padding:1px;font-weight:bold;color:#000;">
-        <div style="font-size:11.5px;line-height:1.2;white-space:nowrap;margin-bottom:1.5px;">${p.label}</div>
-        ${buildThreeLineTimeHtml(p.time, '9.5px', '1.08')}
+      let rowCells = `<td style="border:1px solid #000;text-align:center;vertical-align:middle;width:6%;padding:0.5px;font-weight:bold;color:#000;">
+        <div style="font-size:10.5px;line-height:1.15;white-space:nowrap;margin-bottom:1px;">${p.label}</div>
+        ${buildThreeLineTimeHtml(p.time, '8.5px', '1.04')}
       </td>`;
 
       for (let d = 1; d <= 5; d++) {
@@ -1799,7 +1800,7 @@
           const pal = teacherPalette(g.teacher);
           const rm = resolveGroupLocationChar(g);
           const isHl = isGroupHighlighted(g, activeHighlight);
-          const stuHtml = buildPrintStudentsGridHtml(g.students, 10, 11.5, code);
+          const stuHtml = buildPrintStudentsGridHtml(g.students, 9.8, 11.2, code);
           const hlClass = isHl ? 'sch-hl-print' : '';
           const hlStyle = isHl
             ? 'background-color:#fff7ae !important;-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;padding:1px 2.5px;margin-left:-2px;margin-right:-2px;border-radius:2px;'
@@ -1807,44 +1808,44 @@
           const sepStyle = gIdx > 0 ? 'margin-top:2px;padding-top:1.5px;border-top:0.5px dotted #94a3b8;' : '';
 
           return `<div class="${hlClass}" style="${sepStyle}${hlStyle}">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:2px;font-size:10.5px;line-height:12px;font-weight:bold;color:#000;white-space:nowrap;">
-              <span style="display:flex;align-items:center;gap:2.5px;min-width:0;overflow:hidden;">
-                <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${pal.printDot};flex-shrink:0;"></span>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:2px;font-size:10.3px;line-height:11.8px;font-weight:bold;color:#000;white-space:nowrap;">
+              <span style="display:flex;align-items:center;gap:2px;min-width:0;overflow:hidden;">
+                <span style="display:inline-block;width:5.5px;height:5.5px;border-radius:50%;background:${pal.printDot};flex-shrink:0;"></span>
                 <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(g.name)}(${escapeHtml(fullTeacher(g.teacher))})</span>
               </span>
-              ${rm ? `<span style="font-size:10px;line-height:11px;font-weight:bold;flex-shrink:0;margin-left:2px;">${escapeHtml(rm)}</span>` : ''}
+              ${rm ? `<span style="font-size:9.8px;line-height:11px;font-weight:bold;flex-shrink:0;margin-left:2px;">${escapeHtml(rm)}</span>` : ''}
             </div>
             ${stuHtml}
           </div>`;
         }).join('');
 
-        rowCells += `<td style="border:1px solid #000;vertical-align:top;width:18.4%;padding:1.5px 4.5px;overflow:hidden;">${itemsHtml}</td>`;
+        rowCells += `<td style="border:1px solid #000;vertical-align:top;width:18.8%;padding:1.5px 4px;overflow:hidden;">${itemsHtml}</td>`;
       }
       tbodyHtml += `<tr style="height:${hMm}mm;">${rowCells}</tr>`;
     });
 
     const verText = getEffectiveVersion();
     const hlBadge = activeHighlight
-      ? `<span class="sch-hl-print" style="background-color:#fff7ae !important;border:1px solid #ca8a04;border-radius:3px;padding:0.5px 6px;margin-left:8px;font-size:12px;font-weight:bold;color:#000;">醒目：${escapeHtml(activeHighlight)}</span>`
+      ? `<span class="sch-hl-print" style="background-color:#fff7ae !important;border:1px solid #ca8a04;border-radius:3px;padding:0.5px 6px;margin-left:8px;font-size:11.5px;font-weight:bold;color:#000;">醒目：${escapeHtml(activeHighlight)}</span>`
       : '';
 
     return `
       <div class="sch-print-page sch-print-master" style="font-family:'Microsoft JhengHei','Noto Sans TC',sans-serif;">
-        <div style="height:10mm;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding-bottom:1.5mm;box-sizing:border-box;white-space:nowrap;">
-          <div style="font-size:15px;font-weight:bold;line-height:1.2;color:#000;white-space:nowrap;display:flex;align-items:center;">
+        <div style="height:7mm;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding-bottom:1mm;box-sizing:border-box;white-space:nowrap;">
+          <div style="font-size:14.5px;font-weight:bold;line-height:1.15;color:#000;white-space:nowrap;display:flex;align-items:center;">
             <span>${escapeHtml(title)}</span>${hlBadge}
           </div>
-          <div style="font-size:9.5px;line-height:1.2;color:#333;white-space:nowrap;">版本：${escapeHtml(verText)}</div>
+          <div style="font-size:9.5px;line-height:1.15;color:#333;white-space:nowrap;">版本：${escapeHtml(verText)}</div>
         </div>
         <table style="width:100%;height:${TABLE_HEIGHT_MM}mm;border-collapse:collapse;table-layout:fixed;border:1.5px solid #000;">
           <thead>
-            <tr style="height:7.5mm;font-size:12px;font-weight:bold;color:#000;">
-              <th style="border:1px solid #000;width:8%;padding:1px;">節次</th>
-              <th style="border:1px solid #000;width:18.4%;padding:1px;">週一</th>
-              <th style="border:1px solid #000;width:18.4%;padding:1px;">週二</th>
-              <th style="border:1px solid #000;width:18.4%;padding:1px;">週三</th>
-              <th style="border:1px solid #000;width:18.4%;padding:1px;">週四</th>
-              <th style="border:1px solid #000;width:18.4%;padding:1px;">週五</th>
+            <tr style="height:5.5mm;font-size:11px;font-weight:bold;color:#000;">
+              <th style="border:1px solid #000;width:6%;padding:0.5px;">節次</th>
+              <th style="border:1px solid #000;width:18.8%;padding:0.5px;">週一</th>
+              <th style="border:1px solid #000;width:18.8%;padding:0.5px;">週二</th>
+              <th style="border:1px solid #000;width:18.8%;padding:0.5px;">週三</th>
+              <th style="border:1px solid #000;width:18.8%;padding:0.5px;">週四</th>
+              <th style="border:1px solid #000;width:18.8%;padding:0.5px;">週五</th>
             </tr>
           </thead>
           <tbody>${tbodyHtml}</tbody>
@@ -1869,7 +1870,7 @@
     }
 
     const teacherFooter = buildCompactA0FooterHtml(['教師'], 11);
-    const rowHeightMm = (Math.max(215, 245.5 - teacherFooter.heightMm) / PERIODS.length).toFixed(2);
+    const rowHeightMm = (Math.max(220, 250 - teacherFooter.heightMm) / PERIODS.length).toFixed(2);
     let tbodyHtml = '';
     PERIODS.forEach(p => {
       let rowCells = `<td style="border:1px solid #000;text-align:center;vertical-align:middle;width:10%;padding:2px;color:#000;">
@@ -1905,18 +1906,18 @@
     const mainTitle = `${getSchoolName()} ${getSemesterText()} 異想教室教師課表`;
     return `
       <div class="sch-print-page sch-print-spacious" style="font-family:'Microsoft JhengHei','Noto Sans TC',sans-serif;">
-        <div style="height:19.5mm;display:flex;flex-direction:column;justify-content:space-between;padding-bottom:2.5mm;box-sizing:border-box;">
-          <div style="font-size:19.5px;font-weight:bold;line-height:1.25;text-align:center;white-space:nowrap;color:#000;letter-spacing:0.5px;">
+        <div style="display:flex;flex-direction:column;gap:1.5mm;margin-bottom:2mm;box-sizing:border-box;">
+          <div style="font-size:19.5px;font-weight:bold;line-height:1.2;text-align:center;white-space:nowrap;color:#000;letter-spacing:0.5px;">
             ${escapeHtml(mainTitle)}
           </div>
-          <div style="display:flex;align-items:baseline;justify-content:space-between;font-size:15.5px;line-height:1.35;color:#000;white-space:nowrap;">
+          <div style="display:flex;align-items:baseline;justify-content:space-between;font-size:15.5px;line-height:1.25;color:#000;white-space:nowrap;">
             <span>${headerTeacherHtml}</span>
             <span style="font-size:11.5px;color:#333;">版本：${escapeHtml(verText)}</span>
           </div>
         </div>
         <table style="width:100%;border-collapse:collapse;table-layout:fixed;border:1.5px solid #000;">
           <thead>
-            <tr style="height:9.5mm;font-size:14px;font-weight:bold;color:#000;">
+            <tr style="height:8.5mm;font-size:14px;font-weight:bold;color:#000;">
               <th style="border:1px solid #000;width:10%;padding:2px;">節次</th>
               <th style="border:1px solid #000;width:18%;padding:2px;">週一</th>
               <th style="border:1px solid #000;width:18%;padding:2px;">週二</th>
@@ -1938,7 +1939,7 @@
     const roomGroups = groups.filter(g => g.room === roomName);
     const totalPlacedPeriods = roomGroups.reduce((sum, g) => sum + (g._codes ? g._codes.length : 0), 0);
     const roomFooter = buildCompactA0FooterHtml(['教室'], 11);
-    const rowHeightMm = (Math.max(215, 245.5 - roomFooter.heightMm) / PERIODS.length).toFixed(2);
+    const rowHeightMm = (Math.max(220, 250 - roomFooter.heightMm) / PERIODS.length).toFixed(2);
 
     let tbodyHtml = '';
     PERIODS.forEach(p => {
@@ -1966,18 +1967,18 @@
     const mainTitle = `${getSchoolName()} ${getSemesterText()} 異想教室教室課表`;
     return `
       <div class="sch-print-page sch-print-spacious" style="font-family:'Microsoft JhengHei','Noto Sans TC',sans-serif;">
-        <div style="height:19.5mm;display:flex;flex-direction:column;justify-content:space-between;padding-bottom:2.5mm;box-sizing:border-box;">
-          <div style="font-size:19.5px;font-weight:bold;line-height:1.25;text-align:center;white-space:nowrap;color:#000;letter-spacing:0.5px;">
+        <div style="display:flex;flex-direction:column;gap:1.5mm;margin-bottom:2mm;box-sizing:border-box;">
+          <div style="font-size:19.5px;font-weight:bold;line-height:1.2;text-align:center;white-space:nowrap;color:#000;letter-spacing:0.5px;">
             ${escapeHtml(mainTitle)}
           </div>
-          <div style="display:flex;align-items:baseline;justify-content:space-between;font-size:15.5px;line-height:1.35;color:#000;white-space:nowrap;">
+          <div style="display:flex;align-items:baseline;justify-content:space-between;font-size:15.5px;line-height:1.25;color:#000;white-space:nowrap;">
             <span>教室名稱：<b style="font-size:18px;">${escapeHtml(rName)}</b>　<span style="font-size:15.5px;font-weight:bold;">（共 ${totalPlacedPeriods} 節）</span></span>
             <span style="font-size:11.5px;color:#333;">版本：${escapeHtml(verText)}</span>
           </div>
         </div>
         <table style="width:100%;border-collapse:collapse;table-layout:fixed;border:1.5px solid #000;">
           <thead>
-            <tr style="height:9.5mm;font-size:14px;font-weight:bold;color:#000;">
+            <tr style="height:8.5mm;font-size:14px;font-weight:bold;color:#000;">
               <th style="border:1px solid #000;width:10%;padding:2px;">節次</th>
               <th style="border:1px solid #000;width:18%;padding:2px;">週一</th>
               <th style="border:1px solid #000;width:18%;padding:2px;">週二</th>
@@ -2305,7 +2306,7 @@
       <div class="sch-print-page sch-print-doc sch-official-doc">
         <div>
           <div class="sch-doc-title" style="padding:0;">${escapeHtml(getSchoolName())}</div>
-          <div class="sch-doc-subtitle" style="margin-bottom:10px;">${escapeHtml(getSemesterText())} 異想教室個別學生課表</div>
+          <div class="sch-doc-subtitle">${escapeHtml(getSemesterText())} 異想教室個別學生課表</div>
           <div class="sch-student-info-line" style="justify-content:space-between;padding-right:10px;">
             <div>班級/學生：${escapeHtml(displayClass)} ${escapeHtml(displayName)}</div>
             <div>導師：${escapeHtml(tutor)}</div>
@@ -3606,12 +3607,12 @@
           <table class="w-full border-collapse bg-white border border-slate-300 shadow-sm min-w-[680px]">
             <thead>
               <tr class="bg-slate-100 text-slate-800 text-xs sm:text-sm">
-                <th class="border border-slate-300 py-2 px-1 text-center w-[8%]">節次</th>
-                <th class="border border-slate-300 py-2 px-1 text-center w-[18.4%]">週一</th>
-                <th class="border border-slate-300 py-2 px-1 text-center w-[18.4%]">週二</th>
-                <th class="border border-slate-300 py-2 px-1 text-center w-[18.4%]">週三</th>
-                <th class="border border-slate-300 py-2 px-1 text-center w-[18.4%]">週四</th>
-                <th class="border border-slate-300 py-2 px-1 text-center w-[18.4%]">週五</th>
+                <th class="border border-slate-300 py-2 px-1 text-center w-[6%]">節次</th>
+                <th class="border border-slate-300 py-2 px-1 text-center w-[18.8%]">週一</th>
+                <th class="border border-slate-300 py-2 px-1 text-center w-[18.8%]">週二</th>
+                <th class="border border-slate-300 py-2 px-1 text-center w-[18.8%]">週三</th>
+                <th class="border border-slate-300 py-2 px-1 text-center w-[18.8%]">週四</th>
+                <th class="border border-slate-300 py-2 px-1 text-center w-[18.8%]">週五</th>
               </tr>
             </thead>
             <tbody id="scheduleBody"></tbody>
