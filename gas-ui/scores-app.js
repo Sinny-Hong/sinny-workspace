@@ -173,6 +173,23 @@
     return null;
   }
 
+  // 以下邏輯比照教學網站（A7抽課）：特教○師＝學生所在的國文／數學／英語組授課教師
+  const CORE_GROUP_NAME = { chinese: /^國(文|語)/, english: /^英(文|語)/, math: /^數學/ };
+
+  function subjectGroupTeachers(groups, stu, subKey) {
+    const teachers = (groups || [])
+      .filter(g => CORE_GROUP_NAME[subKey].test(String(g.name || '').trim()) && doesGroupIncludeStudent(g, stu))
+      .map(g => String(g.teacher || '').trim())
+      .filter(Boolean);
+    return [...new Set(teachers)].join('、');
+  }
+
+  // 其他科目的特教課程名稱去掉組別代號（生活管理B → 生活管理）
+  function shortCourseName(names) {
+    const list = String(names || '').split('、').map(n => n.trim().replace(/([一二三][A-D]?|[A-D])$/, '')).filter(Boolean);
+    return [...new Set(list)].join('＋');
+  }
+
   function dailyScoreRatio(subKey, pulloutCount) {
     const rule = CORE_RULES[subKey];
     if (!rule) return 100;
@@ -522,9 +539,9 @@
     allStudents.forEach(stu => {
       const origMap = findStudentOrigMap(stu);
       const coreBucket = {
-        chinese: { slots: new Set(), origTeachers: new Set(), spTeachers: new Set(), mainTeachers: new Set(), groups: new Set() },
-        english: { slots: new Set(), origTeachers: new Set(), spTeachers: new Set(), mainTeachers: new Set(), groups: new Set() },
-        math:    { slots: new Set(), origTeachers: new Set(), spTeachers: new Set(), mainTeachers: new Set(), groups: new Set() }
+        chinese: { slots: new Set(), origTeachers: new Set(), spTeachers: new Set(), groups: new Set() },
+        english: { slots: new Set(), origTeachers: new Set(), spTeachers: new Set(), groups: new Set() },
+        math:    { slots: new Set(), origTeachers: new Set(), spTeachers: new Set(), groups: new Set() }
       };
       // 非學科以 (原班科目|原班教師) 彙整，避免同班同科多節重複出現在同一位老師紙本上
       const noncoreMap = new Map();
@@ -547,7 +564,6 @@
               b.slots.add(code);
               if (parsedOrig.teacher) b.origTeachers.add(parsedOrig.teacher);
               if (spTea) b.spTeachers.add(spTea);
-              if (spTea && grpSubKey === origCoreKey) b.mainTeachers.add(spTea);
               if (grpName) b.groups.add(grpName);
             } else if (parsedOrig.subject) {
               // 非國英數 -> 非學科評分單（依原班科目＋原班教師分組）
@@ -587,9 +603,9 @@
       const pushCore = (subKey, targetArr) => {
         const b = coreBucket[subKey];
         const count = b.slots.size;
-        if (count <= 0) return;
-        const origTea = [...b.origTeachers].join('、') || findClassCoreTeacherFromA4(origMap, subKey) || '（未填原班教師）';
-        const spTea = [...b.spTeachers].join('、') || '（未填特教教師）';
+        const spTea = subjectGroupTeachers(rawGroups, stu, subKey);
+        if (count <= 0 || !spTea) return; // 沒有該科組別老師的學生不列入評分單
+        const origTea = findClassCoreTeacherFromA4(origMap, subKey) || [...b.origTeachers].join('、') || '（未填原班教師）';
         targetArr.push({
           id: `${subKey}-${stu.class}-${stu.seatNo}-${stu.name}`,
           className: stu.class,
@@ -639,23 +655,20 @@
             chinese: {
               count: coreBucket.chinese.slots.size,
               ratio: coreBucket.chinese.slots.size ? dailyScoreRatio('chinese', coreBucket.chinese.slots.size) : 0,
-              origTea: [...coreBucket.chinese.origTeachers].join('、') || findClassCoreTeacherFromA4(origMap, 'chinese'),
-              spTea: [...coreBucket.chinese.spTeachers].join('、'),
-              mainTea: [...coreBucket.chinese.mainTeachers].join('、')
+              origTea: findClassCoreTeacherFromA4(origMap, 'chinese') || [...coreBucket.chinese.origTeachers].join('、'),
+              spTea: subjectGroupTeachers(rawGroups, stu, 'chinese')
             },
             english: {
               count: coreBucket.english.slots.size,
               ratio: coreBucket.english.slots.size ? dailyScoreRatio('english', coreBucket.english.slots.size) : 0,
-              origTea: [...coreBucket.english.origTeachers].join('、') || findClassCoreTeacherFromA4(origMap, 'english'),
-              spTea: [...coreBucket.english.spTeachers].join('、'),
-              mainTea: [...coreBucket.english.mainTeachers].join('、')
+              origTea: findClassCoreTeacherFromA4(origMap, 'english') || [...coreBucket.english.origTeachers].join('、'),
+              spTea: subjectGroupTeachers(rawGroups, stu, 'english')
             },
             math: {
               count: coreBucket.math.slots.size,
               ratio: coreBucket.math.slots.size ? dailyScoreRatio('math', coreBucket.math.slots.size) : 0,
-              origTea: [...coreBucket.math.origTeachers].join('、') || findClassCoreTeacherFromA4(origMap, 'math'),
-              spTea: [...coreBucket.math.spTeachers].join('、'),
-              mainTea: [...coreBucket.math.mainTeachers].join('、')
+              origTea: findClassCoreTeacherFromA4(origMap, 'math') || [...coreBucket.math.origTeachers].join('、'),
+              spTea: subjectGroupTeachers(rawGroups, stu, 'math')
             }
           },
           noncore: noncoreList
@@ -944,7 +957,7 @@
 
     const trs = rows.map(r => {
       const { total, other } = summaryCounts(r);
-      const ncHtml = r.noncore.map(o => `<div>${escapeHtml(o.originalSubject)}／${escapeHtml(o.originalTeacher)}（${escapeHtml(o.withdrawnSubject)}）</div>`).join('');
+      const ncHtml = r.noncore.map(o => `<div>${escapeHtml(o.originalSubject)}／${escapeHtml(o.originalTeacher)}（${escapeHtml(shortCourseName(o.withdrawnSubject))}）</div>`).join('');
       return `<tr>
         <td>${escapeHtml(r.class)}</td>
         <td>${escapeHtml(r.seatNo)}</td>
@@ -996,7 +1009,7 @@
 
   // 國英數單科抽離說明（各一張）
   function buildSubjectSheetHtml(sheet, rows) {
-    const list = rows.filter(r => r.core[sheet.key].count);
+    const list = rows.filter(r => r.core[sheet.key].count && r.core[sheet.key].spTea);
     if (!list.length) return '';
     const trs = list.map(r => {
       const c = r.core[sheet.key];
@@ -1007,7 +1020,7 @@
         <td>${c.count}</td>
         <td${c.ratio === 100 ? ' class="full"' : ''}>${c.ratio}%</td>
         <td>${escapeHtml(c.origTea || '')}</td>
-        <td>${escapeHtml(c.mainTea || c.spTea || '')}</td>
+        <td>${escapeHtml(c.spTea)}</td>
       </tr>`;
     }).join('');
     return `<div class="summary-wrap subject-sheet">
@@ -1843,7 +1856,7 @@
       rows.push([
         r.class, r.seatNo, r.name, String(total),
         fmt(r.core.chinese), fmt(r.core.math), fmt(r.core.english), other ? String(other) : '',
-        r.noncore.map(o => `${o.originalSubject}／${o.originalTeacher}(${o.withdrawnSubject})`).join('\n')
+        r.noncore.map(o => `${o.originalSubject}／${o.originalTeacher}(${shortCourseName(o.withdrawnSubject)})`).join('\n')
       ]);
     });
     const pagesData = [{
@@ -1852,12 +1865,12 @@
       footerNote: `★＝日常評分由異想班老師評 100%，其餘各評 50%。${meta.version ? `版本：${meta.version}` : ''}`
     }];
     SUBJECT_SHEETS.forEach(sheet => {
-      const list = (computed.summary || []).filter(r => r.core[sheet.key].count);
+      const list = (computed.summary || []).filter(r => r.core[sheet.key].count && r.core[sheet.key].spTea);
       if (!list.length) return;
       pagesData.push({
         heading: `學生抽課節數和日常評分比例(${sheet.label})`,
         rows: [['原班', '座號', '學生', `${sheet.label}抽離`, '日常評分比例', `原班${sheet.short}師`, `特教${sheet.short}師`],
-          ...list.map(r => { const c = r.core[sheet.key]; return [r.class, r.seatNo, r.name, String(c.count), `${c.ratio}%`, c.origTea || '', c.mainTea || c.spTea || '']; })],
+          ...list.map(r => { const c = r.core[sheet.key]; return [r.class, r.seatNo, r.name, String(c.count), `${c.ratio}%`, c.origTea || '', c.spTea]; })],
         footerNote: SUBJECT_SHEET_NOTE
       });
     });
