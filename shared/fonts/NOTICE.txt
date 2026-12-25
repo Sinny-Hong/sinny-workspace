@@ -4,3 +4,8 @@
 - Andika 400/700：SIL International。取自 @fontsource/andika（Latin 子集）。
 - Comic Neue 400/700：Craig Rozynski。取自 @fontsource/comic-neue（Latin 子集）。
 - 注音字型「ㄅ源泉注音圓體」目前仍由外部網址載入（見 css/fonts.css），尚未自架。
+
+字型庫頁面另外加入（皆為 SIL Open Font License 1.1）：
+- LINE Seed TW 400：LY Corporation。取自 @fontsource/line-seed-tw。
+- 源樣明體 TW R、源石黑體 TW R：作者 But Ko。已子集化（Big5 常用字、注音、常用符號）並轉為 woff2。
+- 辰宇落雁體 Thin 2.0：Wang, Li-Yu 與 Liu, Wei-Chen。完整字型僅轉為 woff2，未子集化（保留字型名稱條款）。

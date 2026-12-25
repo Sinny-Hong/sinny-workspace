@@ -16,9 +16,19 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sniglet&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chewy&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
   <style>
     *{box-sizing:border-box}
     @font-face{font-family:"BpmfIansui";src:url("https://sinny-hong.github.io/spedu-labs/test-lab/fonts/BpmfIansui-Regular.ttf") format("truetype");font-display:swap}
+    @font-face{font-family:"LINE Seed TW";src:url("../../shared/fonts/LINESeedTW-R.woff2") format("woff2");font-display:swap}
+    @font-face{font-family:"GenYoMin TW";src:url("../../shared/fonts/GenYoMinTW-R.woff2") format("woff2");font-display:swap}
+    @font-face{font-family:"GenSekiGothic TW";src:url("../../shared/fonts/GenSekiGothicTW-R.woff2") format("woff2");font-display:swap}
+    @font-face{font-family:"ChenYuluoyan";src:url("../../shared/fonts/ChenYuluoyan-Thin.woff2") format("woff2");font-display:swap}
     body{margin:0;background:#f3f7fb;color:#17243c;font-family:var(--font-zh)}
     header{position:sticky;top:0;z-index:2;background:#f3f7fbf2;border-bottom:1px solid #dbe4ef}
     .wrap{max-width:1100px;margin:0 auto;padding:12px 16px}
@@ -83,6 +93,11 @@ const FONTS = [
   {g:"en",n:"Arial Rounded MT Bold",f:'"Arial Rounded MT Bold"',t:"sys",d:"圓粗標題字"},
   {g:"en",n:"Trebuchet MS",f:'"Trebuchet MS"',t:"sys",d:"用在 E-City"},
   {g:"en",n:"Georgia",f:'"Georgia"',t:"sys",d:"襯線字。用在台灣地圖"},
+  {g:"en",n:"Mali",f:'"Mali"',t:"web",c:"11111",d:"可愛標題推薦：圓潤手寫感，五項都符合；筆畫偏細，標題要放大"},
+  {g:"en",n:"Sniglet",f:'"Sniglet"',t:"web",c:"11100",d:"可愛標題：圓胖好讀；I 沒橫槓"},
+  {g:"en",n:"Chewy",f:'"Chewy"',t:"web",c:"10111",d:"可愛標題：粗胖活潑；a 是雙層"},
+  {g:"en",n:"Bubblegum Sans",f:'"Bubblegum Sans"',t:"web",c:"-0110",d:"可愛標題：泡泡糖風；只適合大標題"},
+  {g:"en",n:"Patrick Hand",f:'"Patrick Hand"',t:"web",c:"11100",d:"可愛標題：手寫筆記風"},
   // 中文
   {g:"zh",n:"源泉圓體 TW",f:'"Spedu Rounded"',t:"self",i:"辶 一點",d:"圓潤、電視清楚；已裁成常用字，罕用字可能缺"},
   {g:"zh",n:"思源黑體（Noto Sans TC）",f:'"Noto Sans TC"',t:"web",i:"辶 一點",d:"目前網站最常用"},
@@ -94,6 +109,11 @@ const FONTS = [
   {g:"zh",n:"新細明體",f:'"PMingLiU"',t:"sys",d:"橫畫很細，電視不建議"},
   {g:"zh",n:"細明體",f:'"MingLiU"',t:"sys",d:"英數等寬；橫畫很細"},
   {g:"zh",n:"標楷體",f:'"DFKai-SB","BiauKai"',t:"sys",d:"楷體，接近手寫。用在成績單、課表"},
+  {g:"zh",n:"jf open 粉圓",f:'"Huninn"',t:"web",i:"辶 一點",d:"圓體；社群、活動主視覺"},
+  {g:"zh",n:"LINE Seed TW",f:'"LINE Seed TW"',t:"self",i:"辶 一點",d:"俐落黑體；中英搭配、簡報"},
+  {g:"zh",n:"源石黑體",f:'"GenSekiGothic TW"',t:"self",i:"辶 一點",d:"帶復古感的黑體；已裁成常用字"},
+  {g:"zh",n:"源樣明體",f:'"GenYoMin TW"',t:"self",i:"辶 一點",d:"柔和明體；長文、正式文件。已裁成常用字"},
+  {g:"zh",n:"辰宇落雁體",f:'"ChenYuluoyan"',t:"self",i:"辶 一點",d:"手寫風，筆畫很細；只適合標題點綴，不適合教寫字"},
   // 注音
   {g:"bp",n:"ㄅ源泉注音圓體",f:'"Bpmf GenSen Rounded"',t:"web",d:"打國字會自動帶注音；列印前先確認已載入。破音字要人工檢查"},
   {g:"bp",n:"ㄅ芫荽注音（BpmfIansui）",f:'"BpmfIansui"',t:"self",d:"字型檔放在教學網站（約 7 MB，載入較慢）。破音字要人工檢查"}
