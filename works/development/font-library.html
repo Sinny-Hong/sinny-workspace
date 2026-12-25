@@ -31,6 +31,8 @@
     @font-face{font-family:"GenYoMin TW";src:url("../../shared/fonts/GenYoMinTW-R.woff2") format("woff2");font-display:swap}
     @font-face{font-family:"GenSekiGothic TW";src:url("../../shared/fonts/GenSekiGothicTW-R.woff2") format("woff2");font-display:swap}
     @font-face{font-family:"ChenYuluoyan";src:url("../../shared/fonts/ChenYuluoyan-Thin.woff2") format("woff2");font-display:swap}
+    @font-face{font-family:"Sinny Bpmf Huninn";src:url("../../shared/fonts/BpmfHuninn-Regular.woff2") format("woff2");font-display:swap}
+    @font-face{font-family:"Sinny Bpmf Zihi Kai";src:url("../../shared/fonts/BpmfZihiKaiStd-Regular.woff2") format("woff2");font-display:swap}
     body{margin:0;background:#f3f7fb;color:#17243c;font-family:var(--font-zh)}
     header{position:sticky;top:0;z-index:2;background:#f3f7fbf2;border-bottom:1px solid #dbe4ef}
     .wrap{max-width:1100px;margin:0 auto;padding:12px 16px}
@@ -122,6 +124,8 @@ const FONTS = [
   {g:"zh",n:"口力口體（Kolliko）",f:'"jf-kolliko","Kolliko","口力口體"',t:"sys",d:"justfont 付費手寫字型；本頁不附字型檔，有安裝的電腦才看得到（安裝名稱偵測未實測）"},
   // 注音
   {g:"bp",n:"ㄅ源泉注音圓體",f:'"Bpmf GenSen Rounded"',t:"web",d:"打國字會自動帶注音；列印前先確認已載入。破音字要人工檢查"},
+  {g:"bp",n:"ㄅ字嗨注音標楷",f:'"Sinny Bpmf Zihi Kai"',t:"self",d:"教育部標準字體的楷體，適合教寫字。破音字要人工檢查"},
+  {g:"bp",n:"ㄅ粉圓注音（BpmfHuninn）",f:'"Sinny Bpmf Huninn"',t:"self",d:"圓體，適合活動、學習單。破音字要人工檢查"},
   {g:"bp",n:"ㄅ芫荽注音（BpmfIansui）",f:'"BpmfIansui"',t:"self",d:"字型檔放在教學網站（約 7 MB，載入較慢）。破音字要人工檢查"}
 ];
 const GROUPS = {en:"英文", zh:"中文", bp:"注音"};
