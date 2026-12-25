@@ -22,6 +22,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playwrite+US+Modern&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible&display=swap">
   <style>
     *{box-sizing:border-box}
     @font-face{font-family:"BpmfIansui";src:url("https://sinny-hong.github.io/spedu-labs/test-lab/fonts/BpmfIansui-Regular.ttf") format("truetype");font-display:swap}
@@ -81,6 +83,8 @@ const CHECKS = ["A 頭上無毛", "a 單層", "g 單圈", "I 有橫槓", "t 腳�
 const FONTS = [
   // 英文
   {g:"en",n:"Andika",f:'"Spedu Andika"',t:"self",c:"11111",d:"一般講義、閱讀首選；描寫 t 也適合"},
+  {g:"en",n:"Playwrite US Modern",f:'"Playwrite US Modern"',t:"web",c:"11111",d:"書寫教學字體，五項都符合；適合抄寫示範"},
+  {g:"en",n:"Atkinson Hyperlegible",f:'"Atkinson Hyperlegible"',t:"web",c:"10111",d:"I、l 好分；a 是雙層，建議只用在題號、選項，不給學生照抄"},
   {g:"en",n:"Comic Neue",f:'"Spedu Comic Neue"',t:"self",c:"11110",d:"t 是直十字，沒有彎勾"},
   {g:"en",n:"Edu TAS Beginner",f:'"Edu TAS Beginner"',t:"web",c:"11111",d:"手寫斜體；大寫 G 容易搞混"},
   {g:"en",n:"Lexend",f:'"Lexend"',t:"web",c:"11110",d:"字距寬、好讀；t 是直的。用在 E-City、簡錄單"},
@@ -114,6 +118,7 @@ const FONTS = [
   {g:"zh",n:"源石黑體",f:'"GenSekiGothic TW"',t:"self",i:"辶 一點",d:"帶復古感的黑體；已裁成常用字"},
   {g:"zh",n:"源樣明體",f:'"GenYoMin TW"',t:"self",i:"辶 一點",d:"柔和明體；長文、正式文件。已裁成常用字"},
   {g:"zh",n:"辰宇落雁體",f:'"ChenYuluoyan"',t:"self",i:"辶 一點",d:"手寫風，筆畫很細；只適合標題點綴，不適合教寫字"},
+  {g:"zh",n:"口力口體（Kolliko）",f:'"jf-kolliko","Kolliko","口力口體"',t:"sys",d:"justfont 付費手寫字型；本頁不附字型檔，有安裝的電腦才看得到（安裝名稱偵測未實測）"},
   // 注音
   {g:"bp",n:"ㄅ源泉注音圓體",f:'"Bpmf GenSen Rounded"',t:"web",d:"打國字會自動帶注音；列印前先確認已載入。破音字要人工檢查"},
   {g:"bp",n:"ㄅ芫荽注音（BpmfIansui）",f:'"BpmfIansui"',t:"self",d:"字型檔放在教學網站（約 7 MB，載入較慢）。破音字要人工檢查"}
