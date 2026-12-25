@@ -20,6 +20,7 @@ window.WORKSPACE_LINKS = [
 window.WORKSPACE_INFO = {
   "ecity-city_tour.html": { title: "E-City｜立體導航城", status: "v0.4" },
   "motion-wall.html": { title: "教學動態效果展示牆" },
+  "font-library.html": { title: "教材字型庫", description: "中文、英文、注音字型示範與載入方式" },
   "sinny-test.html": { title: "Sinny 角色庫｜測試頁" },
   "malaysia-trip.html": { title: "馬來西亞親子行程 2027", description: "行程、地圖、想去清單" },
   "where_is_the_cat_index.html": { title: "Where's the Cat?｜貓咪樂園", description: "介係詞互動遊戲" },
@@ -34,6 +35,7 @@ window.WORKSPACE_INFO = {
 window.WORKSPACE_FALLBACK = [
   "works/development/ecity-city_tour.html",
   "works/development/motion-wall.html",
+  "works/development/font-library.html",
   "works/development/sinny-test.html",
   "works/development/malaysia-trip.html",
   "works/admin/ssjhs-58.html",

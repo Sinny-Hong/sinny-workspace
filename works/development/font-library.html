@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>教材字型庫｜Sinny Workspace</title>
+  <link rel="stylesheet" href="../../shared/css/fonts.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Iansui&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Edu+TAS+Beginner&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel&display=swap">
+  <style>
+    *{box-sizing:border-box}
+    @font-face{font-family:"BpmfIansui";src:url("https://sinny-hong.github.io/spedu-labs/test-lab/fonts/BpmfIansui-Regular.ttf") format("truetype");font-display:swap}
+    body{margin:0;background:#f3f7fb;color:#17243c;font-family:var(--font-zh)}
+    header{position:sticky;top:0;z-index:2;background:#f3f7fbf2;border-bottom:1px solid #dbe4ef}
+    .wrap{max-width:1100px;margin:0 auto;padding:12px 16px}
+    .eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;color:#f59e0b}
+    h1{margin:0 0 8px;font-size:24px;color:#123f77}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap}
+    .tabs button{font:inherit;font-size:14px;border:1px solid #dbe4ef;background:#fff;color:#17243c;border-radius:99px;padding:6px 16px;cursor:pointer}
+    .tabs button.on{background:#f59e0b;border-color:#f59e0b;color:#fff;font-weight:700}
+    .legend{font-size:12.5px;color:#52627a;margin:4px 0 0;line-height:1.7}
+    h2{font-size:18px;color:#123f77;margin:20px 0 10px}
+    .bar{background:#fff;border:1px solid #dbe4ef;border-radius:16px;padding:14px 16px;margin-bottom:12px;box-shadow:0 6px 18px #123f7710}
+    .top{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
+    .name{font-weight:700;font-size:17px}
+    .tag{font-size:12px;border-radius:99px;padding:3px 10px}
+    .self{background:#dcfce7;color:#166534}.web{background:#fef3c7;color:#92400e}.sys{background:#e2e8f0;color:#334155}
+    .status{font-size:12px;color:#64748b;margin-top:4px}.status.warn{color:#dc2626;font-weight:700}
+    .sample{color:#1d64c2;line-height:1.45;margin-top:4px}
+    .sample.fallback{opacity:.45}
+    .az{display:flex;flex-wrap:wrap;column-gap:.14em;font-size:clamp(28px,4.2vw,40px)}
+    .zh{font-size:clamp(34px,6vw,52px);overflow-wrap:anywhere}
+    .zh small{display:block;font-size:.6em}
+    .hl{color:#f97316;background:#fff1e0;border-radius:4px}
+    .checks{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-top:6px}
+    .ok{color:#15803d}.no{color:#dc2626}
+    .note{font-size:13px;color:#52627a;margin-top:6px}
+  </style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="eyebrow">SINNY FONT LIBRARY</div>
+  <h1>教材字型庫</h1>
+  <div class="tabs" id="tabs"></div>
+</div></header>
+<main class="wrap">
+  <p class="legend">
+    <span class="tag self">自架</span> 字型檔在自己的倉庫，網頁不用打包　
+    <span class="tag web">線上呼叫</span> 要連網才顯示　
+    <span class="tag sys">系統內建</span> 看裝置有沒有安裝<br>
+    做 Word、PPT、試算表時，以上標籤不代表檔案會帶著字型走，換電腦前要另外確認。
+  </p>
+  <div id="list"></div>
+  <p class="legend">未收錄：程式碼與表情符號字型，以及只當備援用的 Segoe UI、Roboto、Helvetica Neue、蘋方等。</p>
+</main>
+<script>
+"use strict";
+const ZH = "過這近小水木青骨";
+const HL_EN = "AaGgIlTt", HL_ZH = "過這近小水";
+const CHECKS = ["A 頭上無毛", "a 單層", "g 單圈", "I 有橫槓", "t 腳彎"];
+// c：五項檢查，1＝符合、0＝不符合。系統字型沒有實測，標 guess。
+const FONTS = [
+  // 英文
+  {g:"en",n:"Andika",f:'"Spedu Andika"',t:"self",c:"11111",d:"一般講義、閱讀首選；描寫 t 也適合"},
+  {g:"en",n:"Comic Neue",f:'"Spedu Comic Neue"',t:"self",c:"11110",d:"t 是直十字，沒有彎勾"},
+  {g:"en",n:"Edu TAS Beginner",f:'"Edu TAS Beginner"',t:"web",c:"11111",d:"手寫斜體；大寫 G 容易搞混"},
+  {g:"en",n:"Lexend",f:'"Lexend"',t:"web",c:"11110",d:"字距寬、好讀；t 是直的。用在 E-City、簡錄單"},
+  {g:"en",n:"Nunito",f:'"Nunito"',t:"web",c:"10101",d:"圓潤；a 雙層、I 沒橫槓。用在貓咪遊戲"},
+  {g:"en",n:"Baloo 2",f:'"Baloo 2"',t:"web",c:"10101",d:"粗圓，適合標題。用在節慶彩蛋"},
+  {g:"en",n:"Fredoka",f:'"Fredoka"',t:"web",c:"11101",d:"粗圓，I 和 l 難分。用在時間遊戲、節慶彩蛋"},
+  {g:"en",n:"Cinzel",f:'"Cinzel"',t:"web",c:"10010",d:"裝飾字，小寫也是大寫形，不適合教寫字。用在占卜頁"},
+  {g:"en",n:"Comic Sans MS",f:'"Comic Sans MS"',t:"sys",d:"大電視顯示不了，不建議"},
+  {g:"en",n:"Arial",f:'"Arial"',t:"sys",c:"1010-",guess:1,d:"a 雙層、I 沒橫槓"},
+  {g:"en",n:"Arial Rounded MT Bold",f:'"Arial Rounded MT Bold"',t:"sys",d:"圓粗標題字"},
+  {g:"en",n:"Trebuchet MS",f:'"Trebuchet MS"',t:"sys",d:"用在 E-City"},
+  {g:"en",n:"Georgia",f:'"Georgia"',t:"sys",d:"襯線字。用在台灣地圖"},
+  // 中文
+  {g:"zh",n:"源泉圓體 TW",f:'"Spedu Rounded"',t:"self",i:"辶 一點",d:"圓潤、電視清楚；已裁成常用字，罕用字可能缺"},
+  {g:"zh",n:"思源黑體（Noto Sans TC）",f:'"Noto Sans TC"',t:"web",i:"辶 一點",d:"目前網站最常用"},
+  {g:"zh",n:"思源宋體（Noto Serif TC）",f:'"Noto Serif TC"',t:"web",i:"辶 一點",d:"宋體；橫畫細，電視上較吃力"},
+  {g:"zh",n:"霞鶩文楷 TC（LXGW WenKai TC）",f:'"LXGW WenKai TC"',t:"web",i:"辶 兩點",d:"楷體風；要對照「兩點」寫法看這款"},
+  {g:"zh",n:"芫荽（Iansui）",f:'"Iansui"',t:"web",i:"辶 一點",d:"手寫楷體風"},
+  {g:"zh",n:"昭源環方（Chiron GoRound TC）",f:'"Chiron GoRound TC"',t:"web",i:"辶 一點",d:"圓體。用在時間遊戲"},
+  {g:"zh",n:"微軟正黑體",f:'"Microsoft JhengHei"',t:"sys",d:"Windows 預設黑體"},
+  {g:"zh",n:"新細明體",f:'"PMingLiU"',t:"sys",d:"橫畫很細，電視不建議"},
+  {g:"zh",n:"細明體",f:'"MingLiU"',t:"sys",d:"英數等寬；橫畫很細"},
+  {g:"zh",n:"標楷體",f:'"DFKai-SB","BiauKai"',t:"sys",d:"楷體，接近手寫。用在成績單、課表"},
+  // 注音
+  {g:"bp",n:"ㄅ源泉注音圓體",f:'"Bpmf GenSen Rounded"',t:"web",d:"打國字會自動帶注音；列印前先確認已載入。破音字要人工檢查"},
+  {g:"bp",n:"ㄅ芫荽注音（BpmfIansui）",f:'"BpmfIansui"',t:"self",d:"字型檔放在教學網站（約 7 MB，載入較慢）。破音字要人工檢查"}
+];
+const GROUPS = {en:"英文", zh:"中文", bp:"注音"};
+const TAGS = {self:"自架", web:"線上呼叫", sys:"系統內建"};
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function letters(parent, text, keys) {
+  for (const ch of text) parent.append(el("span", keys.includes(ch) ? "hl" : "", ch));
+}
+// 比較寬度判斷本機有沒有這個字型
+const ctx = document.createElement("canvas").getContext("2d");
+function installed(family) {
+  const probe = "mmmmwwwlli1234567890AGQag";
+  return family.split(",").some((name) => ["monospace", "serif", "sans-serif"].some((base) => {
+    ctx.font = `72px ${base}`; const a = ctx.measureText(probe).width;
+    ctx.font = `72px ${name}, ${base}`; return ctx.measureText(probe).width !== a;
+  }));
+}
+
+function bar(font) {
+  const box = el("article", "bar");
+  const top = el("div", "top");
+  top.append(el("span", "name", font.n), el("span", `tag ${font.t}`, TAGS[font.t]));
+  const status = el("div", "status");
+  const sample = el("div", "sample");
+  sample.style.fontFamily = `${font.f}, sans-serif`;
+  if (font.g === "en") {
+    for (const set of ["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz"]) {
+      const row = el("div", "az"); letters(row, set, HL_EN); sample.append(row);
+    }
+  } else {
+    const row = el("div", "zh"); row.lang = "zh-Hant";
+    letters(row, ZH, HL_ZH);
+    row.append(el("small", "", font.g === "bp" ? "我們今天上英文課。" : "天氣很好，我們一起過馬路。"));
+    sample.append(row);
+  }
+  box.append(top, status, sample);
+
+  if (font.c || font.i) {
+    const checks = el("div", "checks");
+    if (font.c) [...font.c].forEach((v, i) => {
+      if (v !== "-") checks.append(el("span", v === "1" ? "ok" : "no", `${v === "1" ? "✓" : "✗"} ${CHECKS[i]}`));
+    });
+    if (font.i) checks.append(el("span", "ok", font.i));
+    if (font.guess) checks.append(el("span", "", "（未實測）"));
+    box.append(checks);
+  }
+  box.append(el("div", "note", font.d));
+
+  const missing = (text) => { status.textContent = text; status.classList.add("warn"); sample.classList.add("fallback"); };
+  if (font.t === "sys") {
+    if (installed(font.f)) status.textContent = "這台裝置：有安裝";
+    else missing("這台裝置偵測不到，下方淡色是替代字");
+  } else {
+    status.textContent = "字型載入中…";
+    document.fonts.load(`40px ${font.f}`, sample.textContent)
+      .then((faces) => { if (faces.length) status.textContent = "已載入"; else missing("沒有載到，下方淡色是替代字"); })
+      .catch(() => missing("沒有載到，下方淡色是替代字"));
+  }
+  return box;
+}
+
+const list = document.getElementById("list");
+const tabs = document.getElementById("tabs");
+function render() {
+  for (const [id, title] of Object.entries(GROUPS)) {
+    const section = el("section"); section.dataset.group = id;
+    section.append(el("h2", "", title), ...FONTS.filter((f) => f.g === id).map(bar));
+    list.append(section);
+  }
+  for (const [id, title] of [["all", "全部"], ["zh", "中文"], ["en", "英文"], ["bp", "注音"]]) {
+    const button = el("button", id === "all" ? "on" : "", title);
+    button.type = "button";
+    button.onclick = () => {
+      tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === button));
+      list.querySelectorAll("section").forEach((s) => { s.hidden = id !== "all" && s.dataset.group !== id; });
+      window.scrollTo(0, 0);
+    };
+    tabs.append(button);
+  }
+}
+// 等線上字型樣式表就緒後再畫，避免誤判「沒有載到」
+window.addEventListener("load", render);
+</script>
+</body>
+</html>
