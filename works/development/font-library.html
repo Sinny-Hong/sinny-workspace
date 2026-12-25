@@ -52,6 +52,7 @@
     .az{display:flex;flex-wrap:wrap;column-gap:.14em;font-size:clamp(28px,4.2vw,40px)}
     .zh{font-size:clamp(34px,6vw,52px);overflow-wrap:anywhere}
     .zh small{display:block;font-size:.6em}
+    .punct{font-size:clamp(26px,4vw,36px);white-space:pre-wrap;margin-top:2px}
     .hl{color:#f97316;background:#fff1e0;border-radius:4px}
     .checks{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-top:6px}
     .ok{color:#15803d}.no{color:#dc2626}
@@ -156,13 +157,23 @@ function bar(font) {
     for (const set of ["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz"]) {
       const row = el("div", "az"); letters(row, set, HL_EN); sample.append(row);
     }
+    sample.append(el("div", "punct", ". , ? ! : ; - ( ) \" “ ”"));
+    sample.append(el("div", "punct", "直撇 I'm　彎撇 I\u2019m"));
   } else {
     const row = el("div", "zh"); row.lang = "zh-Hant";
     letters(row, ZH, HL_ZH);
     row.append(el("small", "", font.g === "bp" ? "我們今天上英文課。" : "天氣很好，我們一起過馬路。"));
     sample.append(row);
+    sample.append(el("div", "punct", "，。、？！：；「」『』（）"));
+    sample.append(el("div", "punct", "直撇 I'm　彎撇 I\u2019m"));
   }
   box.append(top, status, sample);
+  const quote = el("div", "status warn");
+  // 彎撇號超過半個字寬，I’m 中間就會看起來斷開
+  const checkQuote = () => {
+    ctx.font = `100px ${font.f}, sans-serif`;
+    if (ctx.measureText("\u2019").width > 50) { quote.textContent = "⚠ 彎撇號 ’ 是全形寬度，I’m 會分很開；英文請改用英文字型或直撇 '"; box.append(quote); }
+  };
 
   if (font.c || font.i) {
     const checks = el("div", "checks");
@@ -179,10 +190,11 @@ function bar(font) {
   if (font.t === "sys") {
     if (installed(font.f)) status.textContent = "這台裝置：有安裝";
     else missing("這台裝置偵測不到，下方淡色是替代字");
+    if (installed(font.f)) checkQuote();
   } else {
     status.textContent = "字型載入中…";
     document.fonts.load(`40px ${font.f}`, sample.textContent)
-      .then((faces) => { if (faces.length) status.textContent = "已載入"; else missing("沒有載到，下方淡色是替代字"); })
+      .then((faces) => { if (faces.length) { status.textContent = "已載入"; checkQuote(); } else missing("沒有載到，下方淡色是替代字"); })
       .catch(() => missing("沒有載到，下方淡色是替代字"));
   }
   return box;
