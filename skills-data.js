@@ -30,5 +30,11 @@ window.WORKSPACE_SKILLS = [
     purpose: "【未來 PDF 考卷用】以 PyMuPDF 保留文字型 PDF 紙本原排版，做成整份往下捲、點哪句唸哪句的報讀網頁（HTML＋圖片資料夾，或 --embed 單檔）；文字型 PDF 免重打整卷。",
     status: "built",
     url: "https://github.com/Sinny-Hong/spedu-labs/blob/main/classroom/tts-exam/layout-pdf/SKILL.md"
+  },
+  {
+    name: "sinny-iep-minutes｜IEP 會議紀錄會前擬稿與改寫",
+    purpose: "依《IEP 文件工作手冊》第 1–4 章獨立整理：涵蓋新生／新入班期初訂定、上學期末第一次檢討（含國三轉銜模組）、下學期末第二次檢討（含國三畢業轉銜版）與舊生新學年訂定（六月）四種規格，含四層縮排與反紅推寫原則。",
+    status: "built",
+    url: "https://github.com/Sinny-Hong/sinny-workspace/blob/main/skills/sinny-iep-minutes/SKILL.md"
   }
 ];
