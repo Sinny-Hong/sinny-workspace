@@ -33,7 +33,7 @@ window.WORKSPACE_SKILLS = [
   },
   {
     name: "sinny-iep-minutes｜IEP 會議紀錄會前擬稿與改寫",
-    purpose: "依《IEP 文件工作手冊》第 1–4 章獨立整理：涵蓋新生／新入班期初訂定、上學期末第一次檢討（含國三轉銜模組）、下學期末第二次檢討（含國三畢業轉銜版）與舊生新學年訂定（六月）四種規格，含四層縮排與反紅推寫原則。",
+    purpose: "涵蓋新生期初訂定、寒假第一次檢討（含國三升學轉銜模組）、暑假第二次檢討（含國三畢業轉銜模組）、舊生新學年訂定（未來另補小六升國一新生轉銜模組）。開工前必確認日期、當年度主席、學生是否升級與最新格式；不確定處先條列口頭補充後再生成，學生現況／輔導不確定處一律反紅。",
     status: "built",
     url: "https://github.com/Sinny-Hong/sinny-workspace/blob/main/skills/sinny-iep-minutes/SKILL.md"
   }
