@@ -28,6 +28,7 @@ window.WORKSPACE_INFO = {
   "map.html": { title: "台灣 3D 立體紙地圖" },
   "ssjhs-campus-3d.html": { title: "新市國中 3D 互動校園導覽圖" },
   "ssjhs-58.html": { title: "校慶運動會｜班級＆檢錄查詢系統（示範版）", description: "賽程時間表、班級選手、檢錄點名、工作職掌（12 位測試假名）" },
+  "guidance-briefing.html": { title: "輔導室升學簡介｜互動簡報（大電視版）", description: "升學管道時程、學制比較、臺南／全國五專地圖、108 分試算、預估積分、15 群科、五專科系與多元管道快查" },
   "christmas-tree-3d.html": { title: "Merry Christmas｜3D 互動聖誕樹", description: "發光粒子與螺旋光帶、自由掛飾品與音樂盒" }
 };
 
@@ -39,6 +40,7 @@ window.WORKSPACE_FALLBACK = [
   "works/development/sinny-test.html",
   "works/development/malaysia-trip.html",
   "works/admin/ssjhs-58.html",
+  "works/admin/guidance-briefing.html",
   "works/teaching/where_is_the_cat_index.html",
   "works/teaching/where_is_the_cat_v2.html",
   "works/hobby/map.html",
