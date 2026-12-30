@@ -29,6 +29,8 @@ window.WORKSPACE_INFO = {
   "ssjhs-campus-3d.html": { title: "新市國中 3D 互動校園導覽圖" },
   "ssjhs-58.html": { title: "校慶運動會｜班級＆檢錄查詢系統（示範版）", description: "賽程時間表、班級選手、檢錄點名、工作職掌（12 位測試假名）" },
   "guidance-briefing.html": { title: "輔導室升學簡介｜互動簡報（大電視版）", description: "升學管道時程、學制比較、臺南／全國五專地圖、108 分試算、預估積分、15 群科、五專科系與多元管道快查" },
+  "tainan-115-choice-booklet.html": { title: "新市國中｜志願試選填參考手冊（B4 橫式雙面）", description: "115 學年官方簡章參考（紅字）／116 最新核定（黑字），含高中職、進修部、完免 8 校、技優甄審、實用技能與五專完優聯", status: "115參考" },
+  "tainan-115-choice-sheet.html": { title: "新市國中｜志願試選填手寫單（A4 黑白友善）", description: "每校 6 格科系、防呆須知、108 分檢核、選填時程與家長簽名（可搭配 B4 參考手冊對照填寫）", status: "115參考" },
   "christmas-tree-3d.html": { title: "Merry Christmas｜3D 互動聖誕樹", description: "發光粒子與螺旋光帶、自由掛飾品與音樂盒" }
 };
 
@@ -41,6 +43,8 @@ window.WORKSPACE_FALLBACK = [
   "works/development/malaysia-trip.html",
   "works/admin/ssjhs-58.html",
   "works/admin/guidance-briefing.html",
+  "works/admin/tainan-115-choice-booklet.html",
+  "works/admin/tainan-115-choice-sheet.html",
   "works/teaching/where_is_the_cat_index.html",
   "works/teaching/where_is_the_cat_v2.html",
   "works/hobby/map.html",
