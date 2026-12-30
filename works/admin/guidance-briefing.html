@@ -1191,6 +1191,288 @@
       .cd-head { padding: 12px 14px; }
       .cd-body { padding: 12px 14px; }
     }
+
+    /* ==================== 補入：選填網址小卡按鈕與視窗 ==================== */
+    .tool-btn.entry-btn {
+      background: var(--sky-50);
+      border-color: var(--sky-300);
+      color: var(--sky-900);
+    }
+    .tool-btn.entry-btn:hover {
+      background: var(--sky-100);
+      border-color: var(--sky-500);
+    }
+
+    dialog.entry-dialog {
+      border: 2px solid var(--sky-200);
+      border-radius: 22px;
+      padding: 0;
+      width: min(680px, 94vw);
+      max-width: 94vw;
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+      overflow: hidden;
+    }
+    dialog.entry-dialog::backdrop {
+      background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(4px);
+    }
+    .ed-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: linear-gradient(135deg, var(--sky-50), #fff 60%, var(--mint-50));
+      border-bottom: 1.5px solid var(--sky-100);
+    }
+    .ed-head h3 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--sky-900);
+    }
+    .ed-head small {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .ed-body {
+      display: grid;
+      grid-template-columns: 196px 1fr;
+      gap: 18px;
+      padding: 18px;
+      align-items: center;
+    }
+    .ed-qr-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 12px;
+      border-radius: 16px;
+      border: 1.5px solid var(--sky-200);
+      background: #f8fbff;
+    }
+    .ed-qr-card img {
+      width: 168px;
+      height: 168px;
+      display: block;
+      border-radius: 8px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      image-rendering: pixelated;
+    }
+    .ed-qr-card span {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--sky-900);
+    }
+    .ed-info {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    .ed-url-box {
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 2px solid var(--sky-300);
+      background: var(--sky-50);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ed-url-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--sky-900);
+      word-break: break-all;
+      line-height: 1.2;
+    }
+    .ed-url-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .ed-action-btn, .ed-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1.5px solid var(--sky-400);
+      background: #fff;
+      color: var(--sky-900);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .ed-link-btn {
+      background: var(--sky-600);
+      border-color: var(--sky-600);
+      color: #fff;
+    }
+    .ed-action-btn:hover { background: var(--sky-100); }
+    .ed-link-btn:hover { background: var(--sky-700); }
+    .ed-action-btn.is-copied {
+      background: var(--mint-50);
+      border-color: #10b981;
+      color: #065f46;
+    }
+    .ed-login-card {
+      padding: 10px 12px;
+      border-radius: 13px;
+      border: 1.5px solid var(--sun-200);
+      background: var(--sun-50);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .ed-login-card strong { color: #78350f; }
+    .ed-note-pill {
+      padding: 8px 11px;
+      border-radius: 11px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #334155;
+      line-height: 1.45;
+    }
+    @media (max-width: 640px) {
+      .ed-body { grid-template-columns: 1fr; }
+      .ed-qr-card img { width: 150px; height: 150px; }
+    }
+
+    /* ==================== 補入：第 04 頁可填／不可填對照與跳轉 ==================== */
+    .fill-rule-strip {
+      display: grid;
+      grid-template-columns: 1.08fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .fill-rule-box {
+      border-radius: 14px;
+      padding: 9px 13px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      border: 1.5px solid transparent;
+    }
+    .fill-rule-box.is-yes {
+      background: #ecfdf5;
+      border-color: #6ee7b7;
+      color: #064e3b;
+    }
+    .fill-rule-box.is-no {
+      background: #fef2f2;
+      border-color: #fca5a5;
+      color: #7f1d1d;
+    }
+    .fill-rule-box strong {
+      display: inline-block;
+      margin-right: 4px;
+    }
+    .btn-jump-s5 {
+      margin-top: 8px;
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 11px;
+      border: 1.5px solid var(--sky-400);
+      background: #fff;
+      color: var(--sky-900);
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    .btn-jump-s5:hover {
+      background: var(--sky-100);
+      transform: translateY(-1px);
+    }
+
+    /* ==================== 補入：第 05 頁落點高亮連動 ==================== */
+    .score-link-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 7px 12px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1.5px solid var(--line);
+      font-size: 13.5px;
+    }
+    .sl-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .sl-score-badge {
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--sky-100);
+      border: 1.5px solid var(--sky-300);
+      color: var(--sky-900);
+      font-weight: 900;
+    }
+    .sl-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+      border: 1px solid transparent;
+    }
+    .sl-pill.safe { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+    .sl-pill.match { background: #fefce8; border-color: #fcd34d; color: #854d0e; }
+    .sl-pill.reach { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+    .sl-toggle-btn {
+      padding: 4px 10px;
+      border-radius: 9px;
+      border: 1.5px solid var(--sky-300);
+      background: #fff;
+      color: var(--sky-900);
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .sl-toggle-btn[aria-pressed="true"] {
+      background: var(--sky-600);
+      border-color: var(--sky-600);
+      color: #fff;
+    }
+    .tv-table tbody tr.is-safe td { background: #ecfdf5 !important; }
+    .tv-table tbody tr.is-match td { background: #fef9c3 !important; }
+    .tv-table tbody tr.is-reach td { background: #fef2f2 !important; }
+    .tv-table tbody tr.is-safe td:first-child { box-shadow: inset 4px 0 0 #10b981; }
+    .tv-table tbody tr.is-match td:first-child { box-shadow: inset 4px 0 0 #f59e0b; }
+    .tv-table tbody tr.is-reach td:first-child { box-shadow: inset 4px 0 0 #ef4444; }
+    .s5-note {
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: #475569;
+    }
+    @media (max-width: 900px) {
+      .fill-rule-strip { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -1262,6 +1544,7 @@
         <button type="button" class="tool-btn" id="btnPrev" disabled aria-label="上一頁">◀</button>
         <span id="pageIndicator" style="font-size:13.5px;font-weight:800;color:var(--muted);white-space:nowrap;">1 / 8</span>
         <button type="button" class="tool-btn" id="btnNext" aria-label="下一頁">▶</button>
+        <button type="button" class="tool-btn entry-btn" id="btnEntryCard" aria-label="開啟網路填志願網址小卡">🔗<span class="fs-label"> 選填網址</span></button>
         <button type="button" class="tool-btn" id="btnFullscreen" aria-label="切換全螢幕">⛶<span class="fs-label"> 全螢幕</span></button>
       </div>
     </header>
@@ -1314,7 +1597,7 @@
           <div class="timeline-strip" aria-label="國三全年升學報名月份時間軸">
             <div class="tl-month m-mint">
               <strong>📅 12–2 月（早鳥起跑）</strong>
-              <span>・七年一貫（南藝大、南應大）<br>・一中科學班（2 月）<br>・身心障礙適性輔導安置（2–3 月）</span>
+              <span>・七年一貫（南藝大、南應大）<br>・一中科學班（2 月）<br>・身心障礙適性輔導安置（2–3 月）<br>・<strong>多元分數採計至寒假最後一天</strong></span>
             </div>
             <div class="tl-month">
               <strong>📅 3 月</strong>
@@ -1468,7 +1751,7 @@
                 <thead><tr><th>比序項目</th><th>最高分</th><th>重點說明</th></tr></thead>
                 <tbody>
                   <tr><td><strong>志願序</strong></td><td><strong>12 分</strong></td><td>第 1 序 12 → 第 2 序 11 → 第 3 序 10 → 第 4 序 9 → 第 5 序 8 → 第 6 序後 7 分。<br><span style="color:var(--muted);font-size:13px;">（前 5 序每序可填 3 校群組；同校多科算同一志願序）</span></td></tr>
-                  <tr><td><strong>多元學習表現</strong></td><td><strong>50 分</strong></td><td>競賽(10)＋獎勵(15)＋服務(15)＋社團(15)＋體適能(10)＋語言認證(5)，加總上限 50 分。</td></tr>
+                  <tr><td><strong>多元學習表現</strong></td><td><strong>50 分</strong></td><td>競賽(10)＋獎勵(15)＋服務(15)＋社團(15)＋體適能(10)＋語言認證(5)，加總上限 50 分。<br><span style="color:var(--muted);font-size:13px;">（採計至寒假最後一天 23:59 止）</span></td></tr>
                   <tr><td><strong>就近入學</strong></td><td><strong>10 分</strong></td><td>臺南區（含共同與變更就學區）一律 10 分。</td></tr>
                   <tr><td><strong>國中教育會考</strong></td><td><strong>36 分</strong></td><td>五科最高 35 分 ＋ 寫作測驗最高 1 分。</td></tr>
                 </tbody>
@@ -1537,7 +1820,17 @@
                 <div style="font-size:13.5px;font-weight:700;color:var(--ink);" id="calcTotal108">
                   含多元50＋就近10＋第1志願12：<br><strong style="font-size:17px;color:var(--sky-900);">總計 92.6 分</strong>
                 </div>
+                <button type="button" class="btn-jump-s5" id="btnJumpS5">去第 05 頁對照落點 →</button>
               </div>
+            </div>
+          </div>
+
+          <div class="fill-rule-strip" aria-label="志願單可填與不可填對照">
+            <div class="fill-rule-box is-yes">
+              <strong>✅ 可以填進會考志願單：</strong>臺南區高中職（日間部／進修部夜間部）。<strong>同校多科＝同一志願序（不扣分）</strong>，由左至右依序分發；換另一所學校才跳下一志願序。
+            </div>
+            <div class="fill-rule-box is-no">
+              <strong>❌ 不可填進會考志願單：</strong>科學班、特招甄選、完全免試、技優甄審、五專、藝才班、實用技能學程、體育班、中正預校、七年一貫、南科實中園區生獨招。
             </div>
           </div>
         </div>
@@ -1551,25 +1844,36 @@
         </div>
 
         <div class="slide-body">
-          <div class="grid-3">
+          <div class="score-link-bar" id="scoreLinkBar" aria-label="落點區間連動高亮">
+            <div class="sl-left">
+              <span>目前試算：<span class="sl-score-badge" id="s5CurrentScore">20.6 分</span></span>
+              <span class="sl-pill reach">🔴 衝刺（高於 +1.5）</span>
+              <span class="sl-pill match">🟡 落點（−1 ～ +1.5）</span>
+              <span class="sl-pill safe">🟢 保底（低於 −1）</span>
+            </div>
+            <button type="button" class="sl-toggle-btn" id="btnToggleHighlight" aria-pressed="true">連動高亮：開</button>
+          </div>
+
+          <div class="grid-3" id="s5Tables">
             <div class="panel top accent-sky">
               <h3>公立高中／綜高</h3>
               <table class="tv-table">
                 <thead><tr><th>學校（班別）</th><th>預估積分</th></tr></thead>
                 <tbody>
-                  <tr><td>臺南一中</td><td><strong>28.6</strong></td></tr>
-                  <tr><td>臺南女中 ／ 南科實中</td><td><strong>26.8</strong></td></tr>
-                  <tr><td>家齊高中（男／女）</td><td><strong>26.6 ／ 24.8</strong></td></tr>
-                  <tr><td>臺南二中</td><td><strong>23.6</strong></td></tr>
-                  <tr><td>新營(普) ／ 南大附(普) ／ 大灣</td><td><strong>21.6</strong></td></tr>
-                  <tr><td>沙崙國際高中</td><td><strong>20.6</strong></td></tr>
-                  <tr><td>南寧高中 ／ 南大附(綜)</td><td><strong>18.6</strong></td></tr>
-                  <tr><td>永仁高中 ／ 新化高中</td><td><strong>16.8 ／ 15.8</strong></td></tr>
-                  <tr><td>土城高中 ／ 北門高中</td><td><strong>14.6 ／ 12.6</strong></td></tr>
-                  <tr><td>善化高中</td><td><strong>11.8</strong></td></tr>
-                  <tr><td>新豐(綜) ／ 後壁(普) ／ 玉井(普)</td><td><strong>9.6</strong></td></tr>
+                  <tr data-scores="28.6"><td>臺南一中</td><td><strong>28.6</strong></td></tr>
+                  <tr data-scores="26.8"><td>臺南女中 ／ 南科實中</td><td><strong>26.8</strong></td></tr>
+                  <tr data-scores="26.6,24.8"><td>家齊高中（男／女）</td><td><strong>26.6 ／ 24.8</strong></td></tr>
+                  <tr data-scores="23.6"><td>臺南二中</td><td><strong>23.6</strong></td></tr>
+                  <tr data-scores="21.6"><td>新營(普) ／ 南大附(普) ／ 大灣</td><td><strong>21.6</strong></td></tr>
+                  <tr data-scores="20.6"><td>沙崙國際高中</td><td><strong>20.6</strong></td></tr>
+                  <tr data-scores="18.6"><td>南寧高中 ／ 南大附(綜)</td><td><strong>18.6</strong></td></tr>
+                  <tr data-scores="16.8,15.8"><td>永仁高中 ／ 新化高中</td><td><strong>16.8 ／ 15.8</strong></td></tr>
+                  <tr data-scores="14.6,12.6"><td>土城高中 ／ 北門高中</td><td><strong>14.6 ／ 12.6</strong></td></tr>
+                  <tr data-scores="11.8"><td>善化高中*</td><td><strong>11.8</strong></td></tr>
+                  <tr data-scores="9.6"><td>新豐(綜) ／ 後壁(普)* ／ 玉井(普)*</td><td><strong>9.6</strong></td></tr>
                 </tbody>
               </table>
+              <div class="s5-note"><strong>* 完免回流校：</strong>善化、後壁、曾文農工、玉井、白河、北門農工、新營高工等初始名額較少，6 月中旬會有缺額回流。</div>
             </div>
 
             <div class="panel top accent-sun">
@@ -1577,18 +1881,21 @@
               <table class="tv-table">
                 <thead><tr><th>學校・科別</th><th>預估積分</th></tr></thead>
                 <tbody>
-                  <tr><td>成大南工：電機 ／ 資訊</td><td><strong>22.4</strong></td></tr>
-                  <tr><td>成大南工：飛機修護</td><td><strong>21.4</strong></td></tr>
-                  <tr><td>成大南工：化工</td><td><strong>20.4</strong></td></tr>
-                  <tr><td>成大南工：電子 ／ 機械</td><td><strong>19.4</strong></td></tr>
-                  <tr><td>成大南工：製圖 ／ 土木 ／ 汽車</td><td><strong>18.4 ／ 17.4 ／ 16.4</strong></td></tr>
-                  <tr><td>成大南工：板金 ／ 鑄造</td><td><strong>15.4 ／ 14.4</strong></td></tr>
-                  <tr><td>臺南高商：應用英語</td><td><strong>21.6</strong></td></tr>
-                  <tr><td>臺南高商：商經 ／ 國貿 ／ 資處</td><td><strong>20.6</strong></td></tr>
-                  <tr><td>臺南高商：會計 ／ 廣設 ／ 觀光</td><td><strong>19.4 ／ 18.4 ／ 17.4</strong></td></tr>
-                  <tr><td>新化高工：資訊・電機・電子 ／ 機械</td><td><strong>17.4 ／ 16.4</strong></td></tr>
+                  <tr data-scores="22.4"><td>成大南工：電機 ／ 資訊</td><td><strong>22.4</strong></td></tr>
+                  <tr data-scores="21.4"><td>成大南工：飛機修護</td><td><strong>21.4</strong></td></tr>
+                  <tr data-scores="20.4"><td>成大南工：機械 ／ 化工</td><td><strong>20.4</strong></td></tr>
+                  <tr data-scores="19.4"><td>成大南工：電子 ／ 製圖</td><td><strong>19.4</strong></td></tr>
+                  <tr data-scores="18.4,17.4,16.4"><td>成大南工：建築 ／ 土木 ／ 汽車</td><td><strong>18.4 ／ 17.4 ／ 16.4</strong></td></tr>
+                  <tr data-scores="15.4,14.4"><td>成大南工：鑄造 ／ 板金</td><td><strong>15.4 ／ 14.4</strong></td></tr>
+                  <tr data-scores="21.6"><td>臺南高商：應用英語</td><td><strong>21.6</strong></td></tr>
+                  <tr data-scores="20.6"><td>臺南高商：商經 ／ 國貿</td><td><strong>20.6</strong></td></tr>
+                  <tr data-scores="19.4,18.4,17.4"><td>臺南高商：會計 ／ 廣設 ／ 觀光</td><td><strong>19.4 ／ 18.4 ／ 17.4</strong></td></tr>
+                  <tr data-scores="22.4,20.4"><td>家齊高中（職科）：服飾 ／ 餐飲</td><td><strong>22.4 ／ 20.4</strong></td></tr>
+                  <tr data-scores="17.4"><td>新化高工：機械 ／ 電機</td><td><strong>17.4</strong></td></tr>
+                  <tr data-scores="16.4"><td>新營高工*：資訊 ／ 電機 ／ 製圖</td><td><strong>16.4</strong></td></tr>
                 </tbody>
               </table>
+              <div class="s5-note"><strong>變動提醒：</strong>玉井工商預告擬停招日間部廣設科（以正式簡章為準）。</div>
             </div>
 
             <div class="panel top accent-mint">
@@ -1596,16 +1903,17 @@
               <table class="tv-table">
                 <thead><tr><th>學校（科別）</th><th>預估積分</th></tr></thead>
                 <tbody>
-                  <tr><td>黎明高中（菁英班）</td><td><strong>21.6</strong></td></tr>
-                  <tr><td>德光中學</td><td><strong>20.6</strong></td></tr>
-                  <tr><td>港明高中</td><td><strong>16.8</strong></td></tr>
-                  <tr><td>聖功女中</td><td><strong>15.8</strong></td></tr>
-                  <tr><td>瀛海高中 ／ 黎明（普通班）</td><td><strong>13.6</strong></td></tr>
-                  <tr><td>慈濟高中 ／ 南光（普通班）</td><td><strong>12.6</strong></td></tr>
-                  <tr><td>長榮高中（普通班）</td><td><strong>11.6</strong></td></tr>
-                  <tr><td colspan="2" style="background:var(--sun-50);font-size:14px;"><strong>五專參考（採五專比序積分，非 36 分制）</strong><br>臺南護專：護理科 <strong>79.6</strong>｜化妝品 <strong>76.6</strong>｜老人服務 <strong>73.6</strong></td></tr>
+                  <tr data-scores="21.6,13.6"><td>黎明高中（菁英 ／ 常態）</td><td><strong>21.6 ／ 13.6</strong></td></tr>
+                  <tr data-scores="20.6"><td>德光中學</td><td><strong>20.6</strong></td></tr>
+                  <tr data-scores="16.8"><td>港明高中</td><td><strong>16.8</strong></td></tr>
+                  <tr data-scores="15.8"><td>聖功女中</td><td><strong>15.8</strong></td></tr>
+                  <tr data-scores="12.6"><td>慈濟高中 ／ 瀛海高中</td><td><strong>12.6</strong></td></tr>
+                  <tr data-scores="12.6,11.6"><td>光華高中*（普通 ／ 綜高）</td><td><strong>12.6 ／ 11.6</strong></td></tr>
+                  <tr data-scores="11.6"><td>長榮高中（普通班）</td><td><strong>11.6</strong></td></tr>
+                  <tr><td colspan="2" style="background:var(--sun-50);font-size:13.5px;"><strong>五專參考（採五專比序積分，非 36 分制）</strong><br>臺南護專：護理科 <strong>79.6</strong>｜化妝品 <strong>76.6</strong>｜老人服務 <strong>73.6</strong></td></tr>
                 </tbody>
               </table>
+              <div class="s5-note"><strong>註：</strong>中信國際＝原興國高中｜六信高中僅招進修部／實技班｜南光、明達、崑山未列預估分。</div>
             </div>
           </div>
         </div>
@@ -1795,23 +2103,19 @@
                   <table class="tv-table" style="font-size:13.5px;line-height:1.42;">
                     <thead><tr><th style="width:26%;">學校</th><th>開設群科／特色</th></tr></thead>
                     <tbody>
-                      <tr><td><strong>成大南工</strong></td><td>機械群—電腦繪圖、動力機械群—汽車修護</td></tr>
-                      <tr><td><strong>新化高工</strong></td><td>電機電子群—水電技術、土木建築群—營造技術、動力機械群—汽車修護</td></tr>
+                      <tr><td><strong>成大南工</strong></td><td>機械群—電腦繪圖</td></tr>
+                      <tr><td><strong>新化高工</strong></td><td>機械群—電腦繪圖、電機電子群—水電技術、土木建築群—營造技術（夜）</td></tr>
                       <tr><td><strong>曾文家商</strong></td><td>商業群—銷售事務、設計群—廣告技術</td></tr>
-                      <tr><td><strong>玉井工商</strong></td><td>設計群—裝潢技術、電機電子群—視聽電子修護</td></tr>
-                      <tr><td><strong>曾文農工</strong></td><td>商業群—多媒體設計、農業群—園藝技術、食品群—烘焙食品</td></tr>
-                      <tr><td><strong>新營高工</strong></td><td>商業群—多媒體技術、電機電子群—水電技術、餐旅群—餐飲技術</td></tr>
-                      <tr><td><strong>白河商工</strong></td><td>動力機械群—汽車修護、電機電子群—水電技術、商業群—銷售事務</td></tr>
+                      <tr><td><strong>玉井工商</strong></td><td>電機電子群—視聽電子修護、設計群—廣告技術、餐旅群—餐飲技術</td></tr>
+                      <tr><td><strong>曾文農工</strong></td><td>動力機械群—汽車修護、設計群—多媒體技術、食品群—烘焙食品</td></tr>
+                      <tr><td><strong>新營高工</strong></td><td>電機電子群—電機修護、設計群—多媒體技術、餐旅群—餐飲技術</td></tr>
+                      <tr><td><strong>白河商工</strong></td><td>動力機械群—汽車修護、電機電子群—水電技術、設計群—多媒體技術</td></tr>
                       <tr><td><strong>北門農工</strong></td><td>機械群—電腦繪圖</td></tr>
-                      <tr><td><strong>臺南海事</strong></td><td>海事群—船舶機電、食品群—烘焙食品、水產群—水產養殖技術</td></tr>
-                      <tr><td><strong>臺南高商</strong></td><td>設計群—廣告技術</td></tr>
-                      <tr><td><strong>新營高中</strong></td><td>餐旅群—餐飲技術、設計群—多媒體技術</td></tr>
-                      <tr><td><strong>新榮高中</strong></td><td>餐旅群—餐飲技術</td></tr>
-                      <tr><td><strong>育德工家</strong></td><td>動力機械群—汽車修護、餐旅群—餐飲技術</td></tr>
+                      <tr><td><strong>臺南海事</strong></td><td>食品群—烘焙食品、水產群—水產養殖技術</td></tr>
+                      <tr><td><strong>亞洲餐旅</strong></td><td>餐旅群—餐飲技術</td></tr>
+                      <tr><td><strong>六信高中</strong></td><td>農業群—寵物經營、餐旅群—餐飲技術、食品群—烘焙食品</td></tr>
+                      <tr><td><strong>南英商工</strong></td><td>動力機械群—機車修護、餐旅群—餐飲技術</td></tr>
                       <tr><td><strong>慈幼工商</strong></td><td>動力機械群—汽車修護、食品群—烘焙食品</td></tr>
-                      <tr><td><strong>陽明工商</strong></td><td>餐旅群—旅遊事務、電機電子群—水電技術</td></tr>
-                      <tr><td><strong>六信高中</strong></td><td>農業群—寵物經營、餐旅群—餐飲技術</td></tr>
-                      <tr><td><strong>華德工家</strong></td><td>動力機械群—汽車修護、食品群—烘焙食品</td></tr>
                     </tbody>
                   </table>
                 </div>
@@ -1825,16 +2129,15 @@
                       <tr><td><strong>新營高工</strong></td><td>製圖、資訊、機械、模具</td></tr>
                       <tr><td><strong>成大南工</strong></td><td>板金</td></tr>
                       <tr><td><strong>曾文農工</strong></td><td>電機、化工、食品加工</td></tr>
-                      <tr><td><strong>家齊高中</strong></td><td>服裝設計、整體造型特色</td></tr>
+                      <tr><td><strong>家齊高中</strong></td><td>餐飲管理、流行服飾、整體造型特色</td></tr>
                       <tr><td><strong>臺南高商</strong></td><td>國際貿易、觀光事業、廣告設計、應用英語</td></tr>
-                      <tr><td><strong>臺南海事</strong></td><td>水產養殖</td></tr>
-                      <tr><td><strong>白河商工</strong></td><td>電子商務、電腦機械製圖、資訊、資料處理</td></tr>
-                      <tr><td><strong>陽明工商</strong></td><td>商業經營、家具木工、汽車</td></tr>
+                      <tr><td><strong>臺南海事</strong></td><td>AI 智慧機器人、水產養殖</td></tr>
+                      <tr><td><strong>白河商工</strong></td><td>商業經營、電腦機械製圖、資訊、資料處理</td></tr>
                       <tr><td><strong>育德工家</strong></td><td>飛機修護、餐飲管理</td></tr>
                       <tr><td><strong>長榮高中</strong></td><td>廣告設計、應用英語</td></tr>
                       <tr><td><strong>長榮女中</strong></td><td>美容、餐飲管理、時尚造型</td></tr>
-                      <tr><td><strong>光華高中</strong></td><td>多媒體設計、動漫國際、流行服飾、美食文化</td></tr>
-                      <tr><td><strong>南英商工</strong></td><td>汽車、多媒體動畫、觀光事業、餐飲管理、電影電視</td></tr>
+                      <tr><td><strong>光華高中</strong></td><td>幼兒保育、動漫國際、流行服飾、美食文化</td></tr>
+                      <tr><td><strong>南英商工</strong></td><td>汽車、多媒體動畫、應用日語、餐飲管理、電影電視</td></tr>
                     </tbody>
                   </table>
                 </div>
@@ -1844,20 +2147,19 @@
                     ✅ 進修部（夜間部）可以填進會考免試志願單，與其他須另行報名的獨立管道不同。
                   </div>
                   <table class="tv-table" style="font-size:13.5px;line-height:1.42;">
-                    <thead><tr><th style="width:26%;">學校</th><th>進修部（夜間）開設科別</th></tr></thead>
+                    <thead><tr><th style="width:26%;">學校</th><th>進修部（夜間）開設科別（12 校）</th></tr></thead>
                     <tbody>
-                      <tr><td><strong>臺南一中</strong></td><td>普通科</td></tr>
-                      <tr><td><strong>新豐高中</strong></td><td>商業經營、國際貿易</td></tr>
-                      <tr><td><strong>新化高工</strong></td><td>電子科</td></tr>
                       <tr><td><strong>北門農工</strong></td><td>資料處理</td></tr>
+                      <tr><td><strong>成大南工</strong></td><td>機械、資訊、電子、電機、建築、機電、室內空間設計、電腦機械製圖</td></tr>
+                      <tr><td><strong>新化高工</strong></td><td>電子科</td></tr>
                       <tr><td><strong>新營高工</strong></td><td>餐飲管理</td></tr>
-                      <tr><td><strong>成大南工</strong></td><td>機械、資訊、電子、電機、建築、室內空間設計、電腦機械製圖</td></tr>
-                      <tr><td><strong>陽明工商</strong></td><td>餐飲管理</td></tr>
-                      <tr><td><strong>育德工家</strong></td><td>餐飲管理</td></tr>
+                      <tr><td><strong>新豐高中</strong></td><td>商業經營、照顧服務</td></tr>
+                      <tr><td><strong>臺南一中</strong></td><td>普通科</td></tr>
                       <tr><td><strong>臺南高商</strong></td><td>商業經營、資料處理、觀光事業、餐飲管理</td></tr>
                       <tr><td><strong>六信高中</strong></td><td>資料處理、餐飲管理、照顧服務</td></tr>
+                      <tr><td><strong>育德工家</strong></td><td>餐飲管理</td></tr>
+                      <tr><td><strong>亞洲餐旅</strong></td><td>烘焙</td></tr>
                       <tr><td><strong>南英商工</strong></td><td>汽車、餐飲管理</td></tr>
-                      <tr><td><strong>亞洲餐旅</strong></td><td>餐飲管理</td></tr>
                       <tr><td><strong>慈幼工商</strong></td><td>汽車、資訊</td></tr>
                     </tbody>
                   </table>
@@ -1889,6 +2191,41 @@
       <div class="cd-schools">
         <h4 id="cdSchoolsTitle">臺南市開科學校與科別</h4>
         <ul class="cd-school-ul" id="cdSchoolList"></ul>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 網路填志願網址小卡視窗 -->
+  <dialog class="entry-dialog" id="entryDialog" aria-labelledby="edTitle">
+    <div class="ed-head">
+      <div>
+        <h3 id="edTitle">🔗 臺南區網路填志願入口</h3>
+        <small>新市國中上機模擬與正式選填共用小卡（建議使用 Chrome 瀏覽器）</small>
+      </div>
+      <button type="button" class="cd-close" id="edClose" aria-label="關閉網址小卡視窗">✕ 關閉</button>
+    </div>
+    <div class="ed-body">
+      <div class="ed-qr-card">
+        <img src="data:image/png;base64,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" alt="臺南區網路填志願系統 QR Code">
+        <span>手機掃描開啟選填入口</span>
+      </div>
+      <div class="ed-info">
+        <div class="ed-url-box">
+          <div class="ed-url-text" id="entryUrlText">https://tn.entry.edu.tw</div>
+          <div class="ed-url-actions">
+            <button type="button" class="ed-action-btn" id="btnCopyEntryUrl">📋 複製網址</button>
+            <a class="ed-link-btn" href="https://tn.entry.edu.tw" target="_blank" rel="noopener noreferrer">↗ 開新分頁</a>
+          </div>
+        </div>
+        <div class="ed-login-card">
+          <strong>🔑 登入規則（臺南區免試系統）</strong><br>
+          ・<strong>帳號：</strong>7 碼學號<br>
+          ・<strong>密碼：</strong>8 碼（身分證末 4 碼 ＋ 生日月日 4 碼）
+        </div>
+        <div class="ed-note-pill">
+          ⏰ <strong>多元學習表現</strong>採計至<strong>寒假最後一天（23:59 止）</strong>。<br>
+          📋 選填前請先對照紙本參考冊與 A4 手寫單，確認可填／不可填管道。
+        </div>
       </div>
     </div>
   </dialog>
@@ -2256,6 +2593,45 @@
       });
       wriSel.addEventListener("change", updateCalc);
 
+      let lastTotal36 = 20.6;
+      let s5HighlightOn = true;
+
+      function updateS5Highlight() {
+        const badge = document.getElementById("s5CurrentScore");
+        if (badge) badge.textContent = `${lastTotal36.toFixed(1)} 分`;
+        const rows = document.querySelectorAll("#s5Tables tbody tr[data-scores]");
+        rows.forEach(tr => {
+          tr.classList.remove("is-safe", "is-match", "is-reach");
+          if (!s5HighlightOn) return;
+          const scores = tr.dataset.scores.split(",").map(Number).filter(n => !Number.isNaN(n));
+          if (!scores.length) return;
+          const hi = Math.max(...scores);
+          const lo = Math.min(...scores);
+          if (lo <= lastTotal36 + 1.5 && hi >= lastTotal36 - 1.0) {
+            tr.classList.add("is-match");
+          } else if (hi < lastTotal36 - 1.0) {
+            tr.classList.add("is-safe");
+          } else {
+            tr.classList.add("is-reach");
+          }
+        });
+      }
+
+      const btnToggleHighlight = document.getElementById("btnToggleHighlight");
+      if (btnToggleHighlight) {
+        btnToggleHighlight.addEventListener("click", () => {
+          s5HighlightOn = !s5HighlightOn;
+          btnToggleHighlight.setAttribute("aria-pressed", String(s5HighlightOn));
+          btnToggleHighlight.textContent = s5HighlightOn ? "連動高亮：開" : "連動高亮：關";
+          updateS5Highlight();
+        });
+      }
+
+      const btnJumpS5 = document.getElementById("btnJumpS5");
+      if (btnJumpS5) {
+        btnJumpS5.addEventListener("click", () => goSlide(4));
+      }
+
       function updateCalc() {
         const subSum = subIds.reduce((acc, id) => acc + GRADE_PTS[document.getElementById(id).value], 0);
         const wriPt = WRI_PTS[wriSel.value];
@@ -2265,6 +2641,8 @@
         document.getElementById("calcScore").textContent = `${total36.toFixed(1)} 分`;
         document.getElementById("calcTotal108").innerHTML =
           `含多元50＋就近10＋第1志願12：<br><strong style="font-size:17px;color:var(--sky-900);">108 分總計 ${total108.toFixed(1)} 分</strong>`;
+        lastTotal36 = total36;
+        updateS5Highlight();
       }
 
       document.querySelectorAll("[data-preset]").forEach(btn => {
@@ -2468,6 +2846,46 @@
       dialog.addEventListener("click", (ev) => {
         if (ev.target === dialog) dialog.close();
       });
+
+      /* ==================== 6. 選填網址小卡視窗 ==================== */
+      const entryDialog = document.getElementById("entryDialog");
+      const btnEntryCard = document.getElementById("btnEntryCard");
+      const edClose = document.getElementById("edClose");
+      const btnCopyEntryUrl = document.getElementById("btnCopyEntryUrl");
+      if (btnEntryCard && entryDialog) {
+        btnEntryCard.addEventListener("click", () => entryDialog.showModal());
+      }
+      if (edClose && entryDialog) {
+        edClose.addEventListener("click", () => entryDialog.close());
+      }
+      if (entryDialog) {
+        entryDialog.addEventListener("click", (ev) => {
+          if (ev.target === entryDialog) entryDialog.close();
+        });
+      }
+      if (btnCopyEntryUrl) {
+        btnCopyEntryUrl.addEventListener("click", async () => {
+          const url = "https://tn.entry.edu.tw";
+          try {
+            await navigator.clipboard.writeText(url);
+          } catch (_) {
+            const ta = document.createElement("textarea");
+            ta.value = url;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+          }
+          btnCopyEntryUrl.textContent = "✅ 已複製網址";
+          btnCopyEntryUrl.classList.add("is-copied");
+          setTimeout(() => {
+            btnCopyEntryUrl.textContent = "📋 複製網址";
+            btnCopyEntryUrl.classList.remove("is-copied");
+          }, 1800);
+        });
+      }
     })();
   </script>
 </body>
