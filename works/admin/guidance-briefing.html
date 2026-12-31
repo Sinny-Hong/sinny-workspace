@@ -1446,6 +1446,202 @@
     @media (max-width: 900px) {
       .fill-rule-strip { grid-template-columns: 1fr; }
     }
+
+    /* ==================== 第 03 頁：可點擊學校列與介紹小卡視窗 ==================== */
+    .school-row.is-clickable {
+      padding: 10px 10px;
+      margin: 0 -6px;
+      border-radius: 12px;
+      border-bottom: 1px solid var(--line);
+      cursor: pointer;
+      transition: background 0.14s ease, transform 0.12s ease, box-shadow 0.14s ease;
+    }
+    .school-row.is-clickable:hover,
+    .school-row.is-clickable:focus-visible {
+      background: var(--sky-50);
+      box-shadow: inset 3px 0 0 var(--sky-500);
+      outline: none;
+    }
+    .school-row-more {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--sky-700);
+      background: var(--sky-50);
+      border: 1px solid var(--sky-200);
+      border-radius: 999px;
+      padding: 1px 8px;
+      white-space: nowrap;
+    }
+    .school-row.is-clickable:hover .school-row-more {
+      background: var(--sky-600);
+      border-color: var(--sky-600);
+      color: #fff;
+    }
+
+    dialog.school-dialog {
+      border: 2px solid var(--sky-200);
+      border-radius: 22px;
+      padding: 0;
+      width: min(720px, 94vw);
+      max-width: 94vw;
+      max-height: 90dvh;
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+      overflow: hidden;
+    }
+    dialog.school-dialog::backdrop {
+      background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(4px);
+    }
+    .sd-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: linear-gradient(135deg, var(--sky-50), #fff 62%, var(--mint-50));
+      border-bottom: 1.5px solid var(--sky-100);
+    }
+    .sd-head h3 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 900;
+      color: var(--sky-900);
+      line-height: 1.25;
+    }
+    .sd-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+      align-items: center;
+    }
+    .sd-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+      background: var(--sky-100);
+      color: var(--sky-900);
+      border: 1px solid var(--sky-200);
+    }
+    .sd-badge.mint { background: var(--mint-50); border-color: #6ee7b7; color: #065f46; }
+    .sd-badge.sun { background: var(--sun-50); border-color: var(--sun-200); color: #92400e; }
+    .sd-body {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      max-height: calc(90dvh - 140px);
+    }
+    .sd-sec {
+      border-radius: 14px;
+      border: 1.5px solid var(--line);
+      background: #f8fafc;
+      padding: 11px 13px;
+    }
+    .sd-sec h4 {
+      margin: 0 0 7px;
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--sky-900);
+    }
+    .sd-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .sd-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1.5px solid var(--sky-200);
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 800;
+    }
+    .sd-chip.prac {
+      background: var(--sun-50);
+      border-color: var(--sun-200);
+      color: #78350f;
+    }
+    .sd-chip small {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .sd-dept-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .sd-dept-group-row {
+      display: grid;
+      grid-template-columns: 110px 1fr;
+      gap: 8px;
+      align-items: start;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .sd-group-label {
+      font-weight: 900;
+      color: var(--sky-800);
+      font-size: 13px;
+      padding-top: 2px;
+    }
+    .sd-trans-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .sd-trans-card {
+      background: #fff;
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      padding: 9px 10px;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+    .sd-trans-card strong {
+      display: block;
+      font-size: 13px;
+      color: var(--sky-900);
+      margin-bottom: 3px;
+    }
+    .sd-missing {
+      color: #94a3b8;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .sd-note {
+      margin-top: 8px;
+      font-size: 12.5px;
+      color: #475569;
+      line-height: 1.4;
+    }
+    .sd-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 18px 13px;
+      border-top: 1px solid var(--line);
+      background: #f8fafc;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    @media (max-width: 640px) {
+      .sd-dept-group-row { grid-template-columns: 1fr; gap: 3px; }
+      .sd-trans-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -2193,6 +2389,36 @@
     </div>
   </dialog>
 
+  <!-- 第 03 頁：學校介紹小卡視窗（同步升學專區欄位：科系、升學管道、交通及住宿） -->
+  <dialog class="school-dialog" id="schoolDialog" aria-labelledby="sdTitle">
+    <div class="sd-head">
+      <div>
+        <h3 id="sdTitle">學校名稱</h3>
+        <div class="sd-meta-row" id="sdMeta"></div>
+      </div>
+      <button type="button" class="cd-close" id="sdClose" aria-label="關閉學校介紹小卡">✕ 關閉</button>
+    </div>
+    <div class="sd-body">
+      <div class="sd-sec">
+        <h4>📚 開設科系</h4>
+        <div id="sdDepts"></div>
+      </div>
+      <div class="sd-sec">
+        <h4>🧭 升學管道與特色班別</h4>
+        <div id="sdPipelines"></div>
+      </div>
+      <div class="sd-sec">
+        <h4>🚌 交通與住宿</h4>
+        <div class="sd-trans-grid" id="sdTransport"></div>
+        <div class="sd-note" id="sdTransNote" hidden></div>
+      </div>
+    </div>
+    <div class="sd-foot">
+      <span id="sdSourceNote">資料對齊升學專區（科系・管道・交通・住宿）</span>
+      <a class="ed-link-btn" id="sdWebsite" href="#" target="_blank" rel="noopener noreferrer" hidden>↗ 前往學校官網</a>
+    </div>
+  </dialog>
+
   <script src="https://sinny-hong.github.io/spedu-labs/info/tainan-map-data.js"></script>
   <script src="https://sinny-hong.github.io/spedu-labs/info/tainan-schools-data.js"></script>
   <script src="https://sinny-hong.github.io/spedu-labs/info/taiwan-map-data.js"></script>
@@ -2267,6 +2493,171 @@
       /* ==================== 2. 第 3 頁：臺南市 54 校互動地圖 ==================== */
       const tnMapData = window.TAINAN_SPEDU_MAP;
       const tnSchools = window.TAINAN_ALL_SCHOOLS || [];
+        const MILITARY_SCHOOL = {
+          name: "中正國防幹部預備學校（中正預校）",
+          county: "高雄市",
+          areaLabel: "高雄市鳳山區・軍校（跨區報名）",
+          depts: "4–5 月報名；採會考＋智力測驗＋體檢＋口試；分陸軍、海軍、政戰、空軍（飛行／地勤），免學費住校",
+          deptList: ["陸軍", "海軍陸戰隊", "空軍（飛行）", "空軍（地勤）", "政治作戰"],
+          pipelineDesc: "4–5 月報名（軍校獨立甄選，不可填進會考志願單）；採計會考＋智力測驗＋體檢＋口試。",
+          transport: {
+            schoolBus: null,
+            dorm: "一律住校（免學費、公費供應）",
+            publicBus: null,
+            note: "校址位於高雄市鳳山區，詳細收假／返鄉交通依當年簡章與學校公告。"
+          }
+        };
+
+        /* 03 升學地圖：學校介紹小卡視窗（同步升學專區欄位） */
+        const schoolDialog = document.getElementById("schoolDialog");
+        const sdClose = document.getElementById("sdClose");
+        if (sdClose && schoolDialog) sdClose.addEventListener("click", () => schoolDialog.close());
+        if (schoolDialog) {
+          schoolDialog.addEventListener("click", (ev) => {
+            if (ev.target === schoolDialog) schoolDialog.close();
+          });
+        }
+
+        const fmtTrans = (v) => v ? esc(v) : `<span class="sd-missing">從缺（待查核）</span>`;
+
+        function openSchoolCard(s, mode) {
+          if (!schoolDialog || !s) return;
+          document.getElementById("sdTitle").textContent = s.name || "";
+
+          // Badges
+          const badges = [];
+          if (mode === "military") {
+            badges.push(`<span class="sd-badge sun">軍校・跨區報名</span>`);
+            badges.push(`<span class="sd-badge">高雄市鳳山區</span>`);
+          } else if (mode === "tw") {
+            badges.push(`<span class="sd-badge mint">五專</span>`);
+            if (s.region) badges.push(`<span class="sd-badge">${esc(s.region)}</span>`);
+            if (s.areaLabel) badges.push(`<span class="sd-badge">${esc(s.areaLabel)}</span>`);
+          } else {
+            if (s.ownership) badges.push(`<span class="sd-badge">${esc(s.ownership)}</span>`);
+            if (s.category) badges.push(`<span class="sd-badge mint">${esc(s.category)}</span>`);
+            if (s.district) badges.push(`<span class="sd-badge">${esc(s.district)}</span>`);
+          }
+          document.getElementById("sdMeta").innerHTML = badges.join("");
+
+          // 1. 科系
+          const deptsEl = document.getElementById("sdDepts");
+          if (mode === "military") {
+            deptsEl.innerHTML = `<div class="sd-chips">${(s.deptList || []).map(d => `<span class="sd-chip">${esc(d)}</span>`).join("")}</div>`;
+          } else if (mode === "tw") {
+            const gHtml = (s.groups || []).length
+              ? `<div class="sd-chips" style="margin-bottom:8px;">${s.groups.map(g => `<span class="sd-badge mint">${esc(g)}</span>`).join("")}</div>`
+              : "";
+            const dHtml = (s.departments || []).length
+              ? `<div class="sd-chips">${s.departments.map(d => `<span class="sd-chip">${esc(d)}</span>`).join("")}</div>`
+              : `<span class="sd-missing">從缺</span>`;
+            deptsEl.innerHTML = gHtml + dHtml;
+          } else {
+            const list = s.departments || [];
+            if (!list.length) {
+              deptsEl.innerHTML = `<span class="sd-missing">從缺</span>`;
+            } else {
+              const grouped = new Map();
+              list.forEach(d => {
+                const g = d.group || "一般科別";
+                if (!grouped.has(g)) grouped.set(g, []);
+                grouped.get(g).push(d);
+              });
+              deptsEl.innerHTML = `<div class="sd-dept-groups">${
+                [...grouped.entries()].map(([g, items]) => `
+                  <div class="sd-dept-group-row">
+                    <span class="sd-group-label">${esc(g)}</span>
+                    <div class="sd-chips">${items.map(it =>
+                      `<span class="sd-chip${it.isPractical ? " prac" : ""}">${esc(it.dept)}${it.isPractical ? "<small>實技</small>" : ""}</span>`
+                    ).join("")}</div>
+                  </div>
+                `).join("")
+              }</div>`;
+            }
+          }
+
+          // 2. 升學管道
+          const pipesEl = document.getElementById("sdPipelines");
+          if (mode === "military") {
+            pipesEl.innerHTML = `<div style="font-size:14px;line-height:1.5;">${esc(s.pipelineDesc)}</div>`;
+          } else if (mode === "tw") {
+            const pText = s.pipelineNote || "五專管道（不可填進會考免試志願單，須另行報名）";
+            pipesEl.innerHTML = `
+              <div class="sd-chips">
+                <span class="sd-badge mint">${esc(pText)}</span>
+                <span class="sd-badge sun">不可填會考志願單（另行報名）</span>
+              </div>
+              <div class="sd-note">可留意五專完全免試（4–5 月）、五專優先免試（5 月）與五專聯合免試（6 月）。</div>
+            `;
+          } else {
+            const mainPipe = s.filterGroup === "五專"
+              ? "五專管道（完免／優免／聯免，不可填會考志願單）"
+              : "臺南區一般免試入學（大免，可填會考志願單）";
+            const extra = (s.otherPipelines || "").split("、").filter(Boolean);
+            const extraHtml = extra.length
+              ? extra.map(tag => {
+                  const cls = tag.includes("藝才") ? "mint" : (tag.includes("進修") ? "" : "sun");
+                  return `<span class="sd-badge ${cls}">${esc(tag)}</span>`;
+                }).join("")
+              : "";
+            pipesEl.innerHTML = `
+              <div class="sd-chips">
+                <span class="sd-badge ${s.filterGroup === "五專" ? "sun" : "mint"}">${esc(mainPipe)}</span>
+                ${extraHtml}
+              </div>
+              ${s.otherPipelines ? `<div class="sd-note">特殊班別／其他管道實際名額與報名時間，請以當年度正式簡章為準。</div>` : ""}
+            `;
+          }
+
+          // 3. 交通與住宿
+          const tr = s.transport || {};
+          document.getElementById("sdTransport").innerHTML = `
+            <div class="sd-trans-card"><strong>🚌 交通車</strong>${fmtTrans(tr.schoolBus)}</div>
+            <div class="sd-trans-card"><strong>🏠 住宿</strong>${fmtTrans(tr.dorm)}</div>
+            <div class="sd-trans-card"><strong>🚍 公車</strong>${fmtTrans(tr.publicBus)}</div>
+          `;
+          const noteEl = document.getElementById("sdTransNote");
+          if (tr.note) {
+            noteEl.textContent = `補充說明：${tr.note}`;
+            noteEl.hidden = false;
+          } else {
+            noteEl.hidden = true;
+          }
+
+          // 4. 官網按鈕
+          const webEl = document.getElementById("sdWebsite");
+          if (s.website) {
+            webEl.href = s.website;
+            webEl.textContent = `↗ ${s.websiteLabel || "前往學校官網"}`;
+            webEl.hidden = false;
+          } else {
+            webEl.hidden = true;
+          }
+
+          document.getElementById("sdSourceNote").textContent = mode === "tw"
+            ? "資料對齊升學專區全國五專清單（科系・管道・交通・住宿）"
+            : (mode === "military"
+                ? "軍校獨立報名提醒（實際規定以當年簡章為準）"
+                : "資料對齊升學專區臺南市 54 校清單（科系・管道・交通・住宿）");
+
+          schoolDialog.showModal();
+        }
+
+        function bindSchoolRowClick(container, items, mode) {
+          container.querySelectorAll(".school-row[data-idx]").forEach(row => {
+            const open = () => openSchoolCard(items[Number(row.dataset.idx)], mode);
+            row.addEventListener("click", open);
+            row.addEventListener("keydown", (ev) => {
+              if (ev.key === "Enter" || ev.key === " ") {
+                ev.preventDefault();
+                open();
+              }
+            });
+          });
+        }
+
+
+
       if (tnMapData && tnSchools.length) {
         let tnGroup = "all", tnDist = "東區";
         const distAny = new Set(tnSchools.map(s => s.district));
@@ -2320,13 +2711,6 @@
         svg.appendChild(gS); svg.appendChild(gL); svg.appendChild(gB);
         document.getElementById("tnMapHost").appendChild(svg);
 
-        const MILITARY_SCHOOL = {
-          name: "中正國防幹部預備學校（中正預校）",
-          county: "高雄市",
-          areaLabel: "高雄市鳳山區・軍校（跨區報名）",
-          depts: "4–5 月報名；採會考＋智力測驗＋體檢＋口試；分陸軍、海軍、政戰、空軍（飛行／地勤），免學費住校"
-        };
-
         /* 03 升學地圖模式切換（臺南市 ↔ 全國五專） */
         const tnPane = document.getElementById("tnMapPane");
         const twPane = document.getElementById("twMapPane");
@@ -2367,16 +2751,21 @@
             badges.forEach(el => { el.style.display = "none"; });
             document.getElementById("tnDistTitle").textContent = "軍校（高雄鳳山）";
             document.getElementById("tnDistCount").textContent = "共 1 校";
-            document.getElementById("tnSchoolList").innerHTML = `
-              <div class="school-row">
+            const tnListEl = document.getElementById("tnSchoolList");
+            tnListEl.innerHTML = `
+              <div class="school-row is-clickable" role="button" tabindex="0" data-idx="0" aria-label="查看${esc(MILITARY_SCHOOL.name)}介紹小卡">
                 <div class="school-row-head">
                   <span class="school-row-name">${esc(MILITARY_SCHOOL.name)}</span>
-                  <span class="school-row-meta">${esc(MILITARY_SCHOOL.areaLabel)}</span>
+                  <span style="display:flex;align-items:center;gap:6px;">
+                    <span class="school-row-meta">${esc(MILITARY_SCHOOL.areaLabel)}</span>
+                    <span class="school-row-more">介紹 ›</span>
+                  </span>
                 </div>
                 <p class="school-row-depts">${esc(MILITARY_SCHOOL.depts)}</p>
                 <div class="pipe-tags"><span class="pipe-tag">校址在臺南以外（可切換「全國五專 → 軍校」查看高雄市位置）</span></div>
               </div>
             `;
+            bindSchoolRowClick(tnListEl, [MILITARY_SCHOOL], "military");
             return;
           }
 
@@ -2406,7 +2795,8 @@
           const list = filtered.filter(s => s.district === tnDist);
           document.getElementById("tnDistTitle").textContent = tnDist;
           document.getElementById("tnDistCount").textContent = `共 ${list.length} 校`;
-          document.getElementById("tnSchoolList").innerHTML = list.map(s => {
+          const tnListEl = document.getElementById("tnSchoolList");
+          tnListEl.innerHTML = list.map((s, idx) => {
             const extra = (s.otherPipelines || "").split("、").filter(Boolean);
             const tagsHtml = extra.length
               ? `<div class="pipe-tags">${extra.map(tag => {
@@ -2415,16 +2805,20 @@
                 }).join("")}</div>`
               : "";
             return `
-              <div class="school-row">
+              <div class="school-row is-clickable" role="button" tabindex="0" data-idx="${idx}" aria-label="查看${esc(s.name)}介紹小卡">
                 <div class="school-row-head">
                   <span class="school-row-name">${esc(s.name)}</span>
-                  <span class="school-row-meta">${esc(s.ownership)}・${esc(s.category)}</span>
+                  <span style="display:flex;align-items:center;gap:6px;">
+                    <span class="school-row-meta">${esc(s.ownership)}・${esc(s.category)}</span>
+                    <span class="school-row-more">介紹 ›</span>
+                  </span>
                 </div>
                 <p class="school-row-depts">${esc((s.departments || []).map(d => d.dept).join("、") || "從缺")}</p>
                 ${tagsHtml}
               </div>
             `;
           }).join("");
+          bindSchoolRowClick(tnListEl, list, "tn");
         }
 
         document.querySelectorAll("[data-tn-group]").forEach(btn => {
@@ -2493,15 +2887,20 @@
             });
             document.getElementById("twCountyTitle").textContent = "高雄市（軍校）";
             document.getElementById("twCountyCount").textContent = "共 1 校";
-            document.getElementById("twSchoolList").innerHTML = `
-              <div class="school-row">
+            const twListEl = document.getElementById("twSchoolList");
+            twListEl.innerHTML = `
+              <div class="school-row is-clickable" role="button" tabindex="0" data-idx="0" aria-label="查看${esc(MILITARY_SCHOOL.name)}介紹小卡">
                 <div class="school-row-head">
-                  <span class="school-row-name">中正國防幹部預備學校（中正預校）</span>
-                  <span class="school-row-meta">高雄市鳳山區・軍校</span>
+                  <span class="school-row-name">${esc(MILITARY_SCHOOL.name)}</span>
+                  <span style="display:flex;align-items:center;gap:6px;">
+                    <span class="school-row-meta">高雄市鳳山區・軍校</span>
+                    <span class="school-row-more">介紹 ›</span>
+                  </span>
                 </div>
-                <p class="school-row-depts">4–5 月報名；採會考＋智力測驗＋體檢＋口試；分陸軍、海軍、政戰、空軍（飛行／地勤），免學費住校</p>
+                <p class="school-row-depts">${esc(MILITARY_SCHOOL.depts)}</p>
               </div>
             `;
+            bindSchoolRowClick(twListEl, [MILITARY_SCHOOL], "military");
             return;
           }
 
@@ -2528,15 +2927,20 @@
           const list = filtered.filter(s => s.county === twCounty);
           document.getElementById("twCountyTitle").textContent = twCounty;
           document.getElementById("twCountyCount").textContent = `共 ${list.length} 校`;
-          document.getElementById("twSchoolList").innerHTML = list.map(s => `
-            <div class="school-row">
+          const twListEl = document.getElementById("twSchoolList");
+          twListEl.innerHTML = list.map((s, idx) => `
+            <div class="school-row is-clickable" role="button" tabindex="0" data-idx="${idx}" aria-label="查看${esc(s.name)}介紹小卡">
               <div class="school-row-head">
                 <span class="school-row-name">${esc(s.name)}</span>
-                <span class="school-row-meta">${esc(s.areaLabel)}</span>
+                <span style="display:flex;align-items:center;gap:6px;">
+                  <span class="school-row-meta">${esc(s.areaLabel)}</span>
+                  <span class="school-row-more">介紹 ›</span>
+                </span>
               </div>
               <p class="school-row-depts">${esc(s.departments.join("、"))}</p>
             </div>
           `).join("");
+          bindSchoolRowClick(twListEl, list, "tw");
         }
 
         document.querySelectorAll("[data-tw-group]").forEach(btn => {
