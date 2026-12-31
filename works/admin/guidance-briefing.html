@@ -2347,7 +2347,7 @@
       </div>
     </div>
     <div class="sd-foot">
-      <span id="sdSourceNote">資料對齊升學專區（科系・管道・通勤・住宿）</span>
+      <span id="sdSourceNote">115年資料更新</span>
       <a class="ed-link-btn" id="sdWebsite" href="#" target="_blank" rel="noopener noreferrer" hidden>↗ 前往學校官網</a>
     </div>
   </dialog>
@@ -2518,21 +2518,21 @@
               : esc(mainPipe);
           }
 
-          // 3. 通勤與住宿（標題翠綠、內文以「｜」連接）
+          // 3. 通勤與住宿（若有備註直接作為正文，避免與第一段重複）
           const tr = s.transport || {};
-          document.getElementById("sdTransport").innerHTML = [
-            `<strong class="sd-sub">交通車：</strong>${fmtTrans(tr.schoolBus)}`,
-            `<strong class="sd-sub">住宿：</strong>${fmtTrans(tr.dorm)}`,
-            `<strong class="sd-sub">公車：</strong>${fmtTrans(tr.publicBus)}`
-          ].join(`<span class="sd-sep">｜</span>`);
-
+          const transEl = document.getElementById("sdTransport");
           const noteEl = document.getElementById("sdTransNote");
-          if (tr.note) {
-            noteEl.textContent = `補充：${tr.note}`;
-            noteEl.hidden = false;
+          const cleanNote = (tr.note || "").trim();
+          if (cleanNote) {
+            transEl.textContent = cleanNote;
           } else {
-            noteEl.hidden = true;
+            transEl.innerHTML = [
+              `<strong class="sd-sub">交通車：</strong>${fmtTrans(tr.schoolBus)}`,
+              `<strong class="sd-sub">住宿：</strong>${fmtTrans(tr.dorm)}`,
+              `<strong class="sd-sub">公車：</strong>${fmtTrans(tr.publicBus)}`
+            ].join(`<span class="sd-sep">｜</span>`);
           }
+          noteEl.hidden = true;
 
           // 4. 官網按鈕
           const webEl = document.getElementById("sdWebsite");
@@ -2544,11 +2544,7 @@
             webEl.hidden = true;
           }
 
-          document.getElementById("sdSourceNote").textContent = mode === "tw"
-            ? "資料對齊升學專區全國五專清單（科系・管道・通勤・住宿）"
-            : (mode === "military"
-                ? "軍校獨立報名提醒（實際規定以當年簡章為準）"
-                : "資料對齊升學專區臺南市 54 校清單（科系・管道・通勤・住宿）");
+          document.getElementById("sdSourceNote").textContent = "115年資料更新";
 
           schoolDialog.showModal();
         }
