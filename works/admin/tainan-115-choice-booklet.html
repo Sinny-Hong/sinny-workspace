@@ -62,6 +62,22 @@
   .toolbar button.active { background: #fff; color: var(--navy); border-color: #fff; }
   .toolbar button.print-btn { background: #f59e0b; border-color: #d97706; color: #fff; }
   .toolbar button.print-btn:hover { background: #d97706; }
+  .menu-wrap { position: relative; display: inline-flex; }
+  .menu-panel {
+    display: none; position: absolute; right: 0; top: calc(100% + 5px); z-index: 80;
+    min-width: 158px; background: #fff; color: var(--ink);
+    border: 1px solid #cbd5e1; border-radius: 8px; padding: 5px;
+    box-shadow: 0 10px 26px rgba(15,23,42,0.22);
+  }
+  .menu-panel.open { display: flex; flex-direction: column; gap: 3px; }
+  .toolbar .menu-panel button {
+    width: 100%; text-align: left; justify-content: flex-start;
+    background: transparent; color: var(--ink); border: none;
+    padding: 7px 10px; border-radius: 6px; font-size: 12.5px; font-weight: 700;
+    display: flex; align-items: center; gap: 6px; white-space: nowrap;
+  }
+  .toolbar .menu-panel button:hover { background: #f1f5f9; color: var(--navy); }
+  .toolbar .menu-panel button:disabled { opacity: 0.55; cursor: wait; }
   .print-tip {
     background: #fef3c7; color: #78350f; text-align: center;
     padding: 6px 12px; font-size: 12px; border-bottom: 1px solid #fcd34d;
@@ -95,7 +111,7 @@
   .page {
     width: 182mm; height: 257mm;
     background: #fff;
-    padding: 5.0mm 5.2mm 5.0mm 5.2mm;
+    padding: 7.5mm 5.2mm 4.5mm 5.2mm;
     display: flex; flex-direction: column;
     position: relative; overflow: hidden;
     font-size: 7.5pt; line-height: 1.24;
@@ -157,12 +173,13 @@
   .banner-legend .lr { color: var(--y115); }
   .banner-legend .lb { color: var(--y116); }
   .banner-legend-side {
-    flex: 0 1 66%; background: #fff; color: var(--ink); border-radius: 0.95mm;
-    padding: 1.1mm 2mm; font-size: 7.5pt; font-weight: 700; line-height: 1.38;
+    flex: 0 0 auto; width: fit-content; max-width: 56%; margin-left: auto;
+    background: #fff; color: var(--ink); border-radius: 0.9mm;
+    padding: 0.85mm 1.55mm; font-size: 7pt; font-weight: 700; line-height: 1.3;
     text-align: left;
   }
-  .banner-legend-side .bs-sub { color: #1e293b; font-size: 7.3pt; font-weight: 700; line-height: 1.3; margin-bottom: 0.45mm; padding-bottom: 0.45mm; border-bottom: 0.2mm solid #cbd5e1; }
-  .banner-legend-side .bs-leg { display: flex; flex-wrap: wrap; gap: 2.2mm; font-size: 7.4pt; font-weight: 900; }
+  .banner-legend-side .bs-sub { color: #1e293b; font-size: 6.7pt; font-weight: 700; line-height: 1.26; margin-bottom: 0.35mm; padding-bottom: 0.35mm; border-bottom: 0.2mm solid #cbd5e1; white-space: nowrap; }
+  .banner-legend-side .bs-leg { display: flex; flex-wrap: nowrap; gap: 1.8mm; font-size: 6.9pt; font-weight: 900; white-space: nowrap; }
   .banner-legend-side .lr { color: var(--y115); }
   .banner-legend-side .lb { color: var(--y116); }
   .p1-qr-box {
@@ -436,8 +453,15 @@
     <a class="nav-link" href="./tainan-115-choice-sheet.html">📝 開啟手寫志願單</a>
     <button id="btn-b4" class="active" onclick="setMode('b4')">B4 橫式雙面（1|2、3|4）</button>
     <button id="btn-seq" onclick="setMode('seq')">逐頁檢視（B5）</button>
-    <button id="btn-dl-img" style="background:#0f766e;border-color:#0d9488;" onclick="downloadImages()">🖼️ 下載圖片</button>
-    <button class="print-btn" onclick="window.print()">🖨️ 列印／另存 PDF</button>
+    <button id="btn-fs" onclick="toggleFullscreen()" title="切換全螢幕顯示">⛶ 全螢幕</button>
+    <div class="menu-wrap" id="print-menu-wrap">
+      <button id="btn-print-menu" class="print-btn" onclick="togglePrintMenu(event)" aria-haspopup="true" aria-expanded="false">🖨️ 列印／下載 ▾</button>
+      <div class="menu-panel" id="print-menu-panel" role="menu">
+        <button role="menuitem" onclick="closePrintMenu(); window.print();">🖨️ 直接列印</button>
+        <button role="menuitem" id="btn-dl-pdf" onclick="downloadPdf()">📄 下載 PDF</button>
+        <button role="menuitem" id="btn-dl-img" onclick="downloadImages()">🖼️ 下載圖片 (PNG)</button>
+      </div>
+    </div>
   </div>
 </div>
 <div class="print-tip" id="print-tip">
@@ -662,9 +686,9 @@
     <!-- ===== PAGE 3: 背面左｜完免最早｜實用技能＋技優私校(日夜)｜技優公校(日夜) ===== -->
     <section class="page" id="page-3">
       <div class="page-content">
-        <div class="cover-banner compact">
+        <div class="cover-banner">
           <div class="cover-left">
-            <div class="cover-kicker">新市國中｜非會考志願選填・須另外報名或由輔導室協助</div>
+            <div class="cover-kicker">新市國中｜非會考志願選填・另行報名或輔導室協助</div>
             <h1>多元入學管道</h1>
           </div>
           <div class="banner-legend-side">
@@ -793,16 +817,93 @@
       tip.innerHTML = '💡 <strong>檢視模式：</strong>目前已切換為「B5 逐頁順序檢視（P1→P2→P3→P4）」。若要影印店印 B4 橫式正反雙面，請切回「B4 橫式雙面」再列印 PDF！';
     }
   }
-  function loadHtml2Canvas() {
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      const el = document.documentElement;
+      if (el.requestFullscreen) el.requestFullscreen();
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    } else {
+      if (document.exitFullscreen) document.exitFullscreen();
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    }
+  }
+  document.addEventListener('fullscreenchange', () => {
+    const btn = document.getElementById('btn-fs');
+    if (btn) btn.textContent = document.fullscreenElement ? '🗗 退出全螢幕' : '⛶ 全螢幕';
+  });
+
+  function togglePrintMenu(e) {
+    e.stopPropagation();
+    const panel = document.getElementById('print-menu-panel');
+    const btn = document.getElementById('btn-print-menu');
+    const open = panel.classList.toggle('open');
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  function closePrintMenu() {
+    const panel = document.getElementById('print-menu-panel');
+    const btn = document.getElementById('btn-print-menu');
+    if (panel) panel.classList.remove('open');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+  document.addEventListener('click', (e) => {
+    const wrap = document.getElementById('print-menu-wrap');
+    if (wrap && !wrap.contains(e.target)) closePrintMenu();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closePrintMenu();
+  });
+
+  function loadScript(src, check) {
     return new Promise((resolve, reject) => {
-      if (window.html2canvas) return resolve(window.html2canvas);
+      if (check()) return resolve();
       const s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
-      s.onload = () => resolve(window.html2canvas);
-      s.onerror = () => reject(new Error('無法載入 html2canvas'));
+      s.src = src;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error('無法載入 ' + src));
       document.head.appendChild(s);
     });
   }
+  function loadHtml2Canvas() {
+    return loadScript('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', () => !!window.html2canvas)
+      .then(() => window.html2canvas);
+  }
+  function loadJsPDF() {
+    return loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js', () => !!(window.jspdf && window.jspdf.jsPDF))
+      .then(() => window.jspdf.jsPDF);
+  }
+  async function downloadPdf() {
+    const btn = document.getElementById('btn-dl-pdf');
+    const oldTxt = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '⏳ 產生 PDF 中...';
+    try {
+      const [h2c, JsPDF] = await Promise.all([loadHtml2Canvas(), loadJsPDF()]);
+      const isB4 = document.body.classList.contains('mode-b4');
+      const targets = isB4
+        ? Array.from(document.querySelectorAll('.sheet'))
+        : ['page-1', 'page-2', 'page-3', 'page-4'].map(id => document.getElementById(id));
+      const pdf = isB4
+        ? new JsPDF({ orientation: 'landscape', unit: 'mm', format: [364, 257] })
+        : new JsPDF({ orientation: 'portrait', unit: 'mm', format: [182, 257] });
+      const w = isB4 ? 364 : 182;
+      const h = 257;
+      for (let i = 0; i < targets.length; i++) {
+        const canvas = await h2c(targets[i], { scale: 2.2, backgroundColor: '#ffffff', useCORS: true, logging: false });
+        if (i > 0) pdf.addPage([w, h], isB4 ? 'landscape' : 'portrait');
+        pdf.addImage(canvas.toDataURL('image/jpeg', 0.94), 'JPEG', 0, 0, w, h);
+      }
+      pdf.save(isB4 ? '115新市國中_志願選填參考手冊_B4雙面.pdf' : '115新市國中_志願選填參考手冊_B5四頁.pdf');
+      closePrintMenu();
+    } catch (err) {
+      alert('直接下載 PDF 失敗（將改開瀏覽器列印視窗，請選擇「另存為 PDF」）：' + err.message);
+      closePrintMenu();
+      window.print();
+    } finally {
+      btn.disabled = false;
+      btn.textContent = oldTxt;
+    }
+  }
+
   async function downloadImages() {
     const btn = document.getElementById('btn-dl-img');
     const oldTxt = btn.textContent;
@@ -837,6 +938,7 @@
     } finally {
       btn.disabled = false;
       btn.textContent = oldTxt;
+      closePrintMenu();
     }
   }
 </script>
