@@ -1396,78 +1396,51 @@
       transform: translateY(-1px);
     }
 
-    /* ==================== 補入：第 05 頁落點高亮連動 ==================== */
-    .score-link-bar {
+    /* ==================== 第 05 頁：大電視一頁免下拉緊湊版 ==================== */
+    [data-slide-panel="4"] .slide-head {
+      margin-bottom: 8px;
+    }
+    [data-slide-panel="4"] .grid-3 {
+      gap: 12px;
+      align-items: start;
+    }
+    [data-slide-panel="4"] .panel {
+      padding: 10px 12px;
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 10px;
-      padding: 7px 12px;
-      border-radius: 12px;
-      background: #f8fafc;
-      border: 1.5px solid var(--line);
+      flex-direction: column;
+      gap: 6px;
+    }
+    [data-slide-panel="4"] .panel h3 {
+      margin: 0;
+      font-size: 16.5px;
+      line-height: 1.2;
+    }
+    [data-slide-panel="4"] .tv-table {
       font-size: 13.5px;
+      line-height: 1.24;
     }
-    .sl-left {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-weight: 800;
-      color: var(--ink);
+    [data-slide-panel="4"] .tv-table th,
+    [data-slide-panel="4"] .tv-table td {
+      padding: 4.5px 8px;
+      vertical-align: middle;
     }
-    .sl-score-badge {
-      padding: 2px 9px;
-      border-radius: 999px;
-      background: var(--sky-100);
-      border: 1.5px solid var(--sky-300);
-      color: var(--sky-900);
-      font-weight: 900;
+    [data-slide-panel="4"] .tv-table th:last-child,
+    [data-slide-panel="4"] .tv-table td:last-child {
+      white-space: nowrap;
     }
-    .sl-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      font-weight: 800;
-      border: 1px solid transparent;
+    [data-slide-panel="4"] .tv-table tbody tr:last-child td[colspan="2"] {
+      white-space: normal;
+      line-height: 1.32;
+      padding: 6px 8px;
     }
-    .sl-pill.safe { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
-    .sl-pill.match { background: #fefce8; border-color: #fcd34d; color: #854d0e; }
-    .sl-pill.reach { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
-    .sl-toggle-btn {
-      padding: 4px 10px;
-      border-radius: 9px;
-      border: 1.5px solid var(--sky-300);
-      background: #fff;
-      color: var(--sky-900);
-      font-size: 12.5px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .sl-toggle-btn[aria-pressed="true"] {
-      background: var(--sky-600);
-      border-color: var(--sky-600);
-      color: #fff;
-    }
-    .tv-table tbody tr.is-safe td { background: #ecfdf5 !important; }
-    .tv-table tbody tr.is-match td { background: #fef9c3 !important; }
-    .tv-table tbody tr.is-reach td { background: #fef2f2 !important; }
-    .tv-table tbody tr.is-safe td:first-child { box-shadow: inset 4px 0 0 #10b981; }
-    .tv-table tbody tr.is-match td:first-child { box-shadow: inset 4px 0 0 #f59e0b; }
-    .tv-table tbody tr.is-reach td:first-child { box-shadow: inset 4px 0 0 #ef4444; }
     .s5-note {
-      margin-top: 8px;
-      padding: 6px 10px;
-      border-radius: 10px;
+      margin-top: 2px;
+      padding: 5px 8px;
+      border-radius: 9px;
       background: #f8fafc;
       border: 1px dashed #cbd5e1;
-      font-size: 12.5px;
-      line-height: 1.4;
+      font-size: 11.8px;
+      line-height: 1.32;
       color: #475569;
     }
     @media (max-width: 900px) {
@@ -1820,7 +1793,7 @@
                 <div style="font-size:13.5px;font-weight:700;color:var(--ink);" id="calcTotal108">
                   含多元50＋就近10＋第1志願12：<br><strong style="font-size:17px;color:var(--sky-900);">總計 92.6 分</strong>
                 </div>
-                <button type="button" class="btn-jump-s5" id="btnJumpS5">去第 05 頁對照落點 →</button>
+                <button type="button" class="btn-jump-s5" id="btnJumpS5">去第 05 頁查預估分 →</button>
               </div>
             </div>
           </div>
@@ -1844,33 +1817,23 @@
         </div>
 
         <div class="slide-body">
-          <div class="score-link-bar" id="scoreLinkBar" aria-label="落點區間連動高亮">
-            <div class="sl-left">
-              <span>目前試算：<span class="sl-score-badge" id="s5CurrentScore">20.6 分</span></span>
-              <span class="sl-pill reach">🔴 衝刺（高於 +1.5）</span>
-              <span class="sl-pill match">🟡 落點（−1 ～ +1.5）</span>
-              <span class="sl-pill safe">🟢 保底（低於 −1）</span>
-            </div>
-            <button type="button" class="sl-toggle-btn" id="btnToggleHighlight" aria-pressed="true">連動高亮：開</button>
-          </div>
-
-          <div class="grid-3" id="s5Tables">
+          <div class="grid-3">
             <div class="panel top accent-sky">
               <h3>公立高中／綜高</h3>
               <table class="tv-table">
                 <thead><tr><th>學校（班別）</th><th>預估積分</th></tr></thead>
                 <tbody>
-                  <tr data-scores="28.6"><td>臺南一中</td><td><strong>28.6</strong></td></tr>
-                  <tr data-scores="26.8"><td>臺南女中 ／ 南科實中</td><td><strong>26.8</strong></td></tr>
-                  <tr data-scores="26.6,24.8"><td>家齊高中（男／女）</td><td><strong>26.6 ／ 24.8</strong></td></tr>
-                  <tr data-scores="23.6"><td>臺南二中</td><td><strong>23.6</strong></td></tr>
-                  <tr data-scores="21.6"><td>新營(普) ／ 南大附(普) ／ 大灣</td><td><strong>21.6</strong></td></tr>
-                  <tr data-scores="20.6"><td>沙崙國際高中</td><td><strong>20.6</strong></td></tr>
-                  <tr data-scores="18.6"><td>南寧高中 ／ 南大附(綜)</td><td><strong>18.6</strong></td></tr>
-                  <tr data-scores="16.8,15.8"><td>永仁高中 ／ 新化高中</td><td><strong>16.8 ／ 15.8</strong></td></tr>
-                  <tr data-scores="14.6,12.6"><td>土城高中 ／ 北門高中</td><td><strong>14.6 ／ 12.6</strong></td></tr>
-                  <tr data-scores="11.8"><td>善化高中*</td><td><strong>11.8</strong></td></tr>
-                  <tr data-scores="9.6"><td>新豐(綜) ／ 後壁(普)* ／ 玉井(普)*</td><td><strong>9.6</strong></td></tr>
+                  <tr><td>臺南一中</td><td><strong>28.6</strong></td></tr>
+                  <tr><td>臺南女中 ／ 南科實中</td><td><strong>26.8</strong></td></tr>
+                  <tr><td>家齊高中（男／女）</td><td><strong>26.6 ／ 24.8</strong></td></tr>
+                  <tr><td>臺南二中</td><td><strong>23.6</strong></td></tr>
+                  <tr><td>新營(普) ／ 南大附(普) ／ 大灣</td><td><strong>21.6</strong></td></tr>
+                  <tr><td>沙崙國際高中</td><td><strong>20.6</strong></td></tr>
+                  <tr><td>南寧高中 ／ 南大附(綜)</td><td><strong>18.6</strong></td></tr>
+                  <tr><td>永仁高中 ／ 新化高中</td><td><strong>16.8 ／ 15.8</strong></td></tr>
+                  <tr><td>土城高中 ／ 北門高中</td><td><strong>14.6 ／ 12.6</strong></td></tr>
+                  <tr><td>善化高中*</td><td><strong>11.8</strong></td></tr>
+                  <tr><td>新豐(綜) ／ 後壁(普)* ／ 玉井(普)*</td><td><strong>9.6</strong></td></tr>
                 </tbody>
               </table>
               <div class="s5-note"><strong>* 完免回流校：</strong>善化、後壁、曾文農工、玉井、白河、北門農工、新營高工等初始名額較少，6 月中旬會有缺額回流。</div>
@@ -1881,18 +1844,18 @@
               <table class="tv-table">
                 <thead><tr><th>學校・科別</th><th>預估積分</th></tr></thead>
                 <tbody>
-                  <tr data-scores="22.4"><td>成大南工：電機 ／ 資訊</td><td><strong>22.4</strong></td></tr>
-                  <tr data-scores="21.4"><td>成大南工：飛機修護</td><td><strong>21.4</strong></td></tr>
-                  <tr data-scores="20.4"><td>成大南工：機械 ／ 化工</td><td><strong>20.4</strong></td></tr>
-                  <tr data-scores="19.4"><td>成大南工：電子 ／ 製圖</td><td><strong>19.4</strong></td></tr>
-                  <tr data-scores="18.4,17.4,16.4"><td>成大南工：建築 ／ 土木 ／ 汽車</td><td><strong>18.4 ／ 17.4 ／ 16.4</strong></td></tr>
-                  <tr data-scores="15.4,14.4"><td>成大南工：鑄造 ／ 板金</td><td><strong>15.4 ／ 14.4</strong></td></tr>
-                  <tr data-scores="21.6"><td>臺南高商：應用英語</td><td><strong>21.6</strong></td></tr>
-                  <tr data-scores="20.6"><td>臺南高商：商經 ／ 國貿</td><td><strong>20.6</strong></td></tr>
-                  <tr data-scores="19.4,18.4,17.4"><td>臺南高商：會計 ／ 廣設 ／ 觀光</td><td><strong>19.4 ／ 18.4 ／ 17.4</strong></td></tr>
-                  <tr data-scores="22.4,20.4"><td>家齊高中（職科）：服飾 ／ 餐飲</td><td><strong>22.4 ／ 20.4</strong></td></tr>
-                  <tr data-scores="17.4"><td>新化高工：機械 ／ 電機</td><td><strong>17.4</strong></td></tr>
-                  <tr data-scores="16.4"><td>新營高工*：資訊 ／ 電機 ／ 製圖</td><td><strong>16.4</strong></td></tr>
+                  <tr><td>成大南工：電機 ／ 資訊</td><td><strong>22.4</strong></td></tr>
+                  <tr><td>成大南工：飛機修護</td><td><strong>21.4</strong></td></tr>
+                  <tr><td>成大南工：機械 ／ 化工</td><td><strong>20.4</strong></td></tr>
+                  <tr><td>成大南工：電子 ／ 製圖</td><td><strong>19.4</strong></td></tr>
+                  <tr><td>成大南工：建築 ／ 土木 ／ 汽車</td><td><strong>18.4 ／ 17.4 ／ 16.4</strong></td></tr>
+                  <tr><td>成大南工：鑄造 ／ 板金</td><td><strong>15.4 ／ 14.4</strong></td></tr>
+                  <tr><td>臺南高商：應用英語</td><td><strong>21.6</strong></td></tr>
+                  <tr><td>臺南高商：商經 ／ 國貿</td><td><strong>20.6</strong></td></tr>
+                  <tr><td>臺南高商：會計 ／ 廣設 ／ 觀光</td><td><strong>19.4 ／ 18.4 ／ 17.4</strong></td></tr>
+                  <tr><td>家齊高中（職科）：服飾 ／ 餐飲</td><td><strong>22.4 ／ 20.4</strong></td></tr>
+                  <tr><td>新化高工：機械 ／ 電機</td><td><strong>17.4</strong></td></tr>
+                  <tr><td>新營高工*：資訊 ／ 電機 ／ 製圖</td><td><strong>16.4</strong></td></tr>
                 </tbody>
               </table>
               <div class="s5-note"><strong>變動提醒：</strong>玉井工商預告擬停招日間部廣設科（以正式簡章為準）。</div>
@@ -1903,14 +1866,14 @@
               <table class="tv-table">
                 <thead><tr><th>學校（科別）</th><th>預估積分</th></tr></thead>
                 <tbody>
-                  <tr data-scores="21.6,13.6"><td>黎明高中（菁英 ／ 常態）</td><td><strong>21.6 ／ 13.6</strong></td></tr>
-                  <tr data-scores="20.6"><td>德光中學</td><td><strong>20.6</strong></td></tr>
-                  <tr data-scores="16.8"><td>港明高中</td><td><strong>16.8</strong></td></tr>
-                  <tr data-scores="15.8"><td>聖功女中</td><td><strong>15.8</strong></td></tr>
-                  <tr data-scores="12.6"><td>慈濟高中 ／ 瀛海高中</td><td><strong>12.6</strong></td></tr>
-                  <tr data-scores="12.6,11.6"><td>光華高中*（普通 ／ 綜高）</td><td><strong>12.6 ／ 11.6</strong></td></tr>
-                  <tr data-scores="11.6"><td>長榮高中（普通班）</td><td><strong>11.6</strong></td></tr>
-                  <tr><td colspan="2" style="background:var(--sun-50);font-size:13.5px;"><strong>五專參考（採五專比序積分，非 36 分制）</strong><br>臺南護專：護理科 <strong>79.6</strong>｜化妝品 <strong>76.6</strong>｜老人服務 <strong>73.6</strong></td></tr>
+                  <tr><td>黎明高中（菁英 ／ 常態）</td><td><strong>21.6 ／ 13.6</strong></td></tr>
+                  <tr><td>德光中學</td><td><strong>20.6</strong></td></tr>
+                  <tr><td>港明高中</td><td><strong>16.8</strong></td></tr>
+                  <tr><td>聖功女中</td><td><strong>15.8</strong></td></tr>
+                  <tr><td>慈濟高中 ／ 瀛海高中</td><td><strong>12.6</strong></td></tr>
+                  <tr><td>光華高中*（普通 ／ 綜高）</td><td><strong>12.6 ／ 11.6</strong></td></tr>
+                  <tr><td>長榮高中（普通班）</td><td><strong>11.6</strong></td></tr>
+                  <tr><td colspan="2" style="background:var(--sun-50);font-size:13px;"><strong>五專參考（採五專比序積分，非 36 分制）</strong><br>臺南護專：護理科 <strong>79.6</strong>｜化妝品 <strong>76.6</strong>｜老人服務 <strong>73.6</strong></td></tr>
                 </tbody>
               </table>
               <div class="s5-note"><strong>註：</strong>中信國際＝原興國高中｜六信高中僅招進修部／實技班｜南光、明達、崑山未列預估分。</div>
@@ -2593,40 +2556,6 @@
       });
       wriSel.addEventListener("change", updateCalc);
 
-      let lastTotal36 = 20.6;
-      let s5HighlightOn = true;
-
-      function updateS5Highlight() {
-        const badge = document.getElementById("s5CurrentScore");
-        if (badge) badge.textContent = `${lastTotal36.toFixed(1)} 分`;
-        const rows = document.querySelectorAll("#s5Tables tbody tr[data-scores]");
-        rows.forEach(tr => {
-          tr.classList.remove("is-safe", "is-match", "is-reach");
-          if (!s5HighlightOn) return;
-          const scores = tr.dataset.scores.split(",").map(Number).filter(n => !Number.isNaN(n));
-          if (!scores.length) return;
-          const hi = Math.max(...scores);
-          const lo = Math.min(...scores);
-          if (lo <= lastTotal36 + 1.5 && hi >= lastTotal36 - 1.0) {
-            tr.classList.add("is-match");
-          } else if (hi < lastTotal36 - 1.0) {
-            tr.classList.add("is-safe");
-          } else {
-            tr.classList.add("is-reach");
-          }
-        });
-      }
-
-      const btnToggleHighlight = document.getElementById("btnToggleHighlight");
-      if (btnToggleHighlight) {
-        btnToggleHighlight.addEventListener("click", () => {
-          s5HighlightOn = !s5HighlightOn;
-          btnToggleHighlight.setAttribute("aria-pressed", String(s5HighlightOn));
-          btnToggleHighlight.textContent = s5HighlightOn ? "連動高亮：開" : "連動高亮：關";
-          updateS5Highlight();
-        });
-      }
-
       const btnJumpS5 = document.getElementById("btnJumpS5");
       if (btnJumpS5) {
         btnJumpS5.addEventListener("click", () => goSlide(4));
@@ -2641,8 +2570,6 @@
         document.getElementById("calcScore").textContent = `${total36.toFixed(1)} 分`;
         document.getElementById("calcTotal108").innerHTML =
           `含多元50＋就近10＋第1志願12：<br><strong style="font-size:17px;color:var(--sky-900);">108 分總計 ${total108.toFixed(1)} 分</strong>`;
-        lastTotal36 = total36;
-        updateS5Highlight();
       }
 
       document.querySelectorAll("[data-preset]").forEach(btn => {
