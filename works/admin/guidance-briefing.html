@@ -2239,10 +2239,30 @@
         else if (ev.key === "ArrowLeft") goSlide(currentSlide - 1);
       });
 
-      document.getElementById("btnFullscreen").addEventListener("click", () => {
-        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
-        else document.exitFullscreen?.();
+      const btnFullscreen = document.getElementById("btnFullscreen");
+      const getFsElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+      const syncFullscreenBtn = () => {
+        const isFs = Boolean(getFsElement());
+        btnFullscreen.setAttribute("aria-pressed", String(isFs));
+        btnFullscreen.setAttribute("aria-label", isFs ? "退出全螢幕" : "切換全螢幕");
+        btnFullscreen.innerHTML = isFs
+          ? `🗗<span class="fs-label"> 退出全螢幕</span>`
+          : `⛶<span class="fs-label"> 全螢幕</span>`;
+      };
+      btnFullscreen.addEventListener("click", () => {
+        try {
+          if (!getFsElement()) {
+            const el = document.documentElement;
+            const res = el.requestFullscreen?.() ?? el.webkitRequestFullscreen?.();
+            if (res && typeof res.catch === "function") res.catch(() => {});
+          } else {
+            const res = document.exitFullscreen?.() ?? document.webkitExitFullscreen?.();
+            if (res && typeof res.catch === "function") res.catch(() => {});
+          }
+        } catch (_) {}
       });
+      document.addEventListener("fullscreenchange", syncFullscreenBtn);
+      document.addEventListener("webkitfullscreenchange", syncFullscreenBtn);
 
       /* ==================== 2. 第 3 頁：臺南市 54 校互動地圖 ==================== */
       const tnMapData = window.TAINAN_SPEDU_MAP;
